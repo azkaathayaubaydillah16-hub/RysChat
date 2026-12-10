@@ -802,19 +802,9 @@ function RysChatApp() {
           notify('Panggilan berakhir otomatis setelah 1 menit');
           return 0;
         }
-        return prev - 1;
-      });
     }, 1000);
     return () => clearInterval(interval);
   }, [activeCall, notify]);
-
-  useEffect(() => {
-    if (!otpStepOpen || resendCooldown <= 0) return;
-    const timer = window.setTimeout(() => {
-      setResendCooldown((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => window.clearTimeout(timer);
-  }, [otpStepOpen, resendCooldown]);
 
   useEffect(() => {
     if (!showCameraModal) {
