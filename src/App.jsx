@@ -1262,6 +1262,7 @@ function RysChatApp() {
   };
 
   const activeBubble = BUBBLE_COLORS.find((b) => b.id === bubbleColorId) || BUBBLE_COLORS[0];
+  const activeTabIndex = Math.max(0, tabOrder.indexOf(activeTab));
 
   const groupedStoriesByUser = Object.values(
     stories.reduce((acc, item) => {
@@ -1688,8 +1689,8 @@ function RysChatApp() {
       )}
 
       {showCameraModal && (
-        <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex flex-col justify-between p-4">
-          <div className="flex items-center justify-between max-w-2xl w-full mx-auto">
+        <div className="fixed inset-0 z-50 bg-black flex flex-col justify-between p-3 sm:p-5">
+          <div className="flex items-center justify-between max-w-2xl w-full mx-auto z-10">
             <button
               type="button"
               onClick={() => {
@@ -1697,11 +1698,11 @@ function RysChatApp() {
                 setCapturedPhoto('');
                 setMediaCaption('');
               }}
-              className="p-2.5 rounded-full bg-white/10"
+              className="p-2.5 rounded-full bg-zinc-900/85 border border-white/15 backdrop-blur-md"
             >
               <X className="w-5 h-5" />
             </button>
-            <span className="text-xs font-semibold text-zinc-200">
+            <span className="text-xs font-semibold text-zinc-200 px-3 py-1 rounded-full bg-zinc-900/75 border border-white/10 backdrop-blur-md">
               {cameraTarget === 'story' ? `${tText.createStory} (${currentUser.username})` : 'Kamera'}
             </span>
             <button
@@ -1709,21 +1710,21 @@ function RysChatApp() {
               onClick={() =>
                 setCameraFacing((prev) => (prev === 'environment' ? 'user' : 'environment'))
               }
-              className="p-2.5 rounded-full bg-white/10"
+              className="p-2.5 rounded-full bg-zinc-900/85 border border-white/15 backdrop-blur-md"
             >
               <RotateCw className="w-5 h-5" />
             </button>
           </div>
 
-          <div className="my-auto flex flex-col items-center justify-center gap-3 w-full max-w-md mx-auto">
+          <div className="relative flex-1 my-3 flex flex-col items-center justify-center w-full max-w-md mx-auto min-h-0">
             {capturedPhoto ? (
               <img
                 src={capturedPhoto}
                 alt="Preview"
-                className="w-full h-72 object-cover rounded-3xl border border-white/15"
+                className="w-full h-full max-h-[62vh] object-cover rounded-3xl border border-white/15"
               />
             ) : cameraError ? (
-              <div className="w-full h-72 rounded-3xl bg-zinc-950/90 border border-white/15 flex flex-col items-center justify-center p-5 text-center space-y-3">
+              <div className="w-full h-full max-h-[62vh] rounded-3xl bg-zinc-950/90 border border-white/15 flex flex-col items-center justify-center p-5 text-center space-y-3">
                 <p className="text-xs text-zinc-400 max-w-xs">{cameraError}</p>
                 <button
                   type="button"
@@ -1740,128 +1741,59 @@ function RysChatApp() {
                 autoPlay
                 playsInline
                 muted
-                className="w-full h-72 object-cover rounded-3xl border border-white/15"
+                className={`w-full h-full max-h-[62vh] object-cover rounded-3xl border border-white/15 ${
+                  cameraFacing === 'user' ? '-scale-x-100' : ''
+                }`}
               />
             )}
+          </div>
 
+          <div className="w-full max-w-md mx-auto space-y-3 pb-2 z-10">
             <input
               type="text"
               value={mediaCaption}
               onChange={(e) => setMediaCaption(e.target.value)}
               placeholder={tText.captionPlaceholder}
-              className="w-full bg-zinc-900/90 border border-white/15 rounded-2xl px-4 py-2.5 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none ios-emoji"
+              className="w-full bg-zinc-900/90 border border-white/15 rounded-2xl px-4 py-2.5 text-xs sm:text-sm text-white placeholder-zinc-400 focus:outline-none focus:border-white/35 ios-emoji"
             />
-          </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-3 pb-4">
-            <button
-              type="button"
-              onClick={() => galleryInputRef.current && galleryInputRef.current.click()}
-              className="px-4 py-2.5 rounded-full bg-white/10 border border-white/15 text-xs font-semibold inline-flex items-center gap-1.5"
-            >
-              <ImageIcon className="w-4 h-4" />
-              <span>{tText.fromGallery}</span>
-            </button>
-
-            {capturedPhoto ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setCapturedPhoto('')}
-                  className="px-4 py-2.5 rounded-full bg-white/10 text-xs font-semibold"
-                >
-                  Ulang
-                </button>
-                <button
-                  type="button"
-                  onClick={handlePublishMedia}
-                  className="px-5 py-2.5 rounded-full bg-white text-black text-xs font-bold"
-                >
-                  {cameraTarget === 'story' ? tText.postStory : 'Kirim'}
-                </button>
-              </>
-            ) : (
+            <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
-                onClick={handleSnapPhoto}
-                aria-label="Ambil foto"
-                className="w-14 h-14 rounded-full border-4 border-white bg-white/20"
-              />
-            )}
-          </div>
-        </div>
-      )}
-
-      {viewingUserStories && (
-        <div className="fixed inset-0 z-50 bg-black/95 flex flex-col justify-between p-5">
-          <div className="flex items-center justify-between max-w-2xl w-full mx-auto">
-            <div>
-              <p className="text-sm font-bold">{viewingUserStories.name}</p>
-              <p className="text-[11px] text-zinc-400">
-                {viewingUserStories.username} • {viewingUserStories.items.length} story
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setViewingUserStories(null)}
-              className="p-2.5 rounded-full bg-white/10"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-
-          <div className="my-auto flex flex-col items-center gap-3 overflow-y-auto max-h-[72vh] py-2 w-full max-w-md mx-auto">
-            {viewingUserStories.items.map((st) => (
-              <div
-                key={st.id}
-                className="w-full rounded-3xl bg-zinc-950/90 border border-white/15 p-3 space-y-2"
+                onClick={() => galleryInputRef.current && galleryInputRef.current.click()}
+                className="px-4 py-2.5 rounded-full bg-zinc-900/90 border border-white/15 text-xs font-semibold inline-flex items-center gap-1.5"
               >
-                {st.imageData && (
-                  <img
-                    src={st.imageData}
-                    alt={st.caption || 'Story'}
-                    className="w-full h-72 object-cover rounded-2xl"
-                  />
-                )}
-                <div className="flex items-center justify-between text-xs text-zinc-200 px-1 ios-emoji">
-                  <span>{st.caption || ''}</span>
-                  <span className="text-[11px] text-zinc-400">{st.time || ''}</span>
+                <ImageIcon className="w-4 h-4" />
+                <span>{tText.fromGallery}</span>
+              </button>
+
+              {capturedPhoto ? (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCapturedPhoto('')}
+                    className="px-4 py-2.5 rounded-full bg-zinc-900/90 border border-white/15 text-xs font-semibold"
+                  >
+                    Ulang
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handlePublishMedia}
+                    className="px-5 py-2.5 rounded-full bg-white text-black text-xs font-bold"
+                  >
+                    {cameraTarget === 'story' ? tText.postStory : 'Kirim'}
+                  </button>
                 </div>
-              </div>
-            ))}
-          </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleSnapPhoto}
+                  aria-label="Ambil foto"
+                  className="w-16 h-16 rounded-full border-4 border-white bg-white/20 active:scale-95 transition"
+                />
+              )}
 
-          <button
-            type="button"
-            onClick={() => setViewingUserStories(null)}
-            className="w-full max-w-md mx-auto py-3 rounded-2xl bg-white text-black text-xs font-bold"
-          >
-            {viewingUserStories.username}
-          </button>
-        </div>
-      )}
-
-      {incomingCall && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-6">
-          <div className="w-full max-w-xs rounded-3xl bg-zinc-950 border border-white/15 p-6 text-center space-y-4">
-            <p className="text-[11px] uppercase tracking-wider text-zinc-400">{tText.calls}</p>
-            <h3 className="text-lg font-bold">{incomingCall.callerName}</h3>
-            <p className="text-xs text-zinc-400">{incomingCall.callerUsername}</p>
-            <div className="flex justify-center gap-4 pt-2">
-              <button
-                type="button"
-                onClick={handleEndCall}
-                className="px-5 py-2.5 rounded-full bg-zinc-800 text-white text-xs font-semibold"
-              >
-                {tText.deleteMsg}
-              </button>
-              <button
-                type="button"
-                onClick={handleAcceptCall}
-                className="px-5 py-2.5 rounded-full bg-white text-black text-xs font-bold"
-              >
-                {tText.calls}
-              </button>
+              <div className="w-20 hidden sm:block" />
             </div>
           </div>
         </div>
@@ -2434,84 +2366,84 @@ function RysChatApp() {
                           type="button"
                           onClick={() => handleSelectLanguage(lang.id)}
                           className={`py-2.5 px-3.5 rounded-xl border text-left transition ${
-                            language === lang.id
-                              ? 'bg-white text-black border-white font-semibold'
-                              : 'bg-zinc-950/80 text-zinc-300 border-white/10 hover:bg-zinc-900'
-                          }`}
-                        >
-                          {lang.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
+      <nav className="fixed bottom-3 inset-x-0 z-20 px-4 pointer-events-none">
+        <div
+          style={{
+            transform: `translate3d(${parallaxOffset.x * 0.16}px, ${parallaxOffset.y * 0.12}px, 0)`
+          }}
+          className="pointer-events-auto relative max-w-md mx-auto h-16 rounded-full bg-zinc-900/55 backdrop-blur-2xl border border-white/20 shadow-[0_14px_40px_rgba(0,0,0,0.65),inset_0_1px_1px_rgba(255,255,255,0.28)] overflow-hidden will-change-transform"
+        >
+          {/* Kilau tipis tepi liquid glass */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-b from-white/15 via-transparent to-black/30"
+          />
 
-                {settingsSection === 'about' && (
-                  <div className="p-4 rounded-2xl bg-zinc-900/75 backdrop-blur-md border border-white/10 space-y-2">
-                    <p className="font-bold text-sm">{tText.about}</p>
-                    <p className="text-zinc-300">{tText.aboutSub}</p>
-                  </div>
-                )}
-              </div>
-            )}
+          {/* Gelembung aktif liquid glass dengan efek parallax */}
+          <div
+            aria-hidden="true"
+            style={{
+              width: 'calc(25% - 8px)',
+              left: `calc(${activeTabIndex * 25}% + 4px)`,
+              transform: `translate3d(${parallaxOffset.x * 0.24}px, ${parallaxOffset.y * 0.18}px, 0)`
+            }}
+            className="pointer-events-none absolute top-1 bottom-1 rounded-full bg-white/15 backdrop-blur-xl border border-white/30 shadow-[0_6px_20px_rgba(255,255,255,0.14),inset_0_1px_2px_rgba(255,255,255,0.45)] transition-all duration-300 ease-out will-change-transform"
+          />
+
+          <div className="relative z-10 h-full grid grid-cols-4 text-[11px]">
+            <button
+              type="button"
+              onClick={() => {
+                setSettingsSection(null);
+                setActiveTab('chats');
+              }}
+              className={`flex flex-col items-center justify-center gap-0.5 transition ${
+                activeTab === 'chats' ? 'text-white font-semibold' : 'text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              <MessageSquare className="w-4 h-4" />
+              <span>{tText.chats}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSettingsSection(null);
+                setActiveTab('updates');
+              }}
+              className={`flex flex-col items-center justify-center gap-0.5 transition ${
+                activeTab === 'updates' ? 'text-white font-semibold' : 'text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              <Compass className="w-4 h-4" />
+              <span>{tText.updates}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSettingsSection(null);
+                setActiveTab('calls');
+              }}
+              className={`flex flex-col items-center justify-center gap-0.5 transition ${
+                activeTab === 'calls' ? 'text-white font-semibold' : 'text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              <Phone className="w-4 h-4" />
+              <span>{tText.calls}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSettingsSection(null);
+                setActiveTab('settings');
+              }}
+              className={`flex flex-col items-center justify-center gap-0.5 transition ${
+                activeTab === 'settings' ? 'text-white font-semibold' : 'text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              <Settings className="w-4 h-4" />
+              <span>{tText.settings}</span>
+            </button>
           </div>
-        )}
-      </main>
-
-      <nav className="fixed bottom-0 inset-x-0 z-20 bg-zinc-950/80 backdrop-blur-xl border-t border-white/10 py-2 text-[11px]">
-        <div className="max-w-3xl mx-auto grid grid-cols-4">
-          <button
-            type="button"
-            onClick={() => {
-              setSettingsSection(null);
-              setActiveTab('chats');
-            }}
-            className={`flex flex-col items-center gap-1 py-1 ${
-              activeTab === 'chats' ? 'text-white font-semibold' : 'text-zinc-400'
-            }`}
-          >
-            <MessageSquare className="w-4 h-4" />
-            <span>{tText.chats}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setSettingsSection(null);
-              setActiveTab('updates');
-            }}
-            className={`flex flex-col items-center gap-1 py-1 ${
-              activeTab === 'updates' ? 'text-white font-semibold' : 'text-zinc-400'
-            }`}
-          >
-            <Compass className="w-4 h-4" />
-            <span>{tText.updates}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setSettingsSection(null);
-              setActiveTab('calls');
-            }}
-            className={`flex flex-col items-center gap-1 py-1 ${
-              activeTab === 'calls' ? 'text-white font-semibold' : 'text-zinc-400'
-            }`}
-          >
-            <Phone className="w-4 h-4" />
-            <span>{tText.calls}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setSettingsSection(null);
-              setActiveTab('settings');
-            }}
-            className={`flex flex-col items-center gap-1 py-1 ${
-              activeTab === 'settings' ? 'text-white font-semibold' : 'text-zinc-400'
-            }`}
-          >
-            <Settings className="w-4 h-4" />
-            <span>{tText.settings}</span>
-          </button>
         </div>
       </nav>
     </div>
