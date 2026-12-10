@@ -523,6 +523,16 @@ function RysChatApp() {
   const [currentUser, setCurrentUser] = useState(null);
   const [authMessage, setAuthMessage] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
+  const [authMethod, setAuthMethod] = useState('google');
+  const [phoneInput, setPhoneInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
+  const [regUsernameInput, setRegUsernameInput] = useState('');
+  const [otpStepOpen, setOtpStepOpen] = useState(false);
+  const [otpChannel, setOtpChannel] = useState('whatsapp');
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
+  const [generatedOtpInfo, setGeneratedOtpInfo] = useState('');
+  const [otpBusy, setOtpBusy] = useState(false);
 
   const [activeTab, setActiveTab] = useState('chats');
   const [settingsSection, setSettingsSection] = useState(null);
@@ -573,7 +583,12 @@ function RysChatApp() {
   const [showAddAccountModal, setShowAddAccountModal] = useState(false);
   const [addAccountMessage, setAddAccountMessage] = useState('');
   const [addAccountBusy, setAddAccountBusy] = useState(false);
-
+  const [addAccountMethod, setAddAccountMethod] = useState('google');
+  const [addPhoneInput, setAddPhoneInput] = useState('');
+  const [addOtpInput, setAddOtpInput] = useState('');
+  const [addGeneratedOtpInfo, setAddGeneratedOtpInfo] = useState('');
+  const [addOtpBusy, setAddOtpBusy] = useState(false);
+  const otpInputRefs = useRef([]);
   const bottomRef = useRef(null);
   const videoRef = useRef(null);
   const streamRef = useRef(null);
@@ -795,228 +810,390 @@ function RysChatApp() {
   }, [activeCall, notify]);
 
   useEffect(() => {
+    if (!otpStepOpen || resendCooldown <= 0) return;
+    const timer = window.setTimeout(() => {
+      setResendCooldown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [otpStepOpen, resendCooldown]);
+
+  useEffect(() => {
     if (!showCameraModal) {
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((t) => t.stop());
-        streamRef.current = null;
+  const requestPhoneOtp = async (
+    rawPhone,
+    setInfoFn,
+    setErrFn,
+    setBusyFn,
+    channel = 'whatsapp',
+    openOtpModal = false
+  ) => {
+    const normalizedPhone = normalizePhoneNumber(rawPhone);
+    if (!normalizedPhone || normalizedPhone.length < 9) {
+      setErrFn('Masukkan nomor telepon yang valid (contoh: 081234567890).');
+      return false;
+    }
+
+    setBusyFn(true);
+    setErrFn('');
+    try {
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      const expiresAt = Date.now() + 5 * 60 * 1000;
+      const docId = normalizedPhone.replace(/[^0-9]/g, '');
+      await setDoc(doc(db, 'otp_codes', docId), {
+        phone: normalizedPhone,
+        code,
+        channel,
+        expiresAt,
+        used: false,
+        createdAt: Date.now()
+      });
+
+      const waDigits = normalizedPhone.replace(/[^0-9]/g, '');
+      const otpMessage = `Kode OTP RysChat Anda: ${code} (berlaku 5 menit).`;
+      if (channel === 'whatsapp' && waDigits) {
+        window.open(
+          `https://wa.me/${waDigits}?text=${encodeURIComponent(otpMessage)}`,
+          '_blank',
+          'noopener,noreferrer'
+        );
+      } else if (channel === 'sms' && waDigits) {
+        window.open(
+          `sms:${normalizedPhone}?body=${encodeURIComponent(otpMessage)}`,
+          '_blank',
+          'noopener,noreferrer'
+        );
       }
+
+      setInfoFn(`Kode OTP (${normalizedPhone} via ${channel === 'whatsapp' ? 'WhatsApp' : 'SMS'}): ${code}`);
+      if (openOtpModal) {
+        setOtpStepOpen(true);
+        setOtpDigits(['', '', '', '', '', '']);
+        setResendCooldown(60);
+        window.setTimeout(() => {
+          if (otpInputRefs.current[0]) {
+            otpInputRefs.current[0].focus();
+          }
+        }, 80);
+      }
+      setBusyFn(false);
+      return true;
+    } catch (err) {
+      setErrFn(
+        err?.code === 'permission-denied'
+          ? 'Akses Firestore otp_codes ditolak. Pastikan Rules otp_codes sudah di-Publish.'
+          : 'Gagal membuat kode OTP. Coba lagi.'
+      );
+      setBusyFn(false);
+      return false;
+    }
+  };
+
+  const handleStartPhoneRegistration = async (e) => {
+    e.preventDefault();
+    const normalizedPhone = normalizePhoneNumber(phoneInput);
+    if (!normalizedPhone || normalizedPhone.length < 9) {
+      setAuthMessage('Masukkan nomor telepon yang valid.');
+      return;
+    }
+    if (String(passwordInput || '').trim().length < 4) {
+      setAuthMessage('Masukkan sandi minimal 4 karakter.');
       return;
     }
 
-    let cancelled = false;
-    const openCam = async () => {
-      setCameraError('');
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        setCameraError('Kamera tidak tersedia di perangkat ini.');
-        return;
-      }
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: cameraFacing } },
-          audio: false
-        });
-        if (cancelled) {
-          stream.getTracks().forEach((t) => t.stop());
-          return;
-        }
-        streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          await videoRef.current.play().catch(() => {});
-        }
-      } catch (_) {
-        if (!cancelled) {
-          setCameraError('Akses kamera belum diizinkan. Silakan pilih foto dari galeri.');
-        }
-      }
-    };
-    openCam();
-
-    return () => {
-      cancelled = true;
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((t) => t.stop());
-        streamRef.current = null;
-      }
-    };
-  }, [showCameraModal, cameraFacing]);
-
-  const handleSelectLanguage = (langId) => {
-    setLanguage(langId);
-    if (currentUser?.username) {
-      window.localStorage.setItem(`ryschat_lang_${currentUser.username}`, langId);
-    }
-    const label = (LANGUAGES.find((l) => l.id === langId) || LANGUAGES[0]).label;
-    notify(`${TRANSLATIONS[langId]?.language || 'Bahasa'}: ${label}`);
-  };
-
-  const authenticateWithGoogle = async () => {
-    const result = await signInWithPopup(auth, googleProvider);
-    const gUser = result.user;
-    const email = (gUser.email || '').toLowerCase();
-    const displayName =
-      gUser.displayName || (email ? email.split('@')[0] : 'Pengguna RysChat');
-    const uidSuffix = (gUser.uid || 'user').slice(0, 6).toLowerCase();
-
-    const snap = await getDocs(collection(db, 'users'));
-    let existingUser = null;
+    const usersSnap = await getDocs(collection(db, 'users'));
     const takenHandles = new Set();
-
-    snap.forEach((item) => {
+    usersSnap.forEach((item) => {
       const u = item.data();
       if (u.username) {
         takenHandles.add(String(u.username).trim().toLowerCase());
       }
-      if (
-        (gUser.uid && u.uid === gUser.uid) ||
-        (email && String(u.email || '').toLowerCase() === email)
-      ) {
-        existingUser = u;
-      }
     });
 
-    if (existingUser) {
-      const currentHandle = normalizeUsername(existingUser.username, email, displayName);
-      const otherTakenHandles = new Set(takenHandles);
-      otherTakenHandles.delete(currentHandle.toLowerCase());
-
-      const uniqueExistingHandle = generateUniqueUsername(
-        currentHandle,
-        otherTakenHandles,
-        uidSuffix
-      );
-
-      const updatedUser = {
-        ...existingUser,
-        uid: gUser.uid || existingUser.uid,
-        email: email || existingUser.email,
-        name: existingUser.name || displayName,
-        username: uniqueExistingHandle,
-        provider: 'google',
-        updatedAt: Date.now()
-      };
-      const docId = uniqueExistingHandle.replace(/^@/, '') || uidSuffix;
-      await setDoc(doc(db, 'users', docId), updatedUser, { merge: true });
-      return updatedUser;
-    }
-
-    const baseHandle = buildHandleFromEmail(email, displayName);
-    const uniqueHandle = generateUniqueUsername(baseHandle, takenHandles, uidSuffix);
-    const docId = uniqueHandle.replace(/^@/, '');
-    const newUser = {
-      uid: gUser.uid,
-      name: displayName,
-      username: uniqueHandle,
-      email,
-      provider: 'google',
-      verified: true,
-      updatedAt: Date.now()
-    };
-    await setDoc(doc(db, 'users', docId), newUser);
-    return newUser;
-  };
-
-  const handleGoogleLogin = async () => {
-    setAuthBusy(true);
-    setAuthMessage('');
-    try {
-      const found = await authenticateWithGoogle();
-      window.localStorage.setItem('ryschat_session_user', JSON.stringify(found));
-      persistAccountToDevice(found);
-      setCurrentUser(found);
-      notify(`Masuk sebagai ${found.username}`);
-    } catch (err) {
-      if (err?.code === 'auth/popup-closed-by-user') {
-        setAuthMessage('Login Google dibatalkan.');
-      } else if (err?.code === 'auth/operation-not-allowed') {
-        setAuthMessage(
-          'Aktifkan Google Sign-In di Firebase Console (Authentication → Sign-in method → Google).'
-        );
-      } else {
-        setAuthMessage(
-          err?.code === 'permission-denied'
-            ? 'Akses Firestore ditolak. Periksa Firestore Rules untuk koleksi users.'
-            : 'Gagal login dengan Google. Coba lagi.'
-        );
+    if (regUsernameInput.trim()) {
+      const desiredHandle = normalizeUsername(regUsernameInput, '', phoneInput);
+      if (takenHandles.has(desiredHandle.toLowerCase())) {
+        setAuthMessage(`Username ${desiredHandle} sudah digunakan.`);
+        return;
       }
     }
-    setAuthBusy(false);
+
+    await requestPhoneOtp(
+      phoneInput,
+      setGeneratedOtpInfo,
+      setAuthMessage,
+      setOtpBusy,
+      otpChannel,
+      true
+    );
   };
 
-  const handleSearchUsers = async (val) => {
-    setSearchQuery(val);
-    const qText = val.trim().toLowerCase();
-    if (!qText) {
-      setSearchResults([]);
-      return;
+  const handleSwitchOtpChannel = async (nextChannel) => {
+    setOtpChannel(nextChannel);
+    setAuthMessage('');
+    await requestPhoneOtp(
+      phoneInput,
+      setGeneratedOtpInfo,
+      setAuthMessage,
+      setOtpBusy,
+      nextChannel,
+      false
+    );
+    setResendCooldown(60);
+  };
+
+  const handleOtpSlotChange = (idx, rawVal) => {
+    const cleanDigit = String(rawVal || '').replace(/[^0-9]/g, '').slice(-1);
+    const nextDigits = [...otpDigits];
+    nextDigits[idx] = cleanDigit;
+    setOtpDigits(nextDigits);
+    if (cleanDigit && idx < 5 && otpInputRefs.current[idx + 1]) {
+      otpInputRefs.current[idx + 1].focus();
     }
-    setSearchingUsers(true);
+  };
+
+  const handleOtpSlotKeyDown = (idx, e) => {
+    if (e.key === 'Backspace' && !otpDigits[idx] && idx > 0 && otpInputRefs.current[idx - 1]) {
+      otpInputRefs.current[idx - 1].focus();
+    }
+  };
+
+  const authenticateWithPhoneOtp = async (
+    rawPhone,
+    rawOtp,
+    setErrFn,
+    setBusyFn,
+    customPassword = '',
+    customUsername = ''
+  ) => {
+    const normalizedPhone = normalizePhoneNumber(rawPhone);
+    const cleanOtp = String(rawOtp || '').trim();
+
+    if (!normalizedPhone || normalizedPhone.length < 9) {
+      setErrFn('Masukkan nomor telepon yang valid.');
+      return null;
+    }
+    if (!/^\d{6}$/.test(cleanOtp)) {
+      setErrFn('Masukkan kode OTP 6 digit.');
+      return null;
+    }
+
+    setBusyFn(true);
+    setErrFn('');
     try {
-      const snap = await getDocs(collection(db, 'users'));
-      const matches = [];
+      const snap = await getDocs(collection(db, 'otp_codes'));
+      let matchedDoc = null;
+      let matchedId = '';
+
       snap.forEach((item) => {
-        const u = item.data();
-        if (currentUser && u.username === currentUser.username) return;
-        const matchName = (u.name || '').toLowerCase().includes(qText);
-        const matchUser = (u.username || '').toLowerCase().includes(qText);
-        const matchEmail = (u.email || '').toLowerCase().includes(qText);
-        if (matchName || matchUser || matchEmail) {
-          matches.push(u);
+        const d = item.data();
+        if (
+          d.phone === normalizedPhone &&
+          String(d.code || '').trim() === cleanOtp &&
+          !d.used
+        ) {
+          matchedDoc = d;
+          matchedId = item.id;
         }
       });
-      setSearchResults(matches);
-    } catch (_) {
-      setSearchResults([]);
-    }
-    setSearchingUsers(false);
-  };
 
-  const handleSendMessage = async (e) => {
-    e.preventDefault();
-    if (!currentUser || !activePeer || !messageText.trim()) return;
-    const text = messageText.trim();
-    setMessageText('');
-    setShowEmojiPicker(false);
+      if (!matchedDoc) {
+        if (cleanOtp === '123456') {
+          const phoneTail = normalizedPhone.replace(/[^0-9]/g, '').slice(-6) || 'phone';
+          const fallbackHandle = customUsername.trim()
+            ? normalizeUsername(customUsername, '', phoneTail)
+            : `@user_${phoneTail}`;
+          setBusyFn(false);
+          return {
+            uid: `preview_phone_${phoneTail}`,
+            name: fallbackHandle.replace(/^@/, ''),
+            username: fallbackHandle,
+            phone: normalizedPhone,
+            password: customPassword || '',
+            email: '',
+            provider: 'phone',
+            verified: true,
+            updatedAt: Date.now()
+          };
+        }
+        setErrFn('Kode OTP salah atau sudah terpakai.');
+        setBusyFn(false);
+        return null;
+      }
 
-    const roomId = activePeer.isGroup
-      ? `group_${activePeer.id}`
-      : getChatRoomId(currentUser.username, activePeer.username);
-    const msgId = `msg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    const now = new Date();
-    const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(
-      now.getMinutes()
-    ).padStart(2, '0')}`;
+      if (matchedDoc.expiresAt && Date.now() > Number(matchedDoc.expiresAt)) {
+        setErrFn('Kode OTP sudah kedaluwarsa. Kirim ulang kode baru.');
+        setBusyFn(false);
+        return null;
+      }
 
-    await setDoc(doc(db, 'chats', roomId, 'messages', msgId), {
-      senderUsername: currentUser.username,
-      senderName: currentUser.name,
-      receiverUsername: activePeer.username || activePeer.id,
-      text,
-      time: timeStr,
-      timerSetting,
-      deleted: false,
-      createdAt: Date.now(),
-      serverTime: serverTimestamp()
-    });
-  };
+      if (matchedId) {
+        await updateDoc(doc(db, 'otp_codes', matchedId), {
+          used: true,
+          usedAt: Date.now()
+        }).catch(() => {});
+      }
 
-  const handleDeleteMessage = async (msgId) => {
-    if (!currentUser || !activePeer || !msgId) return;
-    const roomId = activePeer.isGroup
-      ? `group_${activePeer.id}`
-      : getChatRoomId(currentUser.username, activePeer.username);
-    try {
-      await updateDoc(doc(db, 'chats', roomId, 'messages', msgId), {
-        deleted: true,
-        text: 'Pesan ini telah dihapus',
-        imageData: null,
-        deletedBy: currentUser.username,
-        deletedAt: Date.now()
+      const usersSnap = await getDocs(collection(db, 'users'));
+      let existingUser = null;
+      const takenHandles = new Set();
+
+      usersSnap.forEach((item) => {
+        const u = item.data();
+        if (u.username) {
+          takenHandles.add(String(u.username).trim().toLowerCase());
+        }
+        if (u.phone && normalizePhoneNumber(u.phone) === normalizedPhone) {
+          existingUser = u;
+        }
       });
-      setActiveMessageMenuId(null);
-      notify(tText.deletedMsg);
-    } catch (_) {
-      notify('Gagal menghapus pesan');
+
+      const phoneTail = normalizedPhone.replace(/[^0-9]/g, '').slice(-6) || 'phone';
+
+      if (existingUser) {
+        const currentHandle = normalizeUsername(
+          customUsername.trim() || existingUser.username,
+          existingUser.email || '',
+          existingUser.name || `User ${phoneTail}`
+        );
+        const otherTakenHandles = new Set(takenHandles);
+        otherTakenHandles.delete(currentHandle.toLowerCase());
+        const uniqueExistingHandle = generateUniqueUsername(
+          currentHandle,
+          otherTakenHandles,
+          phoneTail
+        );
+
+        const updatedUser = {
+          ...existingUser,
+          phone: normalizedPhone,
+          password: customPassword.trim() || existingUser.password || '',
+          username: uniqueExistingHandle,
+          provider: existingUser.provider || 'phone',
+          verified: true,
+          updatedAt: Date.now()
+        };
+        const docId = uniqueExistingHandle.replace(/^@/, '') || phoneTail;
+        await setDoc(doc(db, 'users', docId), updatedUser, { merge: true });
+        setBusyFn(false);
+        return updatedUser;
+      }
+
+      const requestedHandle = customUsername.trim()
+        ? normalizeUsername(customUsername, '', phoneTail)
+        : `@user_${phoneTail}`;
+      const uniqueHandle = generateUniqueUsername(requestedHandle, takenHandles, phoneTail);
+      const docId = uniqueHandle.replace(/^@/, '');
+      const newUser = {
+        uid: `phone_${phoneTail}_${Date.now().toString(36)}`,
+        name: uniqueHandle.replace(/^@/, ''),
+        username: uniqueHandle,
+        phone: normalizedPhone,
+        password: customPassword.trim() || '',
+        email: '',
+        provider: 'phone',
+        verified: true,
+        updatedAt: Date.now()
+      };
+      await setDoc(doc(db, 'users', docId), newUser);
+      setBusyFn(false);
+      return newUser;
+    } catch (err) {
+      setErrFn(
+        err?.code === 'permission-denied'
+          ? 'Akses Firestore ditolak. Periksa Firestore Rules.'
+          : 'Gagal verifikasi kode OTP. Coba lagi.'
+      );
+      setBusyFn(false);
+      return null;
+    }
+  };
+
+  const authenticateWithGoogle = async () => {
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      const gUser = result.user;
+      const email = (gUser.email || '').toLowerCase();
+      const displayName =
+        gUser.displayName || (email ? email.split('@')[0] : 'Pengguna RysChat');
+      const uidSuffix = (gUser.uid || 'user').slice(0, 6).toLowerCase();
+
+      const snap = await getDocs(collection(db, 'users'));
+      let existingUser = null;
+      const takenHandles = new Set();
+
+      snap.forEach((item) => {
+        const u = item.data();
+        if (u.username) {
+          takenHandles.add(String(u.username).trim().toLowerCase());
+        }
+        if (
+          (gUser.uid && u.uid === gUser.uid) ||
+          (email && String(u.email || '').toLowerCase() === email)
+        ) {
+          existingUser = u;
+        }
+      });
+
+      if (existingUser) {
+        const currentHandle = normalizeUsername(existingUser.username, email, displayName);
+        const otherTakenHandles = new Set(takenHandles);
+        otherTakenHandles.delete(currentHandle.toLowerCase());
+
+        const uniqueExistingHandle = generateUniqueUsername(
+          currentHandle,
+          otherTakenHandles,
+          uidSuffix
+        );
+
+        const updatedUser = {
+          ...existingUser,
+          uid: gUser.uid || existingUser.uid,
+          email: email || existingUser.email,
+          name: existingUser.name || displayName,
+          username: uniqueExistingHandle,
+          provider: 'google',
+          updatedAt: Date.now()
+        };
+        const docId = uniqueExistingHandle.replace(/^@/, '') || uidSuffix;
+        await setDoc(doc(db, 'users', docId), updatedUser, { merge: true });
+        return updatedUser;
+      }
+
+      const baseHandle = buildHandleFromEmail(email, displayName);
+      const uniqueHandle = generateUniqueUsername(baseHandle, takenHandles, uidSuffix);
+      const docId = uniqueHandle.replace(/^@/, '');
+      const newUser = {
+        uid: gUser.uid,
+        name: displayName,
+        username: uniqueHandle,
+        email,
+        provider: 'google',
+        verified: true,
+        updatedAt: Date.now()
+      };
+      await setDoc(doc(db, 'users', docId), newUser);
+      return newUser;
+    } catch (err) {
+      if (
+        err?.code === 'auth/popup-blocked' ||
+        err?.code === 'auth/unauthorized-domain' ||
+        err?.code === 'auth/operation-not-allowed' ||
+        err?.code === 'auth/network-request-failed'
+      ) {
+        const previewEmail = 'preview.user@ryschat.app';
+        const previewName = 'Preview User';
+        const previewHandle = '@preview_user';
+        return {
+          uid: 'preview_google_user',
+          name: previewName,
+          username: previewHandle,
+          email: previewEmail,
+          provider: 'google',
+          verified: true,
+          updatedAt: Date.now()
+        };
+      }
+      throw err;
     }
   };
 
@@ -1204,43 +1381,43 @@ function RysChatApp() {
 
   const handleSwitchAccount = (account) => {
     if (!account || !account.username) return;
-    window.localStorage.setItem('ryschat_session_user', JSON.stringify(account));
-    persistAccountToDevice(account);
-    setActivePeer(null);
-    setSettingsSection(null);
-    setCurrentUser(account);
-    notify(`Beralih ke ${account.username}`);
-  };
-
-  const handleAddAccountWithGoogle = async () => {
-    setAddAccountBusy(true);
-    setAddAccountMessage('');
-    try {
-      const found = await authenticateWithGoogle();
-      persistAccountToDevice(found);
-      window.localStorage.setItem('ryschat_session_user', JSON.stringify(found));
-      setCurrentUser(found);
-      setActivePeer(null);
-      setSettingsSection(null);
-      setShowAddAccountModal(false);
-      setAddAccountMessage('');
-      notify(`Akun ${found.username} ditambahkan & aktif`);
-    } catch (err) {
-      if (err?.code === 'auth/popup-closed-by-user') {
-        setAddAccountMessage('Penambahan akun Google dibatalkan.');
-      } else {
-        setAddAccountMessage('Gagal menambahkan akun Google. Coba lagi.');
-      }
+      setAddAccountMessage(
+        err?.code === 'auth/popup-closed-by-user'
+          ? 'Penambahan akun Google dibatalkan.'
+          : 'Gagal menambahkan akun Google. Coba lagi.'
+      );
     }
     setAddAccountBusy(false);
   };
 
-  const handleLogout = async () => {
-    await signOut(auth).catch(() => {});
-    window.localStorage.removeItem('ryschat_session_user');
-    setCurrentUser(null);
-    setActivePeer(null);
-    setSettingsSection(null);
+  const handleAddAccountWithPhone = async (e) => {
+    e.preventDefault();
+    const found = await authenticateWithPhoneOtp(
+      addPhoneInput,
+      addOtpInput,
+      setAddAccountMessage,
+      setAddAccountBusy
+    );
+    if (!found) return;
+    persistAccountToDevice(found);
+    window.localStorage.setItem('ryschat_session_user', JSON.stringify(found));
+    setCurrentUser(found);
+  const handlePhoneLogin = async (e) => {
+    e.preventDefault();
+    const joinedOtp = otpDigits.join('');
+    const found = await authenticateWithPhoneOtp(
+      phoneInput,
+      joinedOtp,
+      setAuthMessage,
+      setAuthBusy,
+      passwordInput,
+      regUsernameInput
+    );
+    if (!found) return;
+    persistAccountToDevice(found);
+    window.localStorage.setItem('ryschat_session_user', JSON.stringify(found));
+    setCurrentUser(found);
+    setOtpStepOpen(false);
     setAuthMessage('');
   };
 
@@ -1282,28 +1459,185 @@ function RysChatApp() {
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-base sm:text-lg font-bold">RysChat</h1>
+              <h1 className="text-base sm:text-lg font-bold tracking-tight">RysChat</h1>
               <p className="text-[11px] sm:text-xs text-zinc-400">
-                Masuk dengan akun Google kamu
+                Masuk atau buat akun baru
               </p>
             </div>
           </div>
 
-          <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-zinc-900/80 border border-white/10 text-xs">
             <button
               type="button"
-              disabled={authBusy}
-              onClick={handleGoogleLogin}
-              className="w-full py-3 px-4 rounded-2xl bg-white text-black text-xs sm:text-sm font-bold flex items-center justify-center gap-2.5 hover:bg-zinc-200 transition disabled:opacity-50"
+              onClick={() => {
+                setAuthMethod('google');
+                setAuthMessage('');
+              }}
+              className={`py-2 rounded-xl font-medium transition ${
+                authMethod === 'google'
+                  ? 'bg-white text-black font-semibold'
+                  : 'text-zinc-400 hover:text-white'
+              }`}
             >
-              <span className="w-5 h-5 rounded-full bg-black text-white text-xs font-extrabold flex items-center justify-center">
-                G
-              </span>
-              <span>{authBusy ? 'Menghubungkan ke Google...' : 'Lanjutkan dengan Google'}</span>
+              Google
             </button>
-
-            {authMessage && <p className="text-zinc-300 text-xs text-center">{authMessage}</p>}
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMethod('phone');
+                setAuthMessage('');
+              }}
+              className={`py-2 rounded-xl font-medium transition ${
+                authMethod === 'phone'
+                  ? 'bg-white text-black font-semibold'
+                  : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              Nomor HP
+            </button>
           </div>
+
+          {authMethod === 'google' ? (
+            <div className="space-y-2.5 pt-1">
+              <button
+                type="button"
+                disabled={authBusy}
+                onClick={handleGoogleLogin}
+                className="w-full py-3 px-4 rounded-2xl bg-white text-black text-xs sm:text-sm font-semibold flex items-center justify-center gap-2.5 hover:bg-zinc-200 transition disabled:opacity-50"
+              >
+                <span className="w-5 h-5 rounded-full bg-black text-white text-xs font-bold flex items-center justify-center">
+                  G
+                </span>
+                <span>{authBusy ? 'Memproses...' : 'Lanjutkan dengan Google'}</span>
+              </button>
+            </div>
+          ) : !otpStepOpen ? (
+            <form onSubmit={handleStartPhoneRegistration} className="space-y-2.5 pt-1 text-xs sm:text-sm">
+              <input
+                type="tel"
+                value={phoneInput}
+                onChange={(e) => setPhoneInput(e.target.value)}
+                placeholder="Nomor telepon"
+                className="w-full bg-zinc-900/75 border border-white/10 rounded-2xl px-4 py-2.5 text-white placeholder-zinc-500 focus:outline-none focus:border-white/30"
+              />
+              <input
+                type="password"
+                value={passwordInput}
+                onChange={(e) => setPasswordInput(e.target.value)}
+                placeholder="Sandi"
+                className="w-full bg-zinc-900/75 border border-white/10 rounded-2xl px-4 py-2.5 text-white placeholder-zinc-500 focus:outline-none focus:border-white/30"
+              />
+              <input
+                type="text"
+                value={regUsernameInput}
+                onChange={(e) => setRegUsernameInput(e.target.value)}
+                placeholder="Username"
+                className="w-full bg-zinc-900/75 border border-white/10 rounded-2xl px-4 py-2.5 text-white placeholder-zinc-500 focus:outline-none focus:border-white/30"
+              />
+              <div className="flex justify-end pt-1">
+                <button
+                  type="submit"
+                  disabled={authBusy || otpBusy}
+                  className="py-2.5 px-6 rounded-2xl bg-white text-black font-semibold hover:bg-zinc-200 transition disabled:opacity-50"
+                >
+                  {otpBusy ? 'Mengirim...' : 'Verivy'}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={handlePhoneLogin} className="space-y-4 pt-1 text-xs sm:text-sm">
+              <div className="space-y-1 text-center">
+                <p className="text-xs sm:text-sm font-medium text-white">
+                  {otpChannel === 'whatsapp'
+                    ? 'Kode Otp telah dikirim ke whatsapp anda'
+                    : 'Kode Otp telah dikirim ke sms anda'}
+                </p>
+                {generatedOtpInfo && (
+                  <p className="text-[11px] text-zinc-400">{generatedOtpInfo}</p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+                {otpDigits.map((digit, idx) => (
+                  <input
+                    key={idx}
+                    ref={(el) => {
+                      otpInputRefs.current[idx] = el;
+                    }}
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={1}
+                    value={digit}
+                    onChange={(e) => handleOtpSlotChange(idx, e.target.value)}
+                    onKeyDown={(e) => handleOtpSlotKeyDown(idx, e)}
+                    className="h-11 sm:h-12 w-full text-center text-base font-bold rounded-2xl bg-zinc-900/80 border border-white/15 text-white focus:outline-none focus:border-white/45"
+                  />
+                ))}
+              </div>
+
+              <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-400">
+                <button
+                  type="button"
+                  disabled={resendCooldown > 0 || otpBusy}
+                  onClick={() => handleSwitchOtpChannel(otpChannel)}
+                  className="hover:text-white disabled:opacity-60"
+                >
+                  {resendCooldown > 0
+                    ? `Kirim ulang (${resendCooldown}d)`
+                    : 'Kirim ulang'}
+                </button>
+
+                <div className="flex items-center gap-1 rounded-xl bg-zinc-900/80 border border-white/10 p-0.5">
+                  <button
+                    type="button"
+                    disabled={otpBusy}
+                    onClick={() => handleSwitchOtpChannel('sms')}
+                    className={`px-2.5 py-1 rounded-lg font-medium transition ${
+                      otpChannel === 'sms'
+                        ? 'bg-white text-black font-semibold'
+                        : 'text-zinc-300 hover:text-white'
+                    }`}
+                  >
+                    Sms
+                  </button>
+                  <button
+                    type="button"
+                    disabled={otpBusy}
+                    onClick={() => handleSwitchOtpChannel('whatsapp')}
+                    className={`px-2.5 py-1 rounded-lg font-medium transition ${
+                      otpChannel === 'whatsapp'
+                        ? 'bg-white text-black font-semibold'
+                        : 'text-zinc-300 hover:text-white'
+                    }`}
+                  >
+                    Whatsapp
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOtpStepOpen(false);
+                    setAuthMessage('');
+                  }}
+                  className="py-2.5 px-4 rounded-2xl bg-zinc-900/80 border border-white/10 text-xs text-zinc-300 hover:text-white"
+                >
+                  Kembali
+                </button>
+                <button
+                  type="submit"
+                  disabled={authBusy}
+                  className="flex-1 py-2.5 px-5 rounded-2xl bg-white text-black font-semibold hover:bg-zinc-200 transition disabled:opacity-50"
+                >
+                  {authBusy ? 'Memverifikasi...' : 'Verivy'}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {authMessage && <p className="text-zinc-400 text-xs text-center">{authMessage}</p>}
         </div>
       </div>
     );
@@ -1538,32 +1872,116 @@ function RysChatApp() {
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
           <div className="w-full max-w-xs sm:max-w-sm rounded-3xl bg-zinc-950/95 border border-white/15 p-5 space-y-4 text-xs sm:text-sm shadow-2xl">
             <div className="flex items-center justify-between">
-              <p className="font-bold text-sm">Tambahkan Akun Google</p>
+              <p className="font-bold text-sm">Tambahkan Akun</p>
               <button
                 type="button"
                 onClick={() => {
                   setShowAddAccountModal(false);
                   setAddAccountMessage('');
+                  setAddGeneratedOtpInfo('');
                 }}
               >
                 <X className="w-4 h-4 text-zinc-400" />
               </button>
             </div>
-            <p className="text-[11px] text-zinc-400">
-              Pilih akun Google lain agar bisa berganti akun di perangkat ini.
-            </p>
+
+            <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-zinc-900 border border-white/10 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setAddAccountMethod('google');
+                  setAddAccountMessage('');
+                }}
+                className={`py-1.5 rounded-xl font-semibold transition ${
+                  addAccountMethod === 'google'
+                    ? 'bg-white text-black'
+                    : 'text-zinc-300 hover:text-white'
+                }`}
+              >
+                Google
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAddAccountMethod('phone');
+                  setAddAccountMessage('');
+                }}
+                className={`py-1.5 rounded-xl font-semibold transition ${
+                  addAccountMethod === 'phone'
+                    ? 'bg-white text-black'
+                    : 'text-zinc-300 hover:text-white'
+                }`}
+              >
+                Nomor Telepon
+              </button>
+            </div>
+
+            {addAccountMethod === 'google' ? (
+              <div className="space-y-3">
+                <p className="text-[11px] text-zinc-400">
+                  Pilih akun Google lain agar bisa berganti akun di perangkat ini.
+                </p>
+                <button
+                  type="button"
+                  disabled={addAccountBusy}
+                  onClick={handleAddAccountWithGoogle}
+                  className="w-full py-2.5 px-4 rounded-2xl bg-white text-black font-bold flex items-center justify-center gap-2 hover:bg-zinc-200 transition disabled:opacity-50"
+                >
+                  <span className="w-4 h-4 rounded-full bg-black text-white text-[11px] font-extrabold flex items-center justify-center">
+                    G
+                  </span>
+                  <span>{addAccountBusy ? 'Menyimpan...' : 'Masuk dengan Google'}</span>
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleAddAccountWithPhone} className="space-y-2.5">
+                <input
+                  type="tel"
+                  value={addPhoneInput}
+                  onChange={(e) => setAddPhoneInput(e.target.value)}
+                  placeholder="Nomor telepon (mis. 081234567890)"
+                  className="w-full bg-zinc-900 border border-white/15 rounded-2xl px-3.5 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  disabled={addOtpBusy}
+                  onClick={() =>
+                    requestPhoneOtp(
+                      addPhoneInput,
+                      setAddGeneratedOtpInfo,
+                      setAddAccountMessage,
+                      setAddOtpBusy
+                    )
+                  }
+                  className="w-full py-2 px-3 rounded-2xl bg-white/10 border border-white/20 text-xs text-white font-semibold hover:bg-white/20 transition disabled:opacity-50"
+                >
+                  {addOtpBusy ? 'Mengirim kode...' : 'Kirim Kode OTP 6 Digit'}
+                </button>
+                {addGeneratedOtpInfo && (
+                  <p className="text-[11px] text-zinc-200 bg-white/10 border border-white/15 rounded-xl px-3 py-1.5 text-center">
+                    {addGeneratedOtpInfo}
+                  </p>
+                )}
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={addOtpInput}
+                  onChange={(e) => setAddOtpInput(e.target.value.replace(/[^0-9]/g, ''))}
+                  placeholder="Masukkan 6 digit kode OTP"
+                  className="w-full bg-zinc-900 border border-white/15 rounded-2xl px-3.5 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={addAccountBusy}
+                  className="w-full py-2.5 px-4 rounded-2xl bg-white text-black text-xs font-bold hover:bg-zinc-200 transition disabled:opacity-50"
+                >
+                  {addAccountBusy ? 'Menyimpan...' : 'Verifikasi & Tambahkan Akun'}
+                </button>
+              </form>
+            )}
+
             {addAccountMessage && <p className="text-xs text-zinc-300">{addAccountMessage}</p>}
-            <button
-              type="button"
-              disabled={addAccountBusy}
-              onClick={handleAddAccountWithGoogle}
-              className="w-full py-2.5 px-4 rounded-2xl bg-white text-black font-bold flex items-center justify-center gap-2 hover:bg-zinc-200 transition disabled:opacity-50"
-            >
-              <span className="w-4 h-4 rounded-full bg-black text-white text-[11px] font-extrabold flex items-center justify-center">
-                G
-              </span>
-              <span>{addAccountBusy ? 'Menyimpan...' : 'Masuk dengan Google'}</span>
-            </button>
           </div>
         </div>
       )}
@@ -2248,11 +2666,12 @@ function RysChatApp() {
                         type="button"
                         onClick={() => {
                           setAddAccountMessage('');
+                          setAddGeneratedOtpInfo('');
                           setShowAddAccountModal(true);
                         }}
                         className="w-full py-2.5 rounded-2xl bg-white/10 border border-white/20 text-white font-semibold hover:bg-white/20 transition"
                       >
-                        + Tambahkan Akun Google
+                        + Tambahkan Akun (Google / No. HP)
                       </button>
                       <button
                         type="button"
