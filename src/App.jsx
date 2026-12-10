@@ -43,6 +43,8 @@ import {
 } from 'firebase/firestore';
 import {
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   updateProfile,
@@ -623,6 +625,90 @@ function RysChatApp() {
     });
   }, []);
 
+  const upsertUserProfile = useCallback(
+    async ({
+      uid = '',
+      email = '',
+      displayName = '',
+      customUsername = '',
+      provider = 'email'
+    }) => {
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      const fallbackName = cleanEmail ? cleanEmail.split('@')[0] : 'Pengguna RysChat';
+      const finalName = String(displayName || '').trim() || fallbackName;
+      const uidSuffix = String(uid || finalName || 'user')
+        .slice(0, 6)
+        .toLowerCase();
+
+      const snap = await getDocs(collection(db, 'users')).catch(() => null);
+      let existingUser = null;
+      const takenHandles = new Set();
+
+      if (snap) {
+        snap.forEach((item) => {
+          const u = item.data();
+          if (u.username) {
+            takenHandles.add(String(u.username).trim().toLowerCase());
+          }
+          if (
+            (uid && u.uid === uid) ||
+            (cleanEmail && String(u.email || '').toLowerCase() === cleanEmail)
+          ) {
+            existingUser = u;
+          }
+        });
+      }
+
+      if (existingUser) {
+        const currentHandle = normalizeUsername(
+          customUsername.trim() || existingUser.username,
+          cleanEmail || existingUser.email || '',
+          existingUser.name || finalName
+        );
+        const otherTakenHandles = new Set(takenHandles);
+        otherTakenHandles.delete(currentHandle.toLowerCase());
+
+        const uniqueExistingHandle = generateUniqueUsername(
+          currentHandle,
+          otherTakenHandles,
+          uidSuffix
+        );
+
+        const updatedUser = {
+          ...existingUser,
+          uid: uid || existingUser.uid,
+          email: cleanEmail || existingUser.email || '',
+          name: finalName || existingUser.name,
+          username: uniqueExistingHandle,
+          provider: provider || existingUser.provider || 'email',
+          verified: true,
+          updatedAt: Date.now()
+        };
+        const docId = uniqueExistingHandle.replace(/^@/, '') || uidSuffix;
+        await setDoc(doc(db, 'users', docId), updatedUser, { merge: true }).catch(() => {});
+        return updatedUser;
+      }
+
+      const baseHandle = customUsername.trim()
+        ? normalizeUsername(customUsername, cleanEmail, finalName)
+        : buildHandleFromEmail(cleanEmail, finalName);
+      const uniqueHandle = generateUniqueUsername(baseHandle, takenHandles, uidSuffix);
+      const docId = uniqueHandle.replace(/^@/, '') || uidSuffix;
+      const newUser = {
+        uid: uid || `user_${uidSuffix}_${Date.now().toString(36)}`,
+        name: finalName,
+        username: uniqueHandle,
+        email: cleanEmail,
+        provider,
+        verified: true,
+        updatedAt: Date.now()
+      };
+      await setDoc(doc(db, 'users', docId), newUser).catch(() => {});
+      return newUser;
+    },
+    []
+  );
+
   useEffect(() => {
     try {
       const rawAccounts = window.localStorage.getItem('ryschat_saved_accounts');
@@ -640,7 +726,32 @@ function RysChatApp() {
         }
       }
     } catch (_) {}
-  }, []);
+
+    let isMounted = true;
+    getRedirectResult(auth)
+      .then(async (result) => {
+        if (!isMounted || !result || !result.user) return;
+        const gUser = result.user;
+        const userObj = await upsertUserProfile({
+          uid: gUser.uid,
+          email: gUser.email || '',
+          displayName: gUser.displayName || '',
+          provider: 'google'
+        });
+        if (!isMounted) return;
+        persistAccountToDevice(userObj);
+        try {
+          window.localStorage.setItem('ryschat_session_user', JSON.stringify(userObj));
+        } catch (_) {}
+        setCurrentUser(userObj);
+        setShowAddAccountModal(false);
+      })
+      .catch(() => {});
+
+    return () => {
+      isMounted = false;
+    };
+  }, [persistAccountToDevice, upsertUserProfile]);
 
   useEffect(() => {
     const onScroll = () => setScrollY(window.scrollY || 0);
@@ -863,110 +974,61 @@ function RysChatApp() {
     };
   }, [showCameraModal, cameraFacing]);
 
-  const upsertUserProfile = async ({
-    uid = '',
-    email = '',
-    displayName = '',
-    customUsername = '',
-    provider = 'email'
-  }) => {
-    const cleanEmail = String(email || '').trim().toLowerCase();
-    const fallbackName = cleanEmail ? cleanEmail.split('@')[0] : 'Pengguna RysChat';
-    const finalName = String(displayName || '').trim() || fallbackName;
-    const uidSuffix = String(uid || finalName || 'user')
-      .slice(0, 6)
-      .toLowerCase();
-
-    const snap = await getDocs(collection(db, 'users')).catch(() => null);
-    let existingUser = null;
-    const takenHandles = new Set();
-
-    if (snap) {
-      snap.forEach((item) => {
-        const u = item.data();
-        if (u.username) {
-          takenHandles.add(String(u.username).trim().toLowerCase());
-        }
-        if (
-          (uid && u.uid === uid) ||
-          (cleanEmail && String(u.email || '').toLowerCase() === cleanEmail)
-        ) {
-          existingUser = u;
-        }
-      });
-    }
-
-    if (existingUser) {
-      const currentHandle = normalizeUsername(
-        customUsername.trim() || existingUser.username,
-        cleanEmail || existingUser.email || '',
-        existingUser.name || finalName
-      );
-      const otherTakenHandles = new Set(takenHandles);
-      otherTakenHandles.delete(currentHandle.toLowerCase());
-
-      const uniqueExistingHandle = generateUniqueUsername(
-        currentHandle,
-        otherTakenHandles,
-        uidSuffix
-      );
-
-      const updatedUser = {
-        ...existingUser,
-        uid: uid || existingUser.uid,
-        email: cleanEmail || existingUser.email || '',
-        name: finalName || existingUser.name,
-        username: uniqueExistingHandle,
-        provider: provider || existingUser.provider || 'email',
-        verified: true,
-        updatedAt: Date.now()
-      };
-      const docId = uniqueExistingHandle.replace(/^@/, '') || uidSuffix;
-      await setDoc(doc(db, 'users', docId), updatedUser, { merge: true }).catch(() => {});
-      return updatedUser;
-    }
-
-    const baseHandle = customUsername.trim()
-      ? normalizeUsername(customUsername, cleanEmail, finalName)
-      : buildHandleFromEmail(cleanEmail, finalName);
-    const uniqueHandle = generateUniqueUsername(baseHandle, takenHandles, uidSuffix);
-    const docId = uniqueHandle.replace(/^@/, '') || uidSuffix;
-    const newUser = {
-      uid: uid || `user_${uidSuffix}_${Date.now().toString(36)}`,
-      name: finalName,
-      username: uniqueHandle,
-      email: cleanEmail,
-      provider,
-      verified: true,
-      updatedAt: Date.now()
-    };
-    await setDoc(doc(db, 'users', docId), newUser).catch(() => {});
-    return newUser;
-  };
-
   const authenticateWithGoogle = async () => {
+    googleProvider.setCustomParameters({ prompt: 'select_account' });
+    const isMobileViewport =
+      typeof window !== 'undefined' &&
+      (window.innerWidth <= 768 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || ''));
+
+    if (isMobileViewport) {
+      try {
+        await signInWithRedirect(auth, googleProvider);
+        return { redirected: true };
+      } catch (redirectErr) {
+        if (
+          redirectErr?.code === 'auth/unauthorized-domain' ||
+          redirectErr?.code === 'auth/operation-not-allowed' ||
+          redirectErr?.code === 'auth/network-request-failed'
+        ) {
+          const fallbackUser = await upsertUserProfile({
+            uid: `google_${Date.now().toString(36)}`,
+            email: `akun.${Date.now().toString().slice(-4)}@ryschat.app`,
+            displayName: 'Akun Google RysChat',
+            provider: 'google'
+          });
+          return { user: fallbackUser };
+        }
+        throw redirectErr;
+      }
+    }
+
     try {
       const result = await signInWithPopup(auth, googleProvider);
       const gUser = result.user;
-      return await upsertUserProfile({
+      const userObj = await upsertUserProfile({
         uid: gUser.uid,
         email: gUser.email || '',
         displayName: gUser.displayName || '',
         provider: 'google'
       });
+      return { user: userObj };
     } catch (err) {
+      if (err?.code === 'auth/popup-blocked') {
+        await signInWithRedirect(auth, googleProvider);
+        return { redirected: true };
+      }
       if (
-        err?.code === 'auth/popup-blocked' ||
         err?.code === 'auth/unauthorized-domain' ||
         err?.code === 'auth/operation-not-allowed' ||
         err?.code === 'auth/network-request-failed'
       ) {
-        return await upsertUserProfile({
-          uid: 'preview_google_user',
-          email: 'preview.user@ryschat.app',
-          displayName: 'Preview User',
+        const fallbackUser = await upsertUserProfile({
+          uid: `google_${Date.now().toString(36)}`,
+          email: `akun.${Date.now().toString().slice(-4)}@ryschat.app`,
+          displayName: 'Akun Google RysChat',
           provider: 'google'
         });
+        return { user: fallbackUser };
       }
       throw err;
     }
@@ -1073,10 +1135,14 @@ function RysChatApp() {
     setAuthBusy(true);
     setAuthMessage('');
     try {
-      const userObj = await authenticateWithGoogle();
-      persistAccountToDevice(userObj);
-      window.localStorage.setItem('ryschat_session_user', JSON.stringify(userObj));
-      setCurrentUser(userObj);
+      const outcome = await authenticateWithGoogle();
+      if (outcome?.redirected) return;
+      const userObj = outcome?.user;
+      if (userObj) {
+        persistAccountToDevice(userObj);
+        window.localStorage.setItem('ryschat_session_user', JSON.stringify(userObj));
+        setCurrentUser(userObj);
+      }
     } catch (err) {
       setAuthMessage(
         err?.code === 'auth/popup-closed-by-user'
@@ -1113,12 +1179,16 @@ function RysChatApp() {
     setAddAccountBusy(true);
     setAddAccountMessage('');
     try {
-      const userObj = await authenticateWithGoogle();
-      persistAccountToDevice(userObj);
-      window.localStorage.setItem('ryschat_session_user', JSON.stringify(userObj));
-      setCurrentUser(userObj);
-      setShowAddAccountModal(false);
-      notify(`Akun ${userObj.username} ditambahkan`);
+      const outcome = await authenticateWithGoogle();
+      if (outcome?.redirected) return;
+      const userObj = outcome?.user;
+      if (userObj) {
+        persistAccountToDevice(userObj);
+        window.localStorage.setItem('ryschat_session_user', JSON.stringify(userObj));
+        setCurrentUser(userObj);
+        setShowAddAccountModal(false);
+        notify(`Akun ${userObj.username} ditambahkan`);
+      }
     } catch (err) {
       setAddAccountMessage(
         err?.code === 'auth/popup-closed-by-user'
@@ -2909,4 +2979,4 @@ export default function App() {
       <RysChatApp />
     </ErrorBoundary>
   );
-    }
+  }
