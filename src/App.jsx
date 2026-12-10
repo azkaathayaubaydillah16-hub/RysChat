@@ -1636,7 +1636,7 @@ function RysChatApp() {
       ref={viewContainerRef}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="relative min-h-screen w-full bg-black text-white flex flex-col pb-20"
+      className="relative min-h-screen w-full bg-black text-white flex flex-col pb-24"
     >
       <ParallaxWireframeBackground
         offset={parallaxOffset}
@@ -1685,6 +1685,55 @@ function RysChatApp() {
               {tText.saveGroup}
             </button>
           </form>
+        </div>
+      )}
+
+      {viewingUserStories && (
+        <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex flex-col justify-between p-4 sm:p-6">
+          <div className="w-full max-w-lg mx-auto flex items-center justify-between">
+            <div>
+              <p className="text-sm font-bold">{viewingUserStories.username}</p>
+              <p className="text-[11px] text-zinc-400">{viewingUserStories.name}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setViewingUserStories(null)}
+              className="p-2.5 rounded-full bg-white/10 hover:bg-white/20"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <div className="w-full max-w-lg mx-auto my-auto space-y-4 overflow-y-auto max-h-[75vh] pr-1">
+            {viewingUserStories.items.map((st) => (
+              <div
+                key={st.id}
+                className="rounded-3xl bg-zinc-950/90 border border-white/15 overflow-hidden p-3 space-y-2.5"
+              >
+                {st.imageData && (
+                  <img
+                    src={st.imageData}
+                    alt={st.caption || st.authorUsername}
+                    className="w-full max-h-96 object-cover rounded-2xl"
+                  />
+                )}
+                <div className="flex items-center justify-between px-1">
+                  <p className="text-xs sm:text-sm text-white ios-emoji">{st.caption || ''}</p>
+                  <span className="text-[11px] text-zinc-400">{st.time || ''}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="w-full max-w-lg mx-auto text-center">
+            <button
+              type="button"
+              onClick={() => setViewingUserStories(null)}
+              className="px-5 py-2 rounded-full bg-white text-black text-xs font-bold"
+            >
+              {tText.updates}
+            </button>
+          </div>
         </div>
       )}
 
@@ -1795,6 +1844,32 @@ function RysChatApp() {
 
               <div className="w-20 hidden sm:block" />
             </div>
+          </div>
+        </div>
+      )}
+
+      {incomingCall && (
+        <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center space-y-6">
+          <div className="space-y-1">
+            <p className="text-xs uppercase tracking-widest text-zinc-400">{tText.calls}</p>
+            <h2 className="text-2xl font-bold">{incomingCall.callerName || incomingCall.callerUsername}</h2>
+            <p className="text-xs text-zinc-400">{incomingCall.callerUsername}</p>
+          </div>
+          <div className="flex items-center gap-6">
+            <button
+              type="button"
+              onClick={handleEndCall}
+              className="w-14 h-14 rounded-full bg-zinc-800 text-white flex items-center justify-center"
+            >
+              <PhoneOff className="w-6 h-6" />
+            </button>
+            <button
+              type="button"
+              onClick={handleAcceptCall}
+              className="w-14 h-14 rounded-full bg-white text-black flex items-center justify-center"
+            >
+              <PhoneCall className="w-6 h-6" />
+            </button>
           </div>
         </div>
       )}
@@ -2366,6 +2441,35 @@ function RysChatApp() {
                           type="button"
                           onClick={() => handleSelectLanguage(lang.id)}
                           className={`py-2.5 px-3.5 rounded-xl border text-left transition ${
+                            language === lang.id
+                              ? 'bg-white text-black border-white font-semibold'
+                              : 'bg-zinc-950/80 text-zinc-300 border-white/10 hover:border-white/25'
+                          }`}
+                        >
+                          {lang.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {settingsSection === 'about' && (
+                  <div className="p-4 rounded-2xl bg-zinc-900/75 backdrop-blur-md border border-white/10 space-y-2">
+                    <p className="font-bold flex items-center gap-2">
+                      <Info className="w-4 h-4" /> {tText.about}
+                    </p>
+                    <p className="text-zinc-300">
+                      RysChat — Monochrome realtime messenger with parallax wireframe & liquid glass navigation.
+                    </p>
+                    <p className="text-[11px] text-zinc-400">Versi 1.0 • ZkaaTeam Monokrom</p>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+
       <nav className="fixed bottom-3 inset-x-0 z-20 px-4 pointer-events-none">
         <div
           style={{
@@ -2373,13 +2477,11 @@ function RysChatApp() {
           }}
           className="pointer-events-auto relative max-w-md mx-auto h-16 rounded-full bg-zinc-900/55 backdrop-blur-2xl border border-white/20 shadow-[0_14px_40px_rgba(0,0,0,0.65),inset_0_1px_1px_rgba(255,255,255,0.28)] overflow-hidden will-change-transform"
         >
-          {/* Kilau tipis tepi liquid glass */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-b from-white/15 via-transparent to-black/30"
           />
 
-          {/* Gelembung aktif liquid glass dengan efek parallax */}
           <div
             aria-hidden="true"
             style={{
@@ -2456,4 +2558,4 @@ export default function App() {
       <RysChatApp />
     </ErrorBoundary>
   );
-      }
+    }
