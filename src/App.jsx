@@ -421,6 +421,29 @@ function generateUniqueUsername(baseHandle, takenHandles, uidSuffix = 'user') {
   return `@user_${Date.now().toString(36)}`;
 }
 
+function formatAuthError(err, fallback = 'Terjadi kesalahan autentikasi.') {
+  const code = err?.code || '';
+  if (!code) return err?.message || fallback;
+  switch (code) {
+    case 'auth/popup-closed-by-user':
+      return 'Jendela Google ditutup sebelum selesai.';
+    case 'auth/cancelled-popup-request':
+      return 'Permintaan popup dibatalkan.';
+    case 'auth/popup-blocked':
+      return 'Popup diblokir browser. Mencoba mode redirect...';
+    case 'auth/unauthorized-domain':
+      return 'Domain belum diotorisasi di Firebase (auth/unauthorized-domain).';
+    case 'auth/operation-not-allowed':
+      return 'Login Google belum diaktifkan di Firebase (auth/operation-not-allowed).';
+    case 'auth/account-exists-with-different-credential':
+      return 'Email sudah terdaftar dengan metode login berbeda.';
+    case 'auth/network-request-failed':
+      return 'Koneksi jaringan bermasalah (auth/network-request-failed).';
+    default:
+      return `${fallback} (${code})`;
+  }
+}
+
 function ParallaxWireframeBackground({ offset, scrollY, emojiScatter, emojis }) {
   const safeX = Number.isFinite(offset?.x) ? offset.x : 0;
   const safeY = Number.isFinite(offset?.y) ? offset.y : 0;
@@ -746,7 +769,10 @@ function RysChatApp() {
         setCurrentUser(userObj);
         setShowAddAccountModal(false);
       })
-      .catch(() => {});
+      .catch((err) => {
+        if (!isMounted || !err?.code) return;
+        setAuthMessage(formatAuthError(err, 'Gagal memproses hasil login Google.'));
+      });
 
     return () => {
       isMounted = false;
@@ -795,32 +821,44 @@ function RysChatApp() {
 
   useEffect(() => {
     if (!currentUser && !showAddAccountModal) return;
-    const unsub = onSnapshot(collection(db, 'users'), (snap) => {
-      const list = [];
-      snap.forEach((d) => list.push(d.data()));
-      setContacts(list);
-    });
+    const unsub = onSnapshot(
+      collection(db, 'users'),
+      (snap) => {
+        const list = [];
+        snap.forEach((d) => list.push(d.data()));
+        setContacts(list);
+      },
+      () => {}
+    );
     return () => unsub();
   }, [currentUser, showAddAccountModal]);
 
   useEffect(() => {
     if (!currentUser) return;
-    const unsub = onSnapshot(collection(db, 'groups'), (snap) => {
-      const list = [];
-      snap.forEach((d) => list.push(d.data()));
-      setGroups(list);
-    });
+    const unsub = onSnapshot(
+      collection(db, 'groups'),
+      (snap) => {
+        const list = [];
+        snap.forEach((d) => list.push(d.data()));
+        setGroups(list);
+      },
+      () => {}
+    );
     return () => unsub();
   }, [currentUser]);
 
   useEffect(() => {
     if (!currentUser) return;
     const qStories = query(collection(db, 'stories'), orderBy('createdAt', 'desc'));
-    const unsub = onSnapshot(qStories, (snap) => {
-      const list = [];
-      snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
-      setStories(list);
-    });
+    const unsub = onSnapshot(
+      qStories,
+      (snap) => {
+        const list = [];
+        snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+        setStories(list);
+      },
+      () => {}
+    );
     return () => unsub();
   }, [currentUser]);
 
@@ -833,11 +871,15 @@ function RysChatApp() {
       ? `group_${activePeer.id}`
       : getChatRoomId(currentUser.username, activePeer.username);
     const qMsgs = query(collection(db, 'chats', roomId, 'messages'), orderBy('createdAt', 'asc'));
-    const unsub = onSnapshot(qMsgs, (snap) => {
-      const items = [];
-      snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
-      setMessages(items);
-    });
+    const unsub = onSnapshot(
+      qMsgs,
+      (snap) => {
+        const items = [];
+        snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
+        setMessages(items);
+      },
+      () => {}
+    );
     return () => unsub();
   }, [currentUser, activePeer]);
 
@@ -858,37 +900,45 @@ function RysChatApp() {
   useEffect(() => {
     if (!currentUser) return;
     const myHandle = currentUser.username.toLowerCase();
-    const unsub = onSnapshot(collection(db, 'calls'), (snap) => {
-      snap.forEach((d) => {
-        const data = d.data();
-        if (
-          data.receiverUsername &&
-          data.receiverUsername.toLowerCase() === myHandle &&
-          data.status === 'memanggil'
-        ) {
-          if (silenceUnknown) {
-            setDoc(doc(db, 'calls', d.id), { status: 'diheningkan' }, { merge: true }).catch(
+    const unsub = onSnapshot(
+      collection(db, 'calls'),
+      (snap) => {
+        snap.forEach((d) => {
+          const data = d.data();
+          if (
+            data.receiverUsername &&
+            data.receiverUsername.toLowerCase() === myHandle &&
+            data.status === 'memanggil'
+          ) {
+            if (silenceUnknown) {
+              setDoc(doc(db, 'calls', d.id), { status: 'diheningkan' }, { merge: true }).catch(
+                () => {}
+              );
+              return;
+            }
+            setIncomingCall({ id: d.id, ...data });
+            setDoc(doc(db, 'calls', d.id), { status: 'berdering' }, { merge: true }).catch(
               () => {}
             );
-            return;
           }
-          setIncomingCall({ id: d.id, ...data });
-          setDoc(doc(db, 'calls', d.id), { status: 'berdering' }, { merge: true }).catch(
-            () => {}
-          );
-        }
-      });
-    });
+        });
+      },
+      () => {}
+    );
     return () => unsub();
   }, [currentUser, silenceUnknown]);
 
   useEffect(() => {
     if (!activeCall || !activeCall.id) return;
-    const unsub = onSnapshot(doc(db, 'calls', activeCall.id), (snap) => {
-      if (!snap.exists()) return;
-      const data = snap.data();
-      setActiveCall((prev) => (prev ? { ...prev, status: data.status || prev.status } : null));
-    });
+    const unsub = onSnapshot(
+      doc(db, 'calls', activeCall.id),
+      (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+        setActiveCall((prev) => (prev ? { ...prev, status: data.status || prev.status } : null));
+      },
+      () => {}
+    );
     return () => unsub();
   }, [activeCall?.id]);
 
@@ -976,31 +1026,6 @@ function RysChatApp() {
 
   const authenticateWithGoogle = async () => {
     googleProvider.setCustomParameters({ prompt: 'select_account' });
-    const isMobileViewport =
-      typeof window !== 'undefined' &&
-      (window.innerWidth <= 768 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || ''));
-
-    if (isMobileViewport) {
-      try {
-        await signInWithRedirect(auth, googleProvider);
-        return { redirected: true };
-      } catch (redirectErr) {
-        if (
-          redirectErr?.code === 'auth/unauthorized-domain' ||
-          redirectErr?.code === 'auth/operation-not-allowed' ||
-          redirectErr?.code === 'auth/network-request-failed'
-        ) {
-          const fallbackUser = await upsertUserProfile({
-            uid: `google_${Date.now().toString(36)}`,
-            email: `akun.${Date.now().toString().slice(-4)}@ryschat.app`,
-            displayName: 'Akun Google RysChat',
-            provider: 'google'
-          });
-          return { user: fallbackUser };
-        }
-        throw redirectErr;
-      }
-    }
 
     try {
       const result = await signInWithPopup(auth, googleProvider);
@@ -1016,19 +1041,6 @@ function RysChatApp() {
       if (err?.code === 'auth/popup-blocked') {
         await signInWithRedirect(auth, googleProvider);
         return { redirected: true };
-      }
-      if (
-        err?.code === 'auth/unauthorized-domain' ||
-        err?.code === 'auth/operation-not-allowed' ||
-        err?.code === 'auth/network-request-failed'
-      ) {
-        const fallbackUser = await upsertUserProfile({
-          uid: `google_${Date.now().toString(36)}`,
-          email: `akun.${Date.now().toString().slice(-4)}@ryschat.app`,
-          displayName: 'Akun Google RysChat',
-          provider: 'google'
-        });
-        return { user: fallbackUser };
       }
       throw err;
     }
@@ -1096,24 +1108,6 @@ function RysChatApp() {
       });
       return { user: userObj };
     } catch (err) {
-      if (
-        err?.code === 'auth/network-request-failed' ||
-        err?.code === 'auth/operation-not-allowed'
-      ) {
-        const previewHandle =
-          mode === 'register' && rawUsername.trim()
-            ? normalizeUsername(rawUsername, cleanEmail)
-            : buildHandleFromEmail(cleanEmail);
-        const userObj = await upsertUserProfile({
-          uid: `email_${cleanEmail.replace(/[^a-z0-9]/g, '').slice(0, 12)}`,
-          email: cleanEmail,
-          displayName: previewHandle.replace(/^@/, ''),
-          customUsername: previewHandle,
-          provider: 'email'
-        });
-        return { user: userObj };
-      }
-
       if (err?.code === 'auth/email-already-in-use') {
         return { error: 'Email sudah terdaftar. Silakan pilih tab Masuk.' };
       }
@@ -1127,7 +1121,7 @@ function RysChatApp() {
       if (err?.code === 'auth/weak-password') {
         return { error: 'Sandi terlalu lemah, gunakan minimal 6 karakter.' };
       }
-      return { error: 'Gagal memproses email dan sandi. Coba lagi.' };
+      return { error: formatAuthError(err, 'Gagal memproses email dan sandi.') };
     }
   };
 
@@ -1144,11 +1138,7 @@ function RysChatApp() {
         setCurrentUser(userObj);
       }
     } catch (err) {
-      setAuthMessage(
-        err?.code === 'auth/popup-closed-by-user'
-          ? 'Login Google dibatalkan.'
-          : 'Gagal login dengan Google. Coba lagi.'
-      );
+      setAuthMessage(formatAuthError(err, 'Gagal login dengan Google.'));
     }
     setAuthBusy(false);
   };
@@ -1190,11 +1180,7 @@ function RysChatApp() {
         notify(`Akun ${userObj.username} ditambahkan`);
       }
     } catch (err) {
-      setAddAccountMessage(
-        err?.code === 'auth/popup-closed-by-user'
-          ? 'Penambahan akun Google dibatalkan.'
-          : 'Gagal menambahkan akun Google. Coba lagi.'
-      );
+      setAddAccountMessage(formatAuthError(err, 'Gagal menambahkan akun Google.'));
     }
     setAddAccountBusy(false);
   };
@@ -1663,7 +1649,7 @@ function RysChatApp() {
             </form>
           )}
 
-          {authMessage && <p className="text-zinc-400 text-xs text-center">{authMessage}</p>}
+          {authMessage && <p className="text-zinc-300 text-xs text-center">{authMessage}</p>}
         </div>
       </div>
     );
@@ -2979,4 +2965,4 @@ export default function App() {
       <RysChatApp />
     </ErrorBoundary>
   );
-  }
+    }
