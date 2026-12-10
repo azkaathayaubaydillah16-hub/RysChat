@@ -802,6 +802,8 @@ function RysChatApp() {
           notify('Panggilan berakhir otomatis setelah 1 menit');
           return 0;
         }
+        return prev - 1;
+      });
     }, 1000);
     return () => clearInterval(interval);
   }, [activeCall, notify]);
