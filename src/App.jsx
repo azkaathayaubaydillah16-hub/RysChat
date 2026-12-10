@@ -35,9 +35,7 @@ import {
   collection,
   doc,
   setDoc,
-  getDoc,
   updateDoc,
-  deleteDoc,
   getDocs,
   onSnapshot,
   query,
@@ -45,9 +43,8 @@ import {
   serverTimestamp
 } from 'firebase/firestore';
 import { signInWithPopup, signOut } from 'firebase/auth';
-import gsap from 'gsap';
-import Lenis from 'lenis';
 import { db, auth, googleProvider } from './firebase';
+
 const IOS_EMOJI_LIST = [
   '🤍', '🖤', '✨', '📸', '🎥', '🔥', '🫶', '🫡', '🌙', '⚡',
   '🥹', '😭', '😂', '🥰', '😍', '🤩', '🥳', '😎', '🙄', '😴',
@@ -138,8 +135,8 @@ const TRANSLATIONS = {
     updates: 'Pembaruan',
     calls: 'Panggilan',
     settings: 'Setelan',
-    searchPlaceholder: 'Cari username atau nomor telepon...',
-    noUsers: 'Belum ada pengguna lain. Cari username atau nomor HP di atas.',
+    searchPlaceholder: 'Cari username atau email...',
+    noUsers: 'Belum ada pengguna lain. Cari username atau email di atas.',
     userNotFound: 'User tidak ditemukan',
     groups: 'Grup',
     createGroup: 'Buat Grup Baru',
@@ -157,7 +154,7 @@ const TRANSLATIONS = {
     privacy: 'Privasi',
     privacySub: 'Timer pesan & heningkan panggilan tak dikenal',
     account: 'Akun',
-    accountSub: 'Profil, username, nomor HP & keluar sesi',
+    accountSub: 'Profil, username, multi-akun & keluar sesi',
     appearance: 'Tampilan',
     appearanceSub: 'Warna bubble chat & efek parallax',
     speech: 'Ucapan',
@@ -176,8 +173,8 @@ const TRANSLATIONS = {
     updates: 'Updates',
     calls: 'Calls',
     settings: 'Settings',
-    searchPlaceholder: 'Search username or phone number...',
-    noUsers: 'No other users yet. Search a username or phone number above.',
+    searchPlaceholder: 'Search username or email...',
+    noUsers: 'No other users yet. Search a username or email above.',
     userNotFound: 'User not found',
     groups: 'Groups',
     createGroup: 'Create New Group',
@@ -195,7 +192,7 @@ const TRANSLATIONS = {
     privacy: 'Privacy',
     privacySub: 'Message timer & silence unknown callers',
     account: 'Account',
-    accountSub: 'Profile, username, phone & sign out',
+    accountSub: 'Profile, username, multi-account & sign out',
     appearance: 'Appearance',
     appearanceSub: 'Bubble color & parallax effect',
     speech: 'Speech',
@@ -214,8 +211,8 @@ const TRANSLATIONS = {
     updates: 'Kemas Kini',
     calls: 'Panggilan',
     settings: 'Tetapan',
-    searchPlaceholder: 'Cari nama pengguna atau nombor telefon...',
-    noUsers: 'Belum ada pengguna lain. Cari nama pengguna atau nombor di atas.',
+    searchPlaceholder: 'Cari nama pengguna atau e-mel...',
+    noUsers: 'Belum ada pengguna lain. Cari nama pengguna atau e-mel di atas.',
     userNotFound: 'Pengguna tidak ditemui',
     groups: 'Kumpulan',
     createGroup: 'Bina Kumpulan Baru',
@@ -233,7 +230,7 @@ const TRANSLATIONS = {
     privacy: 'Privasi',
     privacySub: 'Pemasa mesej & senyapkan pemanggil tidak dikenali',
     account: 'Akaun',
-    accountSub: 'Profil, nama pengguna, telefon & log keluar',
+    accountSub: 'Profil, nama pengguna, multi-akaun & log keluar',
     appearance: 'Paparan',
     appearanceSub: 'Warna gelembung & kesan paraks',
     speech: 'Pertuturan',
@@ -252,8 +249,8 @@ const TRANSLATIONS = {
     updates: 'Mga Update',
     calls: 'Mga Tawag',
     settings: 'Mga Setting',
-    searchPlaceholder: 'Maghanap ng username o numero ng telepono...',
-    noUsers: 'Wala pang ibang user. Maghanap ng username o numero sa itaas.',
+    searchPlaceholder: 'Maghanap ng username o email...',
+    noUsers: 'Wala pang ibang user. Maghanap ng username o email sa itaas.',
     userNotFound: 'Hindi nahanap ang user',
     groups: 'Mga Grupo',
     createGroup: 'Gumawa ng Bagong Grupo',
@@ -271,7 +268,7 @@ const TRANSLATIONS = {
     privacy: 'Privacy',
     privacySub: 'Message timer & patahimikin ang hindi kilalang tumatawag',
     account: 'Account',
-    accountSub: 'Profile, username, numero & mag-logout',
+    accountSub: 'Profile, username, multi-account & mag-logout',
     appearance: 'Hitsura',
     appearanceSub: 'Kulay ng bubble & parallax effect',
     speech: 'Pananalita',
@@ -290,8 +287,8 @@ const TRANSLATIONS = {
     updates: 'อัปเดต',
     calls: 'การโทร',
     settings: 'การตั้งค่า',
-    searchPlaceholder: 'ค้นหาชื่อผู้ใช้หรือเบอร์โทรศัพท์...',
-    noUsers: 'ยังไม่มีผู้ใช้อื่น ค้นหาชื่อผู้ใช้หรือเบอร์โทรด้านบน',
+    searchPlaceholder: 'ค้นหาชื่อผู้ใช้หรืออีเมล...',
+    noUsers: 'ยังไม่มีผู้ใช้อื่น ค้นหาชื่อผู้ใช้หรืออีเมลด้านบน',
     userNotFound: 'ไม่พบผู้ใช้',
     groups: 'กลุ่ม',
     createGroup: 'สร้างกลุ่มใหม่',
@@ -309,7 +306,7 @@ const TRANSLATIONS = {
     privacy: 'ความเป็นส่วนตัว',
     privacySub: 'ตัวจับเวลาข้อความ & ปิดเสียงสายที่ไม่รู้จัก',
     account: 'บัญชี',
-    accountSub: 'โปรไฟล์ ชื่อผู้ใช้ เบอร์โทร & ออกจากระบบ',
+    accountSub: 'โปรไฟล์ ชื่อผู้ใช้ หลายบัญชี & ออกจากระบบ',
     appearance: 'รูปลักษณ์',
     appearanceSub: 'สีกรอบข้อความ & เอฟเฟกต์พารัลแลกซ์',
     speech: 'การออกเสียง',
@@ -392,10 +389,11 @@ function generateUniqueUsername(baseHandle, takenHandles, uidSuffix = 'user') {
   }
 
   const rawCore = normalizedBase.replace(/^@/, '').slice(0, 12) || 'user';
-  const cleanSuffix = String(uidSuffix || 'user')
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, '')
-    .slice(0, 5) || 'id';
+  const cleanSuffix =
+    String(uidSuffix || 'user')
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '')
+      .slice(0, 5) || 'id';
 
   const firstCandidate = `@${rawCore}_${cleanSuffix}`.slice(0, 21);
   if (!takenHandles.has(firstCandidate.toLowerCase())) {
@@ -416,14 +414,16 @@ function generateUniqueUsername(baseHandle, takenHandles, uidSuffix = 'user') {
   return `@user_${Date.now().toString(36)}`;
 }
 
-function createOtpDocKey(rawPhone) {
-  const normalized = formatToE164Phone(rawPhone).replace(/[^0-9]/g, '');
-  return normalized || '';
-}
+function ParallaxWireframeBackground({ offset, scrollY, emojiScatter, emojis }) {
+  const safeX = Number.isFinite(offset?.x) ? offset.x : 0;
+  const safeY = Number.isFinite(offset?.y) ? offset.y : 0;
 
-function generateSixDigitOtp() {
-  return String(Math.floor(100000 + Math.random() * 900000));
-}
+  const rings = [
+    { left: '14%', top: '12%', scale: 0.72, tilt: -26, depth: 0.8, opacity: 0.24 },
+    { left: '84%', top: '16%', scale: 0.68, tilt: 28, depth: 1.0, opacity: 0.22 },
+    { left: '50%', top: '50%', scale: 1.24, tilt: -14, depth: 1.65, opacity: 0.36 },
+    { left: '18%', top: '82%', scale: 0.78, tilt: 22, depth: 1.15, opacity: 0.26 },
+    { left: '82%', top: '80%', scale: 0.75, tilt: -24, depth: 1.35, opacity: 0.25 }
   ];
 
   return (
@@ -434,7 +434,8 @@ function generateSixDigitOtp() {
       <div
         className="absolute inset-0"
         style={{
-          background: 'radial-gradient(circle at 50% 48%, rgba(255,255,255,0.03) 0%, rgba(0,0,0,0.88) 82%)'
+          background:
+            'radial-gradient(circle at 50% 48%, rgba(255,255,255,0.03) 0%, rgba(0,0,0,0.88) 82%)'
         }}
       />
 
@@ -451,7 +452,9 @@ function generateSixDigitOtp() {
                   top: pos.top,
                   left: pos.left,
                   opacity: 0.24,
-                  transform: `translate3d(${ox}px, ${oy}px, 0) rotate(${pos.rot + safeX * 0.2}deg)`
+                  transform: `translate3d(${ox}px, ${oy}px, 0) rotate(${
+                    pos.rot + safeX * 0.2
+                  }deg)`
                 }}
                 className={`absolute ${pos.size} ios-emoji will-change-transform`}
               >
@@ -592,6 +595,79 @@ function RysChatApp() {
     toastTimerRef.current = window.setTimeout(() => setToast(''), 2600);
   }, []);
 
+  const persistAccountToDevice = useCallback((account) => {
+    if (!account || !account.username) return;
+    setSavedAccounts((prev) => {
+      const filtered = prev.filter(
+        (item) => (item.username || '').toLowerCase() !== account.username.toLowerCase()
+      );
+      const next = [account, ...filtered].slice(0, 6);
+      try {
+        window.localStorage.setItem('ryschat_saved_accounts', JSON.stringify(next));
+      } catch (_) {}
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    try {
+      const rawAccounts = window.localStorage.getItem('ryschat_saved_accounts');
+      if (rawAccounts) {
+        const parsedList = JSON.parse(rawAccounts);
+        if (Array.isArray(parsedList)) {
+          setSavedAccounts(parsedList);
+        }
+      }
+      const savedSession = window.localStorage.getItem('ryschat_session_user');
+      if (savedSession) {
+        const parsedSession = JSON.parse(savedSession);
+        if (parsedSession && parsedSession.username) {
+          setCurrentUser(parsedSession);
+        }
+      }
+    } catch (_) {}
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => setScrollY(window.scrollY || 0);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    let rafId = null;
+    const tick = () => {
+      currentParallaxRef.current.x +=
+        (targetParallaxRef.current.x - currentParallaxRef.current.x) * 0.12;
+      currentParallaxRef.current.y +=
+        (targetParallaxRef.current.y - currentParallaxRef.current.y) * 0.12;
+
+      const nx = Number(currentParallaxRef.current.x.toFixed(2));
+      const ny = Number(currentParallaxRef.current.y.toFixed(2));
+      setParallaxOffset((prev) =>
+        Math.abs(prev.x - nx) > 0.05 || Math.abs(prev.y - ny) > 0.05 ? { x: nx, y: ny } : prev
+      );
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  useEffect(() => {
+    const onMouseMove = (e) => {
+      const w = Math.max(window.innerWidth, 1);
+      const h = Math.max(window.innerHeight, 1);
+      targetParallaxRef.current = {
+        x: (e.clientX / w - 0.5) * 44,
+        y: (e.clientY / h - 0.5) * 40
+      };
+    };
+    window.addEventListener('mousemove', onMouseMove, { passive: true });
+    return () => window.removeEventListener('mousemove', onMouseMove);
+  }, []);
+
   useEffect(() => {
     if (!currentUser && !showAddAccountModal) return;
     const unsub = onSnapshot(collection(db, 'users'), (snap) => {
@@ -666,11 +742,15 @@ function RysChatApp() {
           data.status === 'memanggil'
         ) {
           if (silenceUnknown) {
-            setDoc(doc(db, 'calls', d.id), { status: 'diheningkan' }, { merge: true }).catch(() => {});
+            setDoc(doc(db, 'calls', d.id), { status: 'diheningkan' }, { merge: true }).catch(
+              () => {}
+            );
             return;
           }
           setIncomingCall({ id: d.id, ...data });
-          setDoc(doc(db, 'calls', d.id), { status: 'berdering' }, { merge: true }).catch(() => {});
+          setDoc(doc(db, 'calls', d.id), { status: 'berdering' }, { merge: true }).catch(
+            () => {}
+          );
         }
       });
     });
@@ -698,9 +778,11 @@ function RysChatApp() {
         if (prev <= 1) {
           clearInterval(interval);
           if (activeCall.id) {
-            setDoc(doc(db, 'calls', activeCall.id), { status: 'tidak_dijawab' }, { merge: true }).catch(
-              () => {}
-            );
+            setDoc(
+              doc(db, 'calls', activeCall.id),
+              { status: 'tidak_dijawab' },
+              { merge: true }
+            ).catch(() => {});
           }
           setActiveCall(null);
           notify('Panggilan berakhir otomatis setelah 1 menit');
@@ -794,11 +876,7 @@ function RysChatApp() {
     });
 
     if (existingUser) {
-      const currentHandle = normalizeUsername(
-        existingUser.username,
-        email,
-        displayName
-      );
+      const currentHandle = normalizeUsername(existingUser.username, email, displayName);
       const otherTakenHandles = new Set(takenHandles);
       otherTakenHandles.delete(currentHandle.toLowerCase());
 
@@ -851,7 +929,9 @@ function RysChatApp() {
       if (err?.code === 'auth/popup-closed-by-user') {
         setAuthMessage('Login Google dibatalkan.');
       } else if (err?.code === 'auth/operation-not-allowed') {
-        setAuthMessage('Aktifkan Google Sign-In di Firebase Console (Authentication → Sign-in method → Google).');
+        setAuthMessage(
+          'Aktifkan Google Sign-In di Firebase Console (Authentication → Sign-in method → Google).'
+        );
       } else {
         setAuthMessage(
           err?.code === 'permission-denied'
@@ -1031,110 +1111,6 @@ function RysChatApp() {
     setShowCameraModal(false);
   };
 
-  const tabOrder = ['chats', 'updates', 'calls', 'settings'];
-  const handleTouchStart = (e) => {
-    if (e.touches && e.touches[0]) {
-      const t = e.touches[0];
-      swipeStartRef.current = { x: t.clientX, y: t.clientY };
-      lastTouchRef.current = { x: t.clientX, y: t.clientY };
-      const nx = (t.clientX / Math.max(window.innerWidth, 1) - 0.5) * 44;
-      const ny = (t.clientY / Math.max(window.innerHeight, 1) - 0.5) * 40;
-      targetParallaxRef.current = { x: nx, y: ny };
-    }
-  };
-
-  const handleTouchEnd = (e) => {
-    lastTouchRef.current = null;
-    targetParallaxRef.current = {
-      x: targetParallaxRef.current.x * 0.55,
-      y: targetParallaxRef.current.y * 0.55
-    };
-
-    if (
-      !currentUser ||
-      activePeer ||
-      settingsSection ||
-  const handleSwitchAccount = (account) => {
-    if (!account || !account.username) return;
-    window.localStorage.setItem('ryschat_session_user', JSON.stringify(account));
-    persistAccountToDevice(account);
-    setActivePeer(null);
-    setSettingsSection(null);
-    setCurrentUser(account);
-    notify(`Beralih ke ${account.username}`);
-  };
-
-  const handleAddAccountSubmit = async (e) => {
-    e.preventDefault();
-    const rawId = addAccountId.trim();
-    const password = addAccountPassword.trim();
-    if (!rawId || !password) {
-      setAddAccountMessage('Masukkan username/nomor HP dan sandi akun yang ingin ditambahkan.');
-      return;
-    }
-
-    setAddAccountBusy(true);
-    setAddAccountMessage('');
-    try {
-      const norm = rawId.toLowerCase();
-      const withAt = norm.startsWith('@') ? norm : `@${norm}`;
-      const normalizedInputPhone = formatToE164Phone(rawId);
-      const snap = await getDocs(collection(db, 'users'));
-      let found = null;
-      snap.forEach((item) => {
-        const u = item.data();
-        const matchesUser =
-          u.username === norm ||
-          u.username === withAt ||
-          u.phone === rawId ||
-          (normalizedInputPhone && formatToE164Phone(u.phone) === normalizedInputPhone);
-        if (matchesUser && u.password === password) {
-          found = u;
-        }
-      });
-
-      if (!found) {
-        setAddAccountMessage('Akun tidak ditemukan atau sandi salah.');
-        setAddAccountBusy(false);
-        return;
-      }
-
-      persistAccountToDevice(found);
-      window.localStorage.setItem('ryschat_session_user', JSON.stringify(found));
-      setCurrentUser(found);
-      setActivePeer(null);
-      setSettingsSection(null);
-      setShowAddAccountModal(false);
-      setAddAccountId('');
-      setAddAccountPassword('');
-      setAddAccountMessage('');
-      notify(`Akun ${found.username} ditambahkan & aktif`);
-    } catch (_) {
-      setAddAccountMessage('Gagal menambahkan akun. Periksa koneksi.');
-    }
-    setAddAccountBusy(false);
-  };
-
-  const handleLogout = () => {
-    window.localStorage.removeItem('ryschat_session_user');
-    setCurrentUser(null);
-    setActivePeer(null);
-    setSettingsSection(null);
-    setAuthMessage('');
-  };
-
-  const activeBubble = BUBBLE_COLORS.find((b) => b.id === bubbleColorId) || BUBBLE_COLORS[0];
-  const activeTabIndex = Math.max(0, tabOrder.indexOf(activeTab));
-
-  const groupedStoriesByUser = Object.values(
-    stories.reduce((acc, item) => {
-      const key = (item.authorUsername || 'unknown').toLowerCase();
-      if (!acc[key]) {
-        acc[key] = {
-          username: item.authorUsername || '@user',
-          name: item.authorName || item.authorUsername || 'Pengguna',
-          items: []
-        };
   const handleStartCall = async (peer, callType) => {
     if (!currentUser || !peer) return;
     const callId = `call_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -1326,9 +1302,7 @@ function RysChatApp() {
               <span>{authBusy ? 'Menghubungkan ke Google...' : 'Lanjutkan dengan Google'}</span>
             </button>
 
-            {authMessage && (
-              <p className="text-zinc-300 text-xs text-center">{authMessage}</p>
-            )}
+            {authMessage && <p className="text-zinc-300 text-xs text-center">{authMessage}</p>}
           </div>
         </div>
       </div>
@@ -1658,7 +1632,9 @@ function RysChatApp() {
               <X className="w-5 h-5" />
             </button>
             <span className="text-xs font-semibold text-zinc-200 px-3 py-1 rounded-full bg-zinc-900/75 border border-white/10 backdrop-blur-md">
-              {cameraTarget === 'story' ? `${tText.createStory} (${currentUser.username})` : 'Kamera'}
+              {cameraTarget === 'story'
+                ? `${tText.createStory} (${currentUser.username})`
+                : 'Kamera'}
             </span>
             <button
               type="button"
@@ -1758,7 +1734,9 @@ function RysChatApp() {
         <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center space-y-6">
           <div className="space-y-1">
             <p className="text-xs uppercase tracking-widest text-zinc-400">{tText.calls}</p>
-            <h2 className="text-2xl font-bold">{incomingCall.callerName || incomingCall.callerUsername}</h2>
+            <h2 className="text-2xl font-bold">
+              {incomingCall.callerName || incomingCall.callerUsername}
+            </h2>
             <p className="text-xs text-zinc-400">{incomingCall.callerUsername}</p>
           </div>
           <div className="flex items-center gap-6">
@@ -1784,7 +1762,9 @@ function RysChatApp() {
         <div className="fixed inset-0 z-50 bg-black/95 flex flex-col justify-between p-6 text-center">
           <div className="pt-4 space-y-1">
             <p className="text-[11px] uppercase tracking-widest text-zinc-400">{tText.calls}</p>
-            <h2 className="text-2xl font-bold">{activeCall.receiverName || activeCall.callerName}</h2>
+            <h2 className="text-2xl font-bold">
+              {activeCall.receiverName || activeCall.callerName}
+            </h2>
             <p className="text-xs text-zinc-300">
               {activeCall.status === 'berdering'
                 ? 'Berdering'
@@ -1802,7 +1782,11 @@ function RysChatApp() {
             {showKeypad && (
               <div className="grid grid-cols-3 gap-2 w-48">
                 {['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'].map((k) => (
-                  <button key={k} type="button" className="py-2 rounded-xl bg-white/10 text-xs font-bold">
+                  <button
+                    key={k}
+                    type="button"
+                    className="py-2 rounded-xl bg-white/10 text-xs font-bold"
+                  >
                     {k}
                   </button>
                 ))}
@@ -2421,7 +2405,8 @@ function RysChatApp() {
                       <Info className="w-4 h-4" /> {tText.about}
                     </p>
                     <p className="text-zinc-300">
-                      RysChat — Monochrome realtime messenger with parallax wireframe & liquid glass navigation.
+                      RysChat — Monochrome realtime messenger with parallax wireframe & liquid glass
+                      navigation.
                     </p>
                     <p className="text-[11px] text-zinc-400">Versi 1.0 • ZkaaTeam Monokrom</p>
                   </div>
@@ -2449,7 +2434,9 @@ function RysChatApp() {
             style={{
               width: 'calc(25% - 8px)',
               left: `calc(${activeTabIndex * 25}% + 4px)`,
-              transform: `translate3d(${parallaxOffset.x * 0.24}px, ${parallaxOffset.y * 0.18}px, 0)`
+              transform: `translate3d(${parallaxOffset.x * 0.24}px, ${
+                parallaxOffset.y * 0.18
+              }px, 0)`
             }}
             className="pointer-events-none absolute top-1 bottom-1 rounded-full bg-white/15 backdrop-blur-xl border border-white/30 shadow-[0_6px_20px_rgba(255,255,255,0.14),inset_0_1px_2px_rgba(255,255,255,0.45)] transition-all duration-300 ease-out will-change-transform"
           />
@@ -2462,7 +2449,9 @@ function RysChatApp() {
                 setActiveTab('chats');
               }}
               className={`flex flex-col items-center justify-center gap-0.5 transition ${
-                activeTab === 'chats' ? 'text-white font-semibold' : 'text-zinc-400 hover:text-zinc-200'
+                activeTab === 'chats'
+                  ? 'text-white font-semibold'
+                  : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
               <MessageSquare className="w-4 h-4" />
@@ -2475,7 +2464,9 @@ function RysChatApp() {
                 setActiveTab('updates');
               }}
               className={`flex flex-col items-center justify-center gap-0.5 transition ${
-                activeTab === 'updates' ? 'text-white font-semibold' : 'text-zinc-400 hover:text-zinc-200'
+                activeTab === 'updates'
+                  ? 'text-white font-semibold'
+                  : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
               <Compass className="w-4 h-4" />
@@ -2488,7 +2479,9 @@ function RysChatApp() {
                 setActiveTab('calls');
               }}
               className={`flex flex-col items-center justify-center gap-0.5 transition ${
-                activeTab === 'calls' ? 'text-white font-semibold' : 'text-zinc-400 hover:text-zinc-200'
+                activeTab === 'calls'
+                  ? 'text-white font-semibold'
+                  : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
               <Phone className="w-4 h-4" />
@@ -2501,7 +2494,9 @@ function RysChatApp() {
                 setActiveTab('settings');
               }}
               className={`flex flex-col items-center justify-center gap-0.5 transition ${
-                activeTab === 'settings' ? 'text-white font-semibold' : 'text-zinc-400 hover:text-zinc-200'
+                activeTab === 'settings'
+                  ? 'text-white font-semibold'
+                  : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
               <Settings className="w-4 h-4" />
