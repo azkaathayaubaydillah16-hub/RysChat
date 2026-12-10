@@ -35,18 +35,18 @@ import {
   collection,
   doc,
   setDoc,
+  getDoc,
   updateDoc,
+  deleteDoc,
   getDocs,
   onSnapshot,
   query,
   orderBy,
   serverTimestamp
 } from 'firebase/firestore';
-import { RecaptchaVerifier, signInWithPhoneNumber } from 'firebase/auth';
 import gsap from 'gsap';
 import Lenis from 'lenis';
-import { db, auth } from './firebase';
-
+import { db } from './firebase';
 const IOS_EMOJI_LIST = [
   '🤍', '🖤', '✨', '📸', '🎥', '🔥', '🫶', '🫡', '🌙', '⚡',
   '🥹', '😭', '😂', '🥰', '😍', '🤩', '🥳', '😎', '🙄', '😴',
@@ -373,23 +373,14 @@ function formatToE164Phone(rawPhone) {
   return `+${digits}`;
 }
 
-function ParallaxWireframeBackground({
-  offset,
-  scrollY = 0,
-  emojiScatter = false,
-  emojis = []
-}) {
-  const safeX = Number.isFinite(offset?.x) ? offset.x : 0;
-  const safeY = Number.isFinite(offset?.y) ? offset.y : 0;
+function createOtpDocKey(rawPhone) {
+  const normalized = formatToE164Phone(rawPhone).replace(/[^0-9]/g, '');
+  return normalized || '';
+}
 
-  const rings = [
-    { left: '43%', top: '34.5%', scale: 0.9, tilt: -14, opacity: 0.28, depth: 0.55 },
-    { left: '44%', top: '39.5%', scale: 0.93, tilt: -13, opacity: 0.36, depth: 0.75 },
-    { left: '45%', top: '44.5%', scale: 0.96, tilt: -12, opacity: 0.44, depth: 0.95 },
-    { left: '46.5%', top: '49.5%', scale: 0.99, tilt: -11, opacity: 0.54, depth: 1.15 },
-    { left: '48.5%', top: '54.5%', scale: 1.02, tilt: -10, opacity: 0.66, depth: 1.35 },
-    { left: '51%', top: '59.5%', scale: 1.05, tilt: -9, opacity: 0.78, depth: 1.55 },
-    { left: '53.5%', top: '64.5%', scale: 1.08, tilt: -8, opacity: 0.92, depth: 1.75 }
+function generateSixDigitOtp() {
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
   ];
 
   return (
@@ -490,13 +481,13 @@ function RysChatApp() {
   const [regUsername, setRegUsername] = useState('');
   const [regPhone, setRegPhone] = useState('');
   const [regPassword, setRegPassword] = useState('');
-  const [regConfirmation, setRegConfirmation] = useState(null);
   const [regInputOtp, setRegInputOtp] = useState('');
   const [regVerifiedPhone, setRegVerifiedPhone] = useState('');
+  const [regOtpSent, setRegOtpSent] = useState(false);
   const [loginId, setLoginId] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
-  const [loginConfirmation, setLoginConfirmation] = useState(null);
   const [inputOtp, setInputOtp] = useState('');
+  const [loginOtpSent, setLoginOtpSent] = useState(false);
   const [verifiedTargetUser, setVerifiedTargetUser] = useState(null);
   const [authMessage, setAuthMessage] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
@@ -557,7 +548,6 @@ function RysChatApp() {
   const viewContainerRef = useRef(null);
   const targetParallaxRef = useRef({ x: 0, y: 0 });
   const currentParallaxRef = useRef({ x: 0, y: 0 });
-  const recaptchaVerifierRef = useRef(null);
 
   const tText = TRANSLATIONS[language] || TRANSLATIONS.id;
 
@@ -842,17 +832,6 @@ function RysChatApp() {
     notify(`${TRANSLATIONS[langId]?.language || 'Bahasa'}: ${label}`);
   };
 
-  const getOrCreateRecaptcha = () => {
-    if (recaptchaVerifierRef.current) {
-      return recaptchaVerifierRef.current;
-    }
-    const verifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-      size: 'invisible'
-    });
-    recaptchaVerifierRef.current = verifier;
-    return verifier;
-  };
-
   const handleRegister = async (e) => {
     e.preventDefault();
     const name = regName.trim();
@@ -860,29 +839,30 @@ function RysChatApp() {
     const phone = regPhone.trim();
     const password = regPassword.trim();
     const e164Phone = formatToE164Phone(phone);
+    const otpKey = createOtpDocKey(e164Phone);
 
     if (!name || !rawUser || !phone || !password) {
       setAuthMessage('Semua kolom wajib diisi.');
       return;
     }
 
-    if (e164Phone.length < 10 || e164Phone.length > 16) {
+    if (e164Phone.length < 10 || e164Phone.length > 16 || !otpKey) {
       setAuthMessage('Masukkan nomor telepon yang valid (contoh: 0812... atau +62812...).');
       return;
     }
 
-    if (!regConfirmation) {
-      setAuthMessage('Ketuk "Kirim SMS OTP" terlebih dahulu.');
+    if (!regOtpSent) {
+      setAuthMessage('Ketuk "Kirim Kode Verifikasi" terlebih dahulu.');
       return;
     }
 
     if (regVerifiedPhone !== e164Phone) {
-      setAuthMessage('Nomor telepon berubah. Kirim ulang SMS OTP ke nomor baru.');
+      setAuthMessage('Nomor telepon berubah. Kirim ulang kode ke nomor baru.');
       return;
     }
 
-    if (regInputOtp.trim().length < 6) {
-      setAuthMessage('Masukkan 6 digit kode SMS OTP.');
+    if (regInputOtp.trim().length !== 6) {
+      setAuthMessage('Masukkan 6 digit kode verifikasi.');
       return;
     }
 
@@ -894,7 +874,26 @@ function RysChatApp() {
     setAuthBusy(true);
     setAuthMessage('');
     try {
-      await regConfirmation.confirm(regInputOtp.trim());
+      const otpSnap = await getDoc(doc(db, 'otp_codes', otpKey));
+      if (!otpSnap.exists()) {
+        setAuthMessage('Kode verifikasi tidak ditemukan. Kirim ulang kode.');
+        setAuthBusy(false);
+        return;
+      }
+
+      const otpRecord = otpSnap.data();
+      if (Date.now() > Number(otpRecord.expiresAt || 0)) {
+        await deleteDoc(doc(db, 'otp_codes', otpKey)).catch(() => {});
+        setAuthMessage('Kode verifikasi sudah kedaluwarsa. Kirim ulang kode.');
+        setAuthBusy(false);
+        return;
+      }
+
+      if (String(otpRecord.code || '') !== regInputOtp.trim()) {
+        setAuthMessage('Kode verifikasi salah. Periksa kembali kode 6 digit.');
+        setAuthBusy(false);
+        return;
+      }
 
       const snap = await getDocs(collection(db, 'users'));
       let exists = false;
@@ -919,20 +918,238 @@ function RysChatApp() {
         updatedAt: Date.now()
       };
       await setDoc(doc(db, 'users', docId), userData);
-      setRegConfirmation(null);
+      await deleteDoc(doc(db, 'otp_codes', otpKey)).catch(() => {});
+
+      setRegOtpSent(false);
       setRegInputOtp('');
       setRegVerifiedPhone('');
       setAuthMode('login');
       setLoginMethod('password');
       setLoginId(username);
       setLoginPassword('');
-      setAuthMessage('SMS OTP terverifikasi & akun dibuat. Silakan login.');
+      setAuthMessage('Kode terverifikasi & akun dibuat. Silakan login.');
     } catch (err) {
       setAuthMessage(
-        err?.code === 'auth/invalid-verification-code'
-          ? 'Kode SMS OTP salah. Periksa kembali SMS masuk.'
-          : 'Verifikasi SMS OTP gagal. Coba kirim ulang kode.'
+        err?.code === 'permission-denied'
+          ? 'Akses Firestore ditolak. Periksa Rules koleksi users & otp_codes di Firebase Console.'
+          : 'Verifikasi atau pendaftaran gagal. Coba lagi.'
       );
+    }
+    setAuthBusy(false);
+  };
+
+  const handleSendRegisterOtp = async () => {
+    const e164Phone = formatToE164Phone(regPhone);
+    const otpKey = createOtpDocKey(e164Phone);
+    if (e164Phone.length < 10 || e164Phone.length > 16 || !otpKey) {
+      setAuthMessage('Masukkan nomor telepon valid (contoh: 0812... atau +62812...).');
+      return;
+    }
+
+    setAuthBusy(true);
+    setAuthMessage('');
+    try {
+      const snap = await getDocs(collection(db, 'users'));
+      let phoneUsed = false;
+      snap.forEach((item) => {
+        const u = item.data();
+        if (formatToE164Phone(u.phone) === e164Phone) {
+          phoneUsed = true;
+        }
+      });
+
+      if (phoneUsed) {
+        setAuthMessage('Nomor telepon ini sudah terdaftar. Silakan langsung login.');
+        setAuthBusy(false);
+        return;
+      }
+
+      const code = generateSixDigitOtp();
+      await setDoc(doc(db, 'otp_codes', otpKey), {
+        phone: e164Phone,
+        code,
+        purpose: 'register',
+        expiresAt: Date.now() + 5 * 60 * 1000,
+        createdAt: Date.now()
+      });
+
+      setRegOtpSent(true);
+      setRegInputOtp('');
+      setRegVerifiedPhone(e164Phone);
+      setAuthMessage(`Kode verifikasi dibuat untuk ${e164Phone}: ${code} (berlaku 5 menit).`);
+    } catch (err) {
+      setAuthMessage(
+        err?.code === 'permission-denied'
+          ? 'Akses Firestore ditolak. Izinkan baca/tulis koleksi otp_codes di Firestore Rules.'
+          : 'Gagal membuat kode verifikasi. Periksa koneksi Firestore.'
+      );
+    }
+    setAuthBusy(false);
+  };
+
+  const handleSendVerificationCode = async () => {
+    const rawId = loginId.trim();
+    if (!rawId) {
+      setAuthMessage('Masukkan username atau nomor telepon terlebih dahulu.');
+      return;
+    }
+
+    setAuthBusy(true);
+    setAuthMessage('');
+    try {
+      const norm = rawId.toLowerCase();
+      const withAt = norm.startsWith('@') ? norm : `@${norm}`;
+      const normalizedInputPhone = formatToE164Phone(rawId);
+      const snap = await getDocs(collection(db, 'users'));
+      let found = null;
+      snap.forEach((item) => {
+        const u = item.data();
+        if (
+          u.username === norm ||
+          u.username === withAt ||
+          u.phone === rawId ||
+          (normalizedInputPhone && formatToE164Phone(u.phone) === normalizedInputPhone)
+        ) {
+          found = u;
+        }
+      });
+
+      if (!found) {
+        setAuthMessage('Akun belum terdaftar. Silakan daftar terlebih dahulu.');
+        setAuthBusy(false);
+        return;
+      }
+
+      const targetPhone = formatToE164Phone(found.phone);
+      const otpKey = createOtpDocKey(targetPhone);
+      if (!targetPhone || !otpKey) {
+        setAuthMessage('Nomor telepon akun tidak valid.');
+        setAuthBusy(false);
+        return;
+      }
+
+      const code = generateSixDigitOtp();
+      await setDoc(doc(db, 'otp_codes', otpKey), {
+        phone: targetPhone,
+        username: found.username,
+        code,
+        purpose: 'login',
+        expiresAt: Date.now() + 5 * 60 * 1000,
+        createdAt: Date.now()
+      });
+
+      setLoginOtpSent(true);
+      setInputOtp('');
+      setVerifiedTargetUser(found);
+      setAuthMessage(`Kode login untuk ${found.username}: ${code} (berlaku 5 menit).`);
+    } catch (err) {
+      setAuthMessage(
+        err?.code === 'permission-denied'
+          ? 'Akses Firestore ditolak. Izinkan baca/tulis koleksi otp_codes di Firestore Rules.'
+          : 'Gagal membuat kode verifikasi.'
+      );
+    }
+    setAuthBusy(false);
+  };
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    const rawId = loginId.trim();
+    const password = loginPassword.trim();
+    if (!rawId) {
+      setAuthMessage('Masukkan username atau nomor HP.');
+      return;
+    }
+
+    setAuthBusy(true);
+    setAuthMessage('');
+    try {
+      const norm = rawId.toLowerCase();
+      const withAt = norm.startsWith('@') ? norm : `@${norm}`;
+      const normalizedInputPhone = formatToE164Phone(rawId);
+      const snap = await getDocs(collection(db, 'users'));
+      let found = null;
+      snap.forEach((item) => {
+        const u = item.data();
+        const matchesUser =
+          u.username === norm ||
+          u.username === withAt ||
+          u.phone === rawId ||
+          (normalizedInputPhone && formatToE164Phone(u.phone) === normalizedInputPhone);
+        if (loginMethod === 'otp') {
+          if (matchesUser) {
+            found = u;
+          }
+        } else if (matchesUser && u.password === password) {
+          found = u;
+        }
+      });
+
+      if (loginMethod === 'otp') {
+        if (!loginOtpSent || !verifiedTargetUser) {
+          setAuthMessage('Ketuk "Kirim Kode Verifikasi" terlebih dahulu.');
+          setAuthBusy(false);
+          return;
+        }
+        if (inputOtp.trim().length !== 6) {
+          setAuthMessage('Masukkan 6 digit kode verifikasi.');
+          setAuthBusy(false);
+          return;
+        }
+
+        const otpKey = createOtpDocKey(verifiedTargetUser.phone);
+        const otpSnap = await getDoc(doc(db, 'otp_codes', otpKey));
+        if (!otpSnap.exists()) {
+          setAuthMessage('Kode verifikasi tidak ditemukan. Kirim ulang kode.');
+          setAuthBusy(false);
+          return;
+        }
+
+        const otpRecord = otpSnap.data();
+        if (Date.now() > Number(otpRecord.expiresAt || 0)) {
+          await deleteDoc(doc(db, 'otp_codes', otpKey)).catch(() => {});
+          setAuthMessage('Kode verifikasi kedaluwarsa. Kirim ulang kode.');
+          setAuthBusy(false);
+          return;
+        }
+
+        if (String(otpRecord.code || '') !== inputOtp.trim()) {
+          setAuthMessage('Kode verifikasi salah.');
+          setAuthBusy(false);
+          return;
+        }
+
+        if (
+          found &&
+          verifiedTargetUser.username.toLowerCase() !== found.username.toLowerCase()
+        ) {
+          setAuthMessage('Kode verifikasi tidak cocok dengan akun.');
+          setAuthBusy(false);
+          return;
+        }
+
+        found = verifiedTargetUser;
+        await deleteDoc(doc(db, 'otp_codes', otpKey)).catch(() => {});
+      } else if (!password) {
+        setAuthMessage('Masukkan sandi.');
+        setAuthBusy(false);
+        return;
+      }
+
+      if (!found) {
+        setAuthMessage('Akun belum terdaftar atau sandi salah.');
+        setAuthBusy(false);
+        return;
+      }
+
+      window.localStorage.setItem('ryschat_session_user', JSON.stringify(found));
+      setLoginOtpSent(false);
+      setInputOtp('');
+      setVerifiedTargetUser(null);
+      setCurrentUser(found);
+      notify(`Masuk sebagai ${found.username}`);
+    } catch (_) {
+      setAuthMessage('Gagal login: periksa koneksi & kode verifikasi.');
     }
     setAuthBusy(false);
   };
@@ -1414,7 +1631,6 @@ function RysChatApp() {
         onTouchEnd={handleTouchEnd}
         className="relative min-h-screen w-full bg-black text-white flex items-center justify-center p-4 sm:p-6"
       >
-        <div id="recaptcha-container" />
         <ParallaxWireframeBackground
           offset={parallaxOffset}
           scrollY={scrollY}
@@ -1451,7 +1667,7 @@ function RysChatApp() {
               type="button"
               onClick={() => {
                 setAuthMode('register');
-                setRegConfirmation(null);
+                setRegOtpSent(false);
                 setRegInputOtp('');
                 setAuthMessage('');
               }}
@@ -1492,13 +1708,13 @@ function RysChatApp() {
                 onClick={handleSendRegisterOtp}
                 className="w-full py-2.5 px-3 rounded-2xl bg-white/10 border border-white/20 text-white text-xs font-semibold hover:bg-white/20 transition disabled:opacity-50"
               >
-                {authBusy ? 'Mengirim SMS OTP...' : 'Kirim SMS OTP Otomatis'}
+                {authBusy ? 'Membuat Kode...' : 'Kirim Kode Verifikasi'}
               </button>
               <input
                 type="text"
                 inputMode="numeric"
                 maxLength={6}
-                placeholder="Masukkan 6 digit SMS OTP"
+                placeholder="Masukkan 6 digit kode verifikasi"
                 value={regInputOtp}
                 onChange={(e) => setRegInputOtp(e.target.value)}
                 className="w-full bg-zinc-900/85 border border-white/15 rounded-2xl px-3.5 py-2.5 text-white placeholder-zinc-500 focus:outline-none focus:border-white/40"
@@ -1516,7 +1732,7 @@ function RysChatApp() {
                 disabled={authBusy}
                 className="w-full py-2.5 rounded-2xl bg-white text-black font-bold hover:bg-zinc-200 disabled:opacity-50"
               >
-                {authBusy ? 'Memverifikasi...' : 'Verifikasi SMS & Daftar'}
+                {authBusy ? 'Memverifikasi...' : 'Verifikasi & Daftar'}
               </button>
             </form>
           ) : (
@@ -1544,7 +1760,7 @@ function RysChatApp() {
                     loginMethod === 'otp' ? 'bg-white text-black' : 'text-zinc-400'
                   }`}
                 >
-                  SMS OTP
+                  Kode Verifikasi
                 </button>
               </div>
 
@@ -1564,13 +1780,13 @@ function RysChatApp() {
                     onClick={handleSendVerificationCode}
                     className="w-full py-2.5 px-3 rounded-2xl bg-white/10 border border-white/20 text-white text-xs font-semibold hover:bg-white/20 transition disabled:opacity-50"
                   >
-                    {authBusy ? 'Mengirim SMS OTP...' : 'Kirim SMS OTP ke Nomor Akun'}
+                    {authBusy ? 'Membuat Kode...' : 'Kirim Kode Verifikasi'}
                   </button>
                   <input
                     type="text"
                     inputMode="numeric"
                     maxLength={6}
-                    placeholder="Masukkan 6 digit SMS OTP"
+                    placeholder="Masukkan 6 digit kode verifikasi"
                     value={inputOtp}
                     onChange={(e) => setInputOtp(e.target.value)}
                     className="w-full bg-zinc-900/85 border border-white/15 rounded-2xl px-3.5 py-2.5 text-white placeholder-zinc-500 focus:outline-none focus:border-white/40"
