@@ -28,7 +28,8 @@ import {
   Palette,
   RotateCw,
   User,
-  Info
+  Info,
+  Image as ImageIcon
 } from 'lucide-react';
 import {
   collection,
@@ -64,14 +65,54 @@ const SCATTER_EMOJI_POSITIONS = [
 ];
 
 const BUBBLE_COLORS = [
-  { id: 'mono-dark', label: 'Hitam Transparan', mine: 'bg-white/15 text-white border border-white/25 backdrop-blur-md', theirs: 'bg-zinc-900/80 text-zinc-100 border border-white/10 backdrop-blur-md' },
-  { id: 'mono-light', label: 'Putih Bersih', mine: 'bg-white text-black border border-white', theirs: 'bg-zinc-900/80 text-white border border-white/10 backdrop-blur-md' },
-  { id: 'red', label: 'Merah', mine: 'bg-red-600/85 text-white border border-red-400/40 backdrop-blur-md', theirs: 'bg-zinc-900/80 text-zinc-100 border border-red-500/20 backdrop-blur-md' },
-  { id: 'blue', label: 'Biru', mine: 'bg-blue-600/85 text-white border border-blue-400/40 backdrop-blur-md', theirs: 'bg-zinc-900/80 text-zinc-100 border border-blue-500/20 backdrop-blur-md' },
-  { id: 'emerald', label: 'Hijau', mine: 'bg-emerald-600/85 text-white border border-emerald-400/40 backdrop-blur-md', theirs: 'bg-zinc-900/80 text-zinc-100 border border-emerald-500/20 backdrop-blur-md' },
-  { id: 'violet', label: 'Ungu', mine: 'bg-purple-600/85 text-white border border-purple-400/40 backdrop-blur-md', theirs: 'bg-zinc-900/80 text-zinc-100 border border-purple-500/20 backdrop-blur-md' },
-  { id: 'amber', label: 'Kuning / Amber', mine: 'bg-amber-500/90 text-black border border-amber-300/50', theirs: 'bg-zinc-900/80 text-white border border-amber-500/20 backdrop-blur-md' },
-  { id: 'slate', label: 'Abu Slate', mine: 'bg-zinc-700/80 text-white border border-white/20 backdrop-blur-md', theirs: 'bg-zinc-950/85 text-zinc-200 border border-white/10 backdrop-blur-md' }
+  {
+    id: 'mono-dark',
+    label: 'Hitam Transparan',
+    mine: 'bg-white/15 text-white border border-white/25 backdrop-blur-md',
+    theirs: 'bg-zinc-900/80 text-zinc-100 border border-white/10 backdrop-blur-md'
+  },
+  {
+    id: 'mono-light',
+    label: 'Putih Bersih',
+    mine: 'bg-white text-black border border-white',
+    theirs: 'bg-zinc-900/80 text-white border border-white/10 backdrop-blur-md'
+  },
+  {
+    id: 'red',
+    label: 'Merah',
+    mine: 'bg-red-600/85 text-white border border-red-400/40 backdrop-blur-md',
+    theirs: 'bg-zinc-900/80 text-zinc-100 border border-red-500/20 backdrop-blur-md'
+  },
+  {
+    id: 'blue',
+    label: 'Biru',
+    mine: 'bg-blue-600/85 text-white border border-blue-400/40 backdrop-blur-md',
+    theirs: 'bg-zinc-900/80 text-zinc-100 border border-blue-500/20 backdrop-blur-md'
+  },
+  {
+    id: 'emerald',
+    label: 'Hijau',
+    mine: 'bg-emerald-600/85 text-white border border-emerald-400/40 backdrop-blur-md',
+    theirs: 'bg-zinc-900/80 text-zinc-100 border border-emerald-500/20 backdrop-blur-md'
+  },
+  {
+    id: 'violet',
+    label: 'Ungu',
+    mine: 'bg-purple-600/85 text-white border border-purple-400/40 backdrop-blur-md',
+    theirs: 'bg-zinc-900/80 text-zinc-100 border border-purple-500/20 backdrop-blur-md'
+  },
+  {
+    id: 'amber',
+    label: 'Kuning / Amber',
+    mine: 'bg-amber-500/90 text-black border border-amber-300/50',
+    theirs: 'bg-zinc-900/80 text-white border border-amber-500/20 backdrop-blur-md'
+  },
+  {
+    id: 'slate',
+    label: 'Abu Slate',
+    mine: 'bg-zinc-700/80 text-white border border-white/20 backdrop-blur-md',
+    theirs: 'bg-zinc-950/85 text-zinc-200 border border-white/10 backdrop-blur-md'
+  }
 ];
 
 const TIMER_OPTIONS = [
@@ -80,6 +121,207 @@ const TIMER_OPTIONS = [
   { id: '7d', label: '7 hari' },
   { id: '30d', label: '1 bulan' }
 ];
+
+const LANGUAGES = [
+  { id: 'id', label: 'Indonesia' },
+  { id: 'en', label: 'English' },
+  { id: 'ms', label: 'Malaysia' },
+  { id: 'fil', label: 'Philipine' },
+  { id: 'th', label: 'Thailand' }
+];
+
+const TRANSLATIONS = {
+  id: {
+    chats: 'Obrolan',
+    updates: 'Pembaruan',
+    calls: 'Panggilan',
+    settings: 'Setelan',
+    searchPlaceholder: 'Cari username atau nomor telepon...',
+    noUsers: 'Belum ada pengguna lain. Cari username atau nomor HP di atas.',
+    userNotFound: 'User tidak ditemukan',
+    groups: 'Grup',
+    createGroup: 'Buat Grup Baru',
+    groupNamePlaceholder: 'Nama grup...',
+    saveGroup: 'Simpan Grup',
+    storyHeader: 'Status & Story',
+    storySub: 'Ambil dari kamera atau galeri lalu tambahkan caption',
+    createStory: 'Buat Story',
+    storyByUser: 'Story per Username',
+    noStories: 'Belum ada story. Ketuk "Buat Story" untuk membuat story baru.',
+    captionPlaceholder: 'Tulis caption...',
+    fromGallery: 'Galeri',
+    postStory: 'Kirim Story',
+    backToSettings: 'Kembali ke Setelan',
+    privacy: 'Privasi',
+    privacySub: 'Timer pesan & heningkan panggilan tak dikenal',
+    account: 'Akun',
+    accountSub: 'Profil, username, nomor HP & keluar sesi',
+    appearance: 'Tampilan',
+    appearanceSub: 'Warna bubble chat & efek parallax',
+    speech: 'Ucapan',
+    speechSub: 'Gaya emoji iOS/Android & taburan emoji latar',
+    language: 'Bahasa',
+    languageSub: 'Indonesia, English, Malaysia, Philipine, Thailand',
+    about: 'Tentang RysChat',
+    aboutSub: 'Versi aplikasi, fitur & pengembang',
+    logout: 'Keluar dari Akun',
+    typeMessage: 'Ketik pesan...',
+    deletedMsg: 'Pesan ini telah dihapus',
+    deleteMsg: 'Hapus pesan'
+  },
+  en: {
+    chats: 'Chats',
+    updates: 'Updates',
+    calls: 'Calls',
+    settings: 'Settings',
+    searchPlaceholder: 'Search username or phone number...',
+    noUsers: 'No other users yet. Search a username or phone number above.',
+    userNotFound: 'User not found',
+    groups: 'Groups',
+    createGroup: 'Create New Group',
+    groupNamePlaceholder: 'Group name...',
+    saveGroup: 'Save Group',
+    storyHeader: 'Status & Story',
+    storySub: 'Capture from camera or pick from gallery with caption',
+    createStory: 'New Story',
+    storyByUser: 'Stories per Username',
+    noStories: 'No stories yet. Tap "New Story" to share one.',
+    captionPlaceholder: 'Write a caption...',
+    fromGallery: 'Gallery',
+    postStory: 'Post Story',
+    backToSettings: 'Back to Settings',
+    privacy: 'Privacy',
+    privacySub: 'Message timer & silence unknown callers',
+    account: 'Account',
+    accountSub: 'Profile, username, phone & sign out',
+    appearance: 'Appearance',
+    appearanceSub: 'Bubble color & parallax effect',
+    speech: 'Speech',
+    speechSub: 'iOS/Android emoji style & background emojis',
+    language: 'Language',
+    languageSub: 'Indonesia, English, Malaysia, Philipine, Thailand',
+    about: 'About RysChat',
+    aboutSub: 'App version, features & developer',
+    logout: 'Sign Out',
+    typeMessage: 'Type a message...',
+    deletedMsg: 'This message was deleted',
+    deleteMsg: 'Delete message'
+  },
+  ms: {
+    chats: 'Perbualan',
+    updates: 'Kemas Kini',
+    calls: 'Panggilan',
+    settings: 'Tetapan',
+    searchPlaceholder: 'Cari nama pengguna atau nombor telefon...',
+    noUsers: 'Belum ada pengguna lain. Cari nama pengguna atau nombor di atas.',
+    userNotFound: 'Pengguna tidak ditemui',
+    groups: 'Kumpulan',
+    createGroup: 'Bina Kumpulan Baru',
+    groupNamePlaceholder: 'Nama kumpulan...',
+    saveGroup: 'Simpan Kumpulan',
+    storyHeader: 'Status & Cerita',
+    storySub: 'Ambil dari kamera atau galeri serta tambah kapsyen',
+    createStory: 'Bina Cerita',
+    storyByUser: 'Cerita Ikut Nama Pengguna',
+    noStories: 'Belum ada cerita. Tekan "Bina Cerita" untuk bermula.',
+    captionPlaceholder: 'Tulis kapsyen...',
+    fromGallery: 'Galeri',
+    postStory: 'Hantar Cerita',
+    backToSettings: 'Kembali ke Tetapan',
+    privacy: 'Privasi',
+    privacySub: 'Pemasa mesej & senyapkan pemanggil tidak dikenali',
+    account: 'Akaun',
+    accountSub: 'Profil, nama pengguna, telefon & log keluar',
+    appearance: 'Paparan',
+    appearanceSub: 'Warna gelembung & kesan paraks',
+    speech: 'Pertuturan',
+    speechSub: 'Gaya emoji iOS/Android & taburan emoji latar',
+    language: 'Bahasa',
+    languageSub: 'Indonesia, English, Malaysia, Philipine, Thailand',
+    about: 'Tentang RysChat',
+    aboutSub: 'Versi aplikasi, ciri & pembangun',
+    logout: 'Log Keluar',
+    typeMessage: 'Taip mesej...',
+    deletedMsg: 'Mesej ini telah dipadamkan',
+    deleteMsg: 'Padam mesej'
+  },
+  fil: {
+    chats: 'Mga Chat',
+    updates: 'Mga Update',
+    calls: 'Mga Tawag',
+    settings: 'Mga Setting',
+    searchPlaceholder: 'Maghanap ng username o numero ng telepono...',
+    noUsers: 'Wala pang ibang user. Maghanap ng username o numero sa itaas.',
+    userNotFound: 'Hindi nahanap ang user',
+    groups: 'Mga Grupo',
+    createGroup: 'Gumawa ng Bagong Grupo',
+    groupNamePlaceholder: 'Pangalan ng grupo...',
+    saveGroup: 'I-save ang Grupo',
+    storyHeader: 'Status at Story',
+    storySub: 'Kumuha sa camera o gallery at lagyan ng caption',
+    createStory: 'Gumawa ng Story',
+    storyByUser: 'Story Bawat Username',
+    noStories: 'Wala pang story. Pindutin ang "Gumawa ng Story" para magsimula.',
+    captionPlaceholder: 'Sumulat ng caption...',
+    fromGallery: 'Gallery',
+    postStory: 'I-post ang Story',
+    backToSettings: 'Bumalik sa Mga Setting',
+    privacy: 'Privacy',
+    privacySub: 'Message timer & patahimikin ang hindi kilalang tumatawag',
+    account: 'Account',
+    accountSub: 'Profile, username, numero & mag-logout',
+    appearance: 'Hitsura',
+    appearanceSub: 'Kulay ng bubble & parallax effect',
+    speech: 'Pananalita',
+    speechSub: 'Istilo ng iOS/Android emoji & nagkalat na emoji',
+    language: 'Wika',
+    languageSub: 'Indonesia, English, Malaysia, Philipine, Thailand',
+    about: 'Tungkol sa RysChat',
+    aboutSub: 'Bersyon ng app, features & developer',
+    logout: 'Mag-logout',
+    typeMessage: 'Mag-type ng mensahe...',
+    deletedMsg: 'Nabura na ang mensaheng ito',
+    deleteMsg: 'Burahin ang mensahe'
+  },
+  th: {
+    chats: 'แชท',
+    updates: 'อัปเดต',
+    calls: 'การโทร',
+    settings: 'การตั้งค่า',
+    searchPlaceholder: 'ค้นหาชื่อผู้ใช้หรือเบอร์โทรศัพท์...',
+    noUsers: 'ยังไม่มีผู้ใช้อื่น ค้นหาชื่อผู้ใช้หรือเบอร์โทรด้านบน',
+    userNotFound: 'ไม่พบผู้ใช้',
+    groups: 'กลุ่ม',
+    createGroup: 'สร้างกลุ่มใหม่',
+    groupNamePlaceholder: 'ชื่อกลุ่ม...',
+    saveGroup: 'บันทึกกลุ่ม',
+    storyHeader: 'สถานะและสตอรี่',
+    storySub: 'ถ่ายจากกล้องหรือเลือกจากแกลเลอรีพร้อมแคปชัน',
+    createStory: 'สร้างสตอรี่',
+    storyByUser: 'สตอรี่แยกตามชื่อผู้ใช้',
+    noStories: 'ยังไม่มีสตอรี่ แตะ "สร้างสตอรี่" เพื่อเริ่มต้น',
+    captionPlaceholder: 'เขียนแคปชัน...',
+    fromGallery: 'แกลเลอรี',
+    postStory: 'โพสต์สตอรี่',
+    backToSettings: 'กลับไปที่การตั้งค่า',
+    privacy: 'ความเป็นส่วนตัว',
+    privacySub: 'ตัวจับเวลาข้อความ & ปิดเสียงสายที่ไม่รู้จัก',
+    account: 'บัญชี',
+    accountSub: 'โปรไฟล์ ชื่อผู้ใช้ เบอร์โทร & ออกจากระบบ',
+    appearance: 'รูปลักษณ์',
+    appearanceSub: 'สีกรอบข้อความ & เอฟเฟกต์พารัลแลกซ์',
+    speech: 'การออกเสียง',
+    speechSub: 'สไตล์อิโมจิ iOS/Android & อิโมจิพื้นหลัง',
+    language: 'ภาษา',
+    languageSub: 'Indonesia, English, Malaysia, Philipine, Thailand',
+    about: 'เกี่ยวกับ RysChat',
+    aboutSub: 'เวอร์ชันแอป ฟีเจอร์ และผู้พัฒนา',
+    logout: 'ออกจากระบบ',
+    typeMessage: 'พิมพ์ข้อความ...',
+    deletedMsg: 'ข้อความนี้ถูกลบแล้ว',
+    deleteMsg: 'ลบข้อความ'
+  }
+};
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -123,10 +365,8 @@ function getChatRoomId(userA, userB) {
 function ParallaxWireframeBackground({
   offset,
   scrollY = 0,
-  brightnessMode = 'dark',
   emojiScatter = false,
-  emojis = [],
-  bgRef
+  emojis = []
 }) {
   const safeX = Number.isFinite(offset?.x) ? offset.x : 0;
   const safeY = Number.isFinite(offset?.y) ? offset.y : 0;
@@ -141,22 +381,15 @@ function ParallaxWireframeBackground({
     { left: '53.5%', top: '64.5%', scale: 1.08, tilt: -8, opacity: 0.92, depth: 1.75 }
   ];
 
-  const isLight = brightnessMode === 'light';
-
   return (
     <div
-      ref={bgRef}
       aria-hidden="true"
-      className={`pointer-events-none fixed inset-0 z-0 overflow-hidden select-none transition-colors duration-300 ${
-        isLight ? 'bg-zinc-950/85' : 'bg-black'
-      }`}
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none bg-black"
     >
       <div
         className="absolute inset-0"
         style={{
-          background: isLight
-            ? 'radial-gradient(circle at 50% 48%, rgba(255,255,255,0.06) 0%, rgba(9,9,11,0.72) 75%)'
-            : 'radial-gradient(circle at 50% 48%, rgba(255,255,255,0.02) 0%, rgba(0,0,0,0.84) 80%)'
+          background: 'radial-gradient(circle at 50% 48%, rgba(255,255,255,0.03) 0%, rgba(0,0,0,0.88) 82%)'
         }}
       />
 
@@ -188,7 +421,7 @@ function ParallaxWireframeBackground({
         {rings.map((ring, idx) => {
           const offsetX = safeX * ring.depth;
           const offsetY = safeY * ring.depth - scrollY * 0.05 * ring.depth;
-          const dynamicTilt = ring.tilt + safeX * 0.22 * ring.depth;
+          const dynamicTilt = ring.tilt + safeX * 0.24 * ring.depth;
 
           return (
             <div
@@ -256,6 +489,7 @@ function RysChatApp() {
 
   const [activeTab, setActiveTab] = useState('chats');
   const [settingsSection, setSettingsSection] = useState(null);
+  const [language, setLanguage] = useState('id');
   const [bubbleColorId, setBubbleColorId] = useState('mono-dark');
   const [timerSetting, setTimerSetting] = useState('none');
   const [silenceUnknown, setSilenceUnknown] = useState(false);
@@ -277,10 +511,11 @@ function RysChatApp() {
   const [newGroupName, setNewGroupName] = useState('');
 
   const [showCameraModal, setShowCameraModal] = useState(false);
-  const [cameraTarget, setCameraTarget] = useState('chat');
+  const [cameraTarget, setCameraTarget] = useState('story');
   const [cameraFacing, setCameraFacing] = useState('environment');
   const [cameraError, setCameraError] = useState('');
   const [capturedPhoto, setCapturedPhoto] = useState('');
+  const [mediaCaption, setMediaCaption] = useState('');
 
   const [stories, setStories] = useState([]);
   const [viewingUserStories, setViewingUserStories] = useState(null);
@@ -301,13 +536,15 @@ function RysChatApp() {
   const bottomRef = useRef(null);
   const videoRef = useRef(null);
   const streamRef = useRef(null);
+  const galleryInputRef = useRef(null);
   const toastTimerRef = useRef(null);
   const lastTouchRef = useRef(null);
+  const swipeStartRef = useRef({ x: 0, y: 0 });
   const viewContainerRef = useRef(null);
-  const bgRef = useRef(null);
   const targetParallaxRef = useRef({ x: 0, y: 0 });
   const currentParallaxRef = useRef({ x: 0, y: 0 });
-  const lenisRef = useRef(null);
+
+  const tText = TRANSLATIONS[language] || TRANSLATIONS.id;
 
   const notify = useCallback((msg) => {
     setToast(msg);
@@ -327,11 +564,10 @@ function RysChatApp() {
 
   useEffect(() => {
     const lenis = new Lenis({
-      duration: 1.15,
+      duration: 1.1,
       smoothWheel: true,
       touchMultiplier: 1.35
     });
-    lenisRef.current = lenis;
 
     const handleLenisScroll = ({ scroll }) => {
       setScrollY(scroll || window.scrollY || 0);
@@ -344,8 +580,8 @@ function RysChatApp() {
 
       const cur = currentParallaxRef.current;
       const tgt = targetParallaxRef.current;
-      const nextX = cur.x + (tgt.x - cur.x) * 0.1;
-      const nextY = cur.y + (tgt.y - cur.y) * 0.1;
+      const nextX = cur.x + (tgt.x - cur.x) * 0.11;
+      const nextY = cur.y + (tgt.y - cur.y) * 0.11;
 
       currentParallaxRef.current = { x: nextX, y: nextY };
       setParallaxOffset((prev) =>
@@ -365,15 +601,7 @@ function RysChatApp() {
         targetParallaxRef.current = { x: nx, y: ny };
       }
     };
-    const onTouchStart = (e) => {
-      if (e.touches && e.touches[0]) {
-        const t = e.touches[0];
-        lastTouchRef.current = { x: t.clientX, y: t.clientY };
-        const nx = (t.clientX / Math.max(window.innerWidth, 1) - 0.5) * 44;
-        const ny = (t.clientY / Math.max(window.innerHeight, 1) - 0.5) * 40;
-        targetParallaxRef.current = { x: nx, y: ny };
-      }
-    };
+
     const onTouchMove = (e) => {
       if (e.touches && e.touches[0]) {
         const t = e.touches[0];
@@ -385,31 +613,24 @@ function RysChatApp() {
             x: Math.max(-52, Math.min(52, targetParallaxRef.current.x + dx)),
             y: Math.max(-48, Math.min(48, targetParallaxRef.current.y + dy))
           };
+        } else {
+          const nx = (t.clientX / Math.max(window.innerWidth, 1) - 0.5) * 44;
+          const ny = (t.clientY / Math.max(window.innerHeight, 1) - 0.5) * 40;
+          targetParallaxRef.current = { x: nx, y: ny };
         }
         lastTouchRef.current = { x: t.clientX, y: t.clientY };
       }
     };
-    const onTouchEnd = () => {
-      lastTouchRef.current = null;
-      targetParallaxRef.current = {
-        x: targetParallaxRef.current.x * 0.55,
-        y: targetParallaxRef.current.y * 0.55
-      };
-    };
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('touchmove', onTouchMove, { passive: true });
-    window.addEventListener('touchend', onTouchEnd, { passive: true });
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       lenis.off('scroll', handleLenisScroll);
       lenis.destroy();
       window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
-      window.removeEventListener('touchend', onTouchEnd);
     };
   }, []);
 
@@ -418,8 +639,8 @@ function RysChatApp() {
     const ctx = gsap.context(() => {
       gsap.fromTo(
         viewContainerRef.current,
-        { opacity: 0.75, y: 12 },
-        { opacity: 1, y: 0, duration: 0.35, ease: 'power2.out', clearProps: 'transform,opacity' }
+        { opacity: 0.78, y: 10 },
+        { opacity: 1, y: 0, duration: 0.32, ease: 'power2.out', clearProps: 'transform,opacity' }
       );
     }, viewContainerRef);
     return () => ctx.revert();
@@ -483,6 +704,14 @@ function RysChatApp() {
       bottomRef.current.scrollIntoView({ behavior: 'smooth' });
     }
   }, [messages.length]);
+
+  useEffect(() => {
+    if (!currentUser) return;
+    const savedLang = window.localStorage.getItem(`ryschat_lang_${currentUser.username}`);
+    if (savedLang && TRANSLATIONS[savedLang]) {
+      setLanguage(savedLang);
+    }
+  }, [currentUser]);
 
   useEffect(() => {
     if (!currentUser) return;
@@ -554,9 +783,8 @@ function RysChatApp() {
     let cancelled = false;
     const openCam = async () => {
       setCameraError('');
-      setCapturedPhoto('');
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        setCameraError('Kamera tidak didukung di browser ini.');
+        setCameraError('Kamera tidak tersedia di perangkat ini.');
         return;
       }
       try {
@@ -575,7 +803,7 @@ function RysChatApp() {
         }
       } catch (_) {
         if (!cancelled) {
-          setCameraError('Izin kamera belum diberikan atau tidak tersedia.');
+          setCameraError('Akses kamera belum diizinkan. Silakan pilih foto dari galeri.');
         }
       }
     };
@@ -589,6 +817,15 @@ function RysChatApp() {
       }
     };
   }, [showCameraModal, cameraFacing]);
+
+  const handleSelectLanguage = (langId) => {
+    setLanguage(langId);
+    if (currentUser?.username) {
+      window.localStorage.setItem(`ryschat_lang_${currentUser.username}`, langId);
+    }
+    const label = (LANGUAGES.find((l) => l.id === langId) || LANGUAGES[0]).label;
+    notify(`${TRANSLATIONS[langId]?.language || 'Bahasa'}: ${label}`);
+  };
 
   const handleRegister = async (e) => {
     e.preventDefault();
@@ -630,9 +867,9 @@ function RysChatApp() {
       setLoginMethod('otp');
       setLoginId(username);
       setLoginPassword('');
-      setAuthMessage('Pendaftaran berhasil! Silakan verifikasi kode via WhatsApp atau SMS untuk login.');
+      setAuthMessage('Akun berhasil dibuat. Kirim kode verifikasi via WhatsApp atau SMS untuk masuk.');
     } catch (_) {
-      setAuthMessage('Gagal mendaftar: pastikan Firestore sudah diaktifkan.');
+      setAuthMessage('Gagal mendaftar: periksa koneksi & Firestore.');
     }
     setAuthBusy(false);
   };
@@ -640,7 +877,7 @@ function RysChatApp() {
   const handleSendVerificationCode = async (channel = 'whatsapp') => {
     const rawId = loginId.trim();
     if (!rawId) {
-      setAuthMessage('Masukkan username atau nomor telepon untuk mengirim kode verifikasi.');
+      setAuthMessage('Masukkan username atau nomor telepon terlebih dahulu.');
       return;
     }
 
@@ -670,9 +907,7 @@ function RysChatApp() {
       setVerifiedTargetUser(found);
 
       const cleanPhone = String(found.phone || '').replace(/[^0-9]/g, '');
-      const waPhone = cleanPhone.startsWith('0')
-        ? `62${cleanPhone.slice(1)}`
-        : cleanPhone;
+      const waPhone = cleanPhone.startsWith('0') ? `62${cleanPhone.slice(1)}` : cleanPhone;
       const otpText = encodeURIComponent(`Kode verifikasi RysChat Anda: ${code}`);
 
       if (waPhone) {
@@ -689,7 +924,7 @@ function RysChatApp() {
         } ke ${found.phone || found.username}.`
       );
     } catch (_) {
-      setAuthMessage('Gagal mengirim kode verifikasi: periksa koneksi & Firestore.');
+      setAuthMessage('Gagal mengirim kode verifikasi.');
     }
     setAuthBusy(false);
   };
@@ -738,7 +973,7 @@ function RysChatApp() {
           found &&
           verifiedTargetUser.username.toLowerCase() !== found.username.toLowerCase()
         ) {
-          setAuthMessage('Kode verifikasi tidak cocok dengan akun yang dimasukkan.');
+          setAuthMessage('Kode verifikasi tidak cocok dengan akun.');
           setAuthBusy(false);
           return;
         }
@@ -749,11 +984,7 @@ function RysChatApp() {
       }
 
       if (!found) {
-        setAuthMessage(
-          loginMethod === 'otp'
-            ? 'Akun belum terdaftar.'
-            : 'Akun belum terdaftar atau sandi salah.'
-        );
+        setAuthMessage('Akun belum terdaftar atau sandi salah.');
         setAuthBusy(false);
         return;
       }
@@ -827,6 +1058,26 @@ function RysChatApp() {
     });
   };
 
+  const handleDeleteMessage = async (msgId) => {
+    if (!currentUser || !activePeer || !msgId) return;
+    const roomId = activePeer.isGroup
+      ? `group_${activePeer.id}`
+      : getChatRoomId(currentUser.username, activePeer.username);
+    try {
+      await updateDoc(doc(db, 'chats', roomId, 'messages', msgId), {
+        deleted: true,
+        text: 'Pesan ini telah dihapus',
+        imageData: null,
+        deletedBy: currentUser.username,
+        deletedAt: Date.now()
+      });
+      setActiveMessageMenuId(null);
+      notify(tText.deletedMsg);
+    } catch (_) {
+      notify('Gagal menghapus pesan');
+    }
+  };
+
   const handleCreateGroup = async (e) => {
     e.preventDefault();
     const clean = newGroupName.trim();
@@ -842,7 +1093,7 @@ function RysChatApp() {
     });
     setNewGroupName('');
     setShowCreateGroup(false);
-    notify(`Grup "${clean}" dibuat`);
+    notify(`${tText.groups}: ${clean}`);
   };
 
   const handleSnapPhoto = () => {
@@ -856,29 +1107,41 @@ function RysChatApp() {
     }
   };
 
-  const handleSendPhotoToChat = async () => {
-    if (!capturedPhoto || !currentUser) {
-      setShowCameraModal(false);
-      return;
-    }
+  const handleGalleryFileChange = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setCapturedPhoto(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handlePublishMedia = async () => {
+    if (!capturedPhoto || !currentUser) return;
+    const now = new Date();
+    const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(
+      now.getMinutes()
+    ).padStart(2, '0')}`;
+    const cleanCaption = mediaCaption.trim();
 
     if (cameraTarget === 'story') {
       const storyId = `story_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-      const now = new Date();
-      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(
-        now.getMinutes()
-      ).padStart(2, '0')}`;
       await setDoc(doc(db, 'stories', storyId), {
         authorUsername: currentUser.username,
         authorName: currentUser.name,
         imageData: capturedPhoto,
-        caption: `Story ${currentUser.username}`,
+        caption: cleanCaption || currentUser.username,
         time: timeStr,
         createdAt: Date.now()
       });
       setCapturedPhoto('');
+      setMediaCaption('');
       setShowCameraModal(false);
-      notify(`Story ${currentUser.username} diposting`);
+      notify(`${tText.postStory} (${currentUser.username})`);
       return;
     }
 
@@ -891,42 +1154,65 @@ function RysChatApp() {
       ? `group_${activePeer.id}`
       : getChatRoomId(currentUser.username, activePeer.username);
     const msgId = `msg_${Date.now()}`;
-    const now = new Date();
-    const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(
-      now.getMinutes()
-    ).padStart(2, '0')}`;
     await setDoc(doc(db, 'chats', roomId, 'messages', msgId), {
       senderUsername: currentUser.username,
       senderName: currentUser.name,
       receiverUsername: activePeer.username || activePeer.id,
-      text: '📸 Foto dari kamera',
+      text: cleanCaption || '📸',
       imageData: capturedPhoto,
       time: timeStr,
       deleted: false,
       createdAt: Date.now()
     });
     setCapturedPhoto('');
+    setMediaCaption('');
     setShowCameraModal(false);
-    notify('Foto terkirim');
   };
 
-  const handleDeleteMessage = async (msgId) => {
-    if (!currentUser || !activePeer || !msgId) return;
-    const roomId = activePeer.isGroup
-      ? `group_${activePeer.id}`
-      : getChatRoomId(currentUser.username, activePeer.username);
-    try {
-      await updateDoc(doc(db, 'chats', roomId, 'messages', msgId), {
-        deleted: true,
-        text: 'Pesan ini telah dihapus',
-        imageData: null,
-        deletedBy: currentUser.username,
-        deletedAt: Date.now()
-      });
-      setActiveMessageMenuId(null);
-      notify('Pesan dihapus untuk kedua perangkat');
-    } catch (_) {
-      notify('Gagal menghapus pesan');
+  const tabOrder = ['chats', 'updates', 'calls', 'settings'];
+  const handleTouchStart = (e) => {
+    if (e.touches && e.touches[0]) {
+      const t = e.touches[0];
+      swipeStartRef.current = { x: t.clientX, y: t.clientY };
+      lastTouchRef.current = { x: t.clientX, y: t.clientY };
+      const nx = (t.clientX / Math.max(window.innerWidth, 1) - 0.5) * 44;
+      const ny = (t.clientY / Math.max(window.innerHeight, 1) - 0.5) * 40;
+      targetParallaxRef.current = { x: nx, y: ny };
+    }
+  };
+
+  const handleTouchEnd = (e) => {
+    lastTouchRef.current = null;
+    targetParallaxRef.current = {
+      x: targetParallaxRef.current.x * 0.55,
+      y: targetParallaxRef.current.y * 0.55
+    };
+
+    if (
+      !currentUser ||
+      activePeer ||
+      settingsSection ||
+      showCameraModal ||
+      viewingUserStories ||
+      activeCall ||
+      incomingCall
+    ) {
+      return;
+    }
+
+    const changed = e.changedTouches && e.changedTouches[0];
+    if (!changed) return;
+    const dx = changed.clientX - swipeStartRef.current.x;
+    const dy = changed.clientY - swipeStartRef.current.y;
+    if (Math.abs(dx) > 72 && Math.abs(dy) < 55) {
+      const idx = tabOrder.indexOf(activeTab);
+      if (dx < 0 && idx < tabOrder.length - 1) {
+        setSettingsSection(null);
+        setActiveTab(tabOrder[idx + 1]);
+      } else if (dx > 0 && idx > 0) {
+        setSettingsSection(null);
+        setActiveTab(tabOrder[idx - 1]);
+      }
     }
   };
 
@@ -996,15 +1282,15 @@ function RysChatApp() {
     return (
       <div
         ref={viewContainerRef}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
         className="relative min-h-screen w-full bg-black text-white flex items-center justify-center p-4 sm:p-6"
       >
         <ParallaxWireframeBackground
           offset={parallaxOffset}
           scrollY={scrollY}
-          brightnessMode="dark"
           emojiScatter={emojiScatter}
           emojis={IOS_EMOJI_LIST}
-          bgRef={bgRef}
         />
         <div className="relative z-10 w-full max-w-sm sm:max-w-md rounded-3xl bg-zinc-950/75 backdrop-blur-xl border border-white/15 p-6 sm:p-7 space-y-4 shadow-2xl">
           <div className="flex items-center gap-3">
@@ -1185,10 +1471,8 @@ function RysChatApp() {
         <ParallaxWireframeBackground
           offset={parallaxOffset}
           scrollY={scrollY}
-          brightnessMode="dark"
           emojiScatter={emojiScatter}
           emojis={IOS_EMOJI_LIST}
-          bgRef={bgRef}
         />
         <header className="relative z-20 sticky top-0 flex items-center justify-between px-4 py-3 bg-zinc-950/75 backdrop-blur-xl border-b border-white/10">
           <div className="w-full max-w-3xl mx-auto flex items-center justify-between">
@@ -1205,7 +1489,7 @@ function RysChatApp() {
               </button>
               <div>
                 <p className="text-sm sm:text-base font-bold">{activePeer.name}</p>
-                <p className="text-[11px] text-zinc-400">{activePeer.username || 'Grup'}</p>
+                <p className="text-[11px] text-zinc-400">{activePeer.username || tText.groups}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -1213,6 +1497,8 @@ function RysChatApp() {
                 type="button"
                 onClick={() => {
                   setCameraTarget('chat');
+                  setCapturedPhoto('');
+                  setMediaCaption('');
                   setShowCameraModal(true);
                 }}
                 className="p-2.5 rounded-full bg-white/10 hover:bg-white/20"
@@ -1269,9 +1555,7 @@ function RysChatApp() {
                       className="w-44 sm:w-56 h-44 sm:h-56 object-cover rounded-xl mb-1.5"
                     />
                   )}
-                  <p className="break-words ios-emoji">
-                    {isDeleted ? 'Pesan ini telah dihapus' : m.text}
-                  </p>
+                  <p className="break-words ios-emoji">{isDeleted ? tText.deletedMsg : m.text}</p>
                   <div
                     className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${
                       !isDeleted &&
@@ -1291,7 +1575,7 @@ function RysChatApp() {
                     onClick={() => handleDeleteMessage(m.id)}
                     className="mt-1 px-3 py-1 rounded-full bg-zinc-900/90 border border-white/15 text-[11px] text-zinc-200 hover:bg-zinc-800"
                   >
-                    Hapus pesan
+                    {tText.deleteMsg}
                   </button>
                 )}
               </div>
@@ -1331,7 +1615,7 @@ function RysChatApp() {
               type="text"
               value={messageText}
               onChange={(e) => setMessageText(e.target.value)}
-              placeholder="Ketik pesan..."
+              placeholder={tText.typeMessage}
               className="flex-1 bg-zinc-900/80 border border-white/15 rounded-full px-4 py-2.5 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none ios-emoji"
             />
             <button
@@ -1349,15 +1633,23 @@ function RysChatApp() {
   return (
     <div
       ref={viewContainerRef}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
       className="relative min-h-screen w-full bg-black text-white flex flex-col pb-20"
     >
       <ParallaxWireframeBackground
         offset={parallaxOffset}
         scrollY={scrollY}
-        brightnessMode="dark"
         emojiScatter={emojiScatter}
         emojis={IOS_EMOJI_LIST}
-        bgRef={bgRef}
+      />
+
+      <input
+        ref={galleryInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleGalleryFileChange}
+        className="hidden"
       />
 
       {toast && (
@@ -1373,7 +1665,7 @@ function RysChatApp() {
             className="w-full max-w-xs sm:max-w-sm rounded-3xl bg-zinc-950/90 border border-white/15 p-5 space-y-3 text-xs sm:text-sm"
           >
             <div className="flex items-center justify-between">
-              <p className="font-bold text-sm">Buat Grup Baru</p>
+              <p className="font-bold text-sm">{tText.createGroup}</p>
               <button type="button" onClick={() => setShowCreateGroup(false)}>
                 <X className="w-4 h-4 text-zinc-400" />
               </button>
@@ -1382,32 +1674,36 @@ function RysChatApp() {
               type="text"
               value={newGroupName}
               onChange={(e) => setNewGroupName(e.target.value)}
-              placeholder="Nama grup..."
+              placeholder={tText.groupNamePlaceholder}
               className="w-full bg-zinc-900 border border-white/15 rounded-2xl px-3.5 py-2.5 text-white focus:outline-none"
             />
             <button
               type="submit"
               className="w-full py-2.5 rounded-2xl bg-white text-black font-bold"
             >
-              Simpan Grup
+              {tText.saveGroup}
             </button>
           </form>
         </div>
       )}
 
       {showCameraModal && (
-        <div className="fixed inset-0 z-50 bg-black flex flex-col justify-between p-4">
+        <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex flex-col justify-between p-4">
           <div className="flex items-center justify-between max-w-2xl w-full mx-auto">
             <button
               type="button"
               onClick={() => {
                 setShowCameraModal(false);
-                setCameraTarget('chat');
+                setCapturedPhoto('');
+                setMediaCaption('');
               }}
               className="p-2.5 rounded-full bg-white/10"
             >
               <X className="w-5 h-5" />
             </button>
+            <span className="text-xs font-semibold text-zinc-200">
+              {cameraTarget === 'story' ? `${tText.createStory} (${currentUser.username})` : 'Kamera'}
+            </span>
             <button
               type="button"
               onClick={() =>
@@ -1419,27 +1715,54 @@ function RysChatApp() {
             </button>
           </div>
 
-          <div className="my-auto flex flex-col items-center justify-center">
+          <div className="my-auto flex flex-col items-center justify-center gap-3 w-full max-w-md mx-auto">
             {capturedPhoto ? (
               <img
                 src={capturedPhoto}
-                alt="Hasil Jepretan"
-                className="w-full max-w-sm sm:max-w-md h-80 object-cover rounded-3xl border border-white/15"
+                alt="Preview"
+                className="w-full h-72 object-cover rounded-3xl border border-white/15"
               />
             ) : cameraError ? (
-              <p className="text-xs text-zinc-400 text-center max-w-xs">{cameraError}</p>
+              <div className="w-full h-72 rounded-3xl bg-zinc-950/90 border border-white/15 flex flex-col items-center justify-center p-5 text-center space-y-3">
+                <p className="text-xs text-zinc-400 max-w-xs">{cameraError}</p>
+                <button
+                  type="button"
+                  onClick={() => galleryInputRef.current && galleryInputRef.current.click()}
+                  className="px-4 py-2 rounded-full bg-white text-black text-xs font-bold inline-flex items-center gap-1.5"
+                >
+                  <ImageIcon className="w-4 h-4" />
+                  <span>{tText.fromGallery}</span>
+                </button>
+              </div>
             ) : (
               <video
                 ref={videoRef}
                 autoPlay
                 playsInline
                 muted
-                className="w-full max-w-sm sm:max-w-md h-80 object-cover rounded-3xl border border-white/15"
+                className="w-full h-72 object-cover rounded-3xl border border-white/15"
               />
             )}
+
+            <input
+              type="text"
+              value={mediaCaption}
+              onChange={(e) => setMediaCaption(e.target.value)}
+              placeholder={tText.captionPlaceholder}
+              className="w-full bg-zinc-900/90 border border-white/15 rounded-2xl px-4 py-2.5 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none ios-emoji"
+            />
           </div>
 
-          <div className="flex items-center justify-center gap-4 pb-4">
+          <div className="flex flex-wrap items-center justify-center gap-3 pb-4">
+            <button
+              type="button"
+              onClick={() => galleryInputRef.current && galleryInputRef.current.click()}
+              className="px-4 py-2.5 rounded-full bg-white/10 border border-white/15 text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <ImageIcon className="w-4 h-4" />
+              <span>{tText.fromGallery}</span>
+            </button>
+
             {capturedPhoto ? (
               <>
                 <button
@@ -1447,31 +1770,23 @@ function RysChatApp() {
                   onClick={() => setCapturedPhoto('')}
                   className="px-4 py-2.5 rounded-full bg-white/10 text-xs font-semibold"
                 >
-                  Ulangi
+                  Ulang
                 </button>
                 <button
                   type="button"
-                  onClick={handleSendPhotoToChat}
+                  onClick={handlePublishMedia}
                   className="px-5 py-2.5 rounded-full bg-white text-black text-xs font-bold"
                 >
-                  Kirim Foto
+                  {cameraTarget === 'story' ? tText.postStory : 'Kirim'}
                 </button>
               </>
             ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={handleSnapPhoto}
-                  className="w-16 h-16 rounded-full border-4 border-white bg-white/20"
-                />
-                <button
-                  type="button"
-                  onClick={handleSendPhotoToChat}
-                  className="px-5 py-2.5 rounded-full bg-white text-black text-xs font-bold"
-                >
-                  {cameraTarget === 'story' ? 'Posting Story' : 'Kirim Foto'}
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={handleSnapPhoto}
+                aria-label="Ambil foto"
+                className="w-14 h-14 rounded-full border-4 border-white bg-white/20"
+              />
             )}
           </div>
         </div>
@@ -1508,9 +1823,9 @@ function RysChatApp() {
                     className="w-full h-72 object-cover rounded-2xl"
                   />
                 )}
-                <div className="flex items-center justify-between text-[11px] text-zinc-300 px-1">
-                  <span>{st.caption || 'Story'}</span>
-                  <span className="text-zinc-400">{st.time || ''}</span>
+                <div className="flex items-center justify-between text-xs text-zinc-200 px-1 ios-emoji">
+                  <span>{st.caption || ''}</span>
+                  <span className="text-[11px] text-zinc-400">{st.time || ''}</span>
                 </div>
               </div>
             ))}
@@ -1521,7 +1836,7 @@ function RysChatApp() {
             onClick={() => setViewingUserStories(null)}
             className="w-full max-w-md mx-auto py-3 rounded-2xl bg-white text-black text-xs font-bold"
           >
-            Tutup Story {viewingUserStories.username}
+            {viewingUserStories.username}
           </button>
         </div>
       )}
@@ -1529,7 +1844,7 @@ function RysChatApp() {
       {incomingCall && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-6">
           <div className="w-full max-w-xs rounded-3xl bg-zinc-950 border border-white/15 p-6 text-center space-y-4">
-            <p className="text-[11px] uppercase tracking-wider text-zinc-400">Panggilan Masuk</p>
+            <p className="text-[11px] uppercase tracking-wider text-zinc-400">{tText.calls}</p>
             <h3 className="text-lg font-bold">{incomingCall.callerName}</h3>
             <p className="text-xs text-zinc-400">{incomingCall.callerUsername}</p>
             <div className="flex justify-center gap-4 pt-2">
@@ -1538,14 +1853,14 @@ function RysChatApp() {
                 onClick={handleEndCall}
                 className="px-5 py-2.5 rounded-full bg-zinc-800 text-white text-xs font-semibold"
               >
-                Tolak
+                {tText.deleteMsg}
               </button>
               <button
                 type="button"
                 onClick={handleAcceptCall}
                 className="px-5 py-2.5 rounded-full bg-white text-black text-xs font-bold"
               >
-                Terima
+                {tText.calls}
               </button>
             </div>
           </div>
@@ -1555,12 +1870,9 @@ function RysChatApp() {
       {activeCall && (
         <div className="fixed inset-0 z-50 bg-black/95 flex flex-col justify-between p-6 text-center">
           <div className="pt-4 space-y-1">
-            <p className="text-[11px] uppercase tracking-widest text-zinc-400">
-              {activeCall.type === 'video' ? 'Panggilan Video' : 'Panggilan Suara'}
-            </p>
+            <p className="text-[11px] uppercase tracking-widest text-zinc-400">{tText.calls}</p>
             <h2 className="text-2xl font-bold">{activeCall.receiverName || activeCall.callerName}</h2>
             <p className="text-xs text-zinc-300">
-              Status:{' '}
               {activeCall.status === 'berdering'
                 ? 'Berdering'
                 : activeCall.status === 'terhubung'
@@ -1648,7 +1960,7 @@ function RysChatApp() {
                 type="button"
                 onClick={() => setShowCreateGroup(true)}
                 className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-zinc-200"
-                title="Buat Grup"
+                title={tText.createGroup}
               >
                 <Users className="w-4 h-4" />
               </button>
@@ -1657,7 +1969,7 @@ function RysChatApp() {
               type="button"
               onClick={handleLogout}
               className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-zinc-300"
-              title="Keluar"
+              title={tText.logout}
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -1674,14 +1986,14 @@ function RysChatApp() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => handleSearchUsers(e.target.value)}
-                placeholder="Cari username atau nomor telepon..."
+                placeholder={tText.searchPlaceholder}
                 className="w-full bg-zinc-900/75 backdrop-blur-md border border-white/15 rounded-2xl pl-10 pr-4 py-2.5 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none"
               />
             </div>
 
             {groups.length > 0 && !searchQuery.trim() && (
               <div className="space-y-2">
-                <p className="text-[11px] uppercase tracking-wider text-zinc-400">Grup</p>
+                <p className="text-[11px] uppercase tracking-wider text-zinc-400">{tText.groups}</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {groups.map((g) => (
                     <button
@@ -1692,7 +2004,7 @@ function RysChatApp() {
                     >
                       <div>
                         <p className="text-xs sm:text-sm font-bold">{g.name}</p>
-                        <p className="text-[11px] text-zinc-400">Grup RysChat</p>
+                        <p className="text-[11px] text-zinc-400">{tText.groups}</p>
                       </div>
                       <Users className="w-4 h-4 text-zinc-400" />
                     </button>
@@ -1704,7 +2016,7 @@ function RysChatApp() {
             {searchQuery.trim().length > 0 ? (
               <div className="space-y-2">
                 {searchingUsers ? (
-                  <p className="text-xs text-zinc-400">Mencari pengguna...</p>
+                  <p className="text-xs text-zinc-400">{tText.searchPlaceholder}</p>
                 ) : searchResults.length > 0 ? (
                   searchResults.map((u) => (
                     <button
@@ -1720,12 +2032,12 @@ function RysChatApp() {
                         </p>
                       </div>
                       <span className="text-[11px] px-3 py-1 rounded-full bg-white text-black font-semibold">
-                        Chat
+                        {tText.chats}
                       </span>
                     </button>
                   ))
                 ) : (
-                  <p className="text-xs text-zinc-400 py-4 text-center">User tidak ditemukan</p>
+                  <p className="text-xs text-zinc-400 py-4 text-center">{tText.userNotFound}</p>
                 )}
               </div>
             ) : (
@@ -1748,7 +2060,7 @@ function RysChatApp() {
                   ))}
                 {contacts.filter((c) => c.username !== currentUser.username).length === 0 && (
                   <p className="col-span-full text-xs text-zinc-400 text-center py-6">
-                    Belum ada pengguna lain. Cari username atau nomor HP di atas.
+                    {tText.noUsers}
                   </p>
                 )}
               </div>
@@ -1758,29 +2070,31 @@ function RysChatApp() {
 
         {activeTab === 'updates' && (
           <div className="space-y-4">
-            <div className="p-4 rounded-2xl bg-zinc-900/70 backdrop-blur-md border border-white/10 flex items-center justify-between">
+            <div className="p-4 rounded-2xl bg-zinc-900/70 backdrop-blur-md border border-white/10 flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs sm:text-sm font-bold">Story & Kamera ({currentUser.username})</p>
-                <p className="text-[11px] text-zinc-400">
-                  Setiap username punya tempat story terpisah
+                <p className="text-xs sm:text-sm font-bold">
+                  {tText.storyHeader} ({currentUser.username})
                 </p>
+                <p className="text-[11px] text-zinc-400">{tText.storySub}</p>
               </div>
               <button
                 type="button"
                 onClick={() => {
                   setCameraTarget('story');
+                  setCapturedPhoto('');
+                  setMediaCaption('');
                   setShowCameraModal(true);
                 }}
-                className="px-3.5 py-2 rounded-full bg-white text-black text-xs font-bold flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-full bg-white text-black text-xs font-bold flex items-center gap-1.5 shrink-0"
               >
                 <Camera className="w-4 h-4" />
-                <span>Buat Story</span>
+                <span>{tText.createStory}</span>
               </button>
             </div>
 
             <div className="space-y-2.5">
               <p className="text-[11px] uppercase tracking-wider text-zinc-400">
-                Tempat Story per Username
+                {tText.storyByUser}
               </p>
               {groupedStoriesByUser.length > 0 ? (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -1807,19 +2121,20 @@ function RysChatApp() {
                           />
                         ) : (
                           <div className="w-full h-24 rounded-xl bg-zinc-950 border border-white/10 flex items-center justify-center text-[11px] text-zinc-400">
-                            Lihat Story
+                            {tText.updates}
                           </div>
                         )}
-                        <p className="text-[10px] text-zinc-400 truncate">
-                          {latest?.time || 'Terbaru'}
+                        <p className="text-[11px] text-zinc-200 truncate ios-emoji">
+                          {latest?.caption || ''}
                         </p>
+                        <p className="text-[10px] text-zinc-400 truncate">{latest?.time || ''}</p>
                       </button>
                     );
                   })}
                 </div>
               ) : (
                 <p className="text-xs text-zinc-400 text-center py-6 rounded-2xl bg-zinc-900/50 backdrop-blur-md border border-white/10">
-                  Belum ada story dari username mana pun. Ketuk "Buat Story" untuk mulai.
+                  {tText.noStories}
                 </p>
               )}
             </div>
@@ -1872,7 +2187,7 @@ function RysChatApp() {
                     </p>
                   </div>
                   <span className="text-[11px] px-3 py-1 rounded-full bg-white/10 border border-white/15 text-zinc-200">
-                    Setelan
+                    {tText.settings}
                   </span>
                 </div>
 
@@ -1885,10 +2200,8 @@ function RysChatApp() {
                     <div className="flex items-center gap-3">
                       <Shield className="w-4 h-4 text-zinc-300" />
                       <div>
-                        <p className="font-bold">Privasi</p>
-                        <p className="text-[11px] text-zinc-400">
-                          Timer pesan & heningkan panggilan tak dikenal
-                        </p>
+                        <p className="font-bold">{tText.privacy}</p>
+                        <p className="text-[11px] text-zinc-400">{tText.privacySub}</p>
                       </div>
                     </div>
                     <ChevronRight className="w-4 h-4 text-zinc-400" />
@@ -1902,10 +2215,8 @@ function RysChatApp() {
                     <div className="flex items-center gap-3">
                       <User className="w-4 h-4 text-zinc-300" />
                       <div>
-                        <p className="font-bold">Akun</p>
-                        <p className="text-[11px] text-zinc-400">
-                          Info profil, username, nomor HP & keluar sesi
-                        </p>
+                        <p className="font-bold">{tText.account}</p>
+                        <p className="text-[11px] text-zinc-400">{tText.accountSub}</p>
                       </div>
                     </div>
                     <ChevronRight className="w-4 h-4 text-zinc-400" />
@@ -1919,10 +2230,8 @@ function RysChatApp() {
                     <div className="flex items-center gap-3">
                       <Palette className="w-4 h-4 text-zinc-300" />
                       <div>
-                        <p className="font-bold">Tampilan</p>
-                        <p className="text-[11px] text-zinc-400">
-                          Warna bubble chat & latar belakang parallax
-                        </p>
+                        <p className="font-bold">{tText.appearance}</p>
+                        <p className="text-[11px] text-zinc-400">{tText.appearanceSub}</p>
                       </div>
                     </div>
                     <ChevronRight className="w-4 h-4 text-zinc-400" />
@@ -1936,10 +2245,23 @@ function RysChatApp() {
                     <div className="flex items-center gap-3">
                       <Smile className="w-4 h-4 text-zinc-300" />
                       <div>
-                        <p className="font-bold">Ucapan</p>
-                        <p className="text-[11px] text-zinc-400">
-                          Gaya emoji iOS/Android & taburan emoji latar
-                        </p>
+                        <p className="font-bold">{tText.speech}</p>
+                        <p className="text-[11px] text-zinc-400">{tText.speechSub}</p>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-zinc-400" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSettingsSection('language')}
+                    className="w-full p-4 flex items-center justify-between text-left hover:bg-white/5 transition"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Sparkles className="w-4 h-4 text-zinc-300" />
+                      <div>
+                        <p className="font-bold">{tText.language}</p>
+                        <p className="text-[11px] text-zinc-400">{tText.languageSub}</p>
                       </div>
                     </div>
                     <ChevronRight className="w-4 h-4 text-zinc-400" />
@@ -1953,10 +2275,8 @@ function RysChatApp() {
                     <div className="flex items-center gap-3">
                       <Info className="w-4 h-4 text-zinc-300" />
                       <div>
-                        <p className="font-bold">Tentang RysChat</p>
-                        <p className="text-[11px] text-zinc-400">
-                          Versi aplikasi, fitur & info pengembang
-                        </p>
+                        <p className="font-bold">{tText.about}</p>
+                        <p className="text-[11px] text-zinc-400">{tText.aboutSub}</p>
                       </div>
                     </div>
                     <ChevronRight className="w-4 h-4 text-zinc-400" />
@@ -1971,14 +2291,14 @@ function RysChatApp() {
                   className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-zinc-900/80 border border-white/15 text-xs font-semibold hover:bg-zinc-900"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>Kembali ke Setelan</span>
+                  <span>{tText.backToSettings}</span>
                 </button>
 
                 {settingsSection === 'privacy' && (
                   <div className="space-y-3">
                     <div className="p-4 rounded-2xl bg-zinc-900/75 backdrop-blur-md border border-white/10 space-y-2">
                       <p className="font-bold flex items-center gap-2">
-                        <Clock className="w-4 h-4" /> Timer Pesan
+                        <Clock className="w-4 h-4" /> {tText.privacy}
                       </p>
                       <div className="grid grid-cols-2 gap-2">
                         {TIMER_OPTIONS.map((t) => (
@@ -1987,7 +2307,7 @@ function RysChatApp() {
                             type="button"
                             onClick={() => {
                               setTimerSetting(t.id);
-                              notify(`Timer pesan: ${t.label}`);
+                              notify(t.label);
                             }}
                             className={`py-2 px-3 rounded-xl border text-left ${
                               timerSetting === t.id
@@ -2005,18 +2325,14 @@ function RysChatApp() {
                       type="button"
                       onClick={() => {
                         setSilenceUnknown((v) => !v);
-                        notify(
-                          !silenceUnknown
-                            ? 'Panggilan tak dikenal diheningkan'
-                            : 'Panggilan tak dikenal aktif'
-                        );
+                        notify(!silenceUnknown ? 'On' : 'Off');
                       }}
                       className="w-full p-4 rounded-2xl bg-zinc-900/75 backdrop-blur-md border border-white/10 flex items-center justify-between"
                     >
                       <span className="font-bold flex items-center gap-2">
-                        <Shield className="w-4 h-4" /> Heningkan Panggilan Tak Dikenal
+                        <Shield className="w-4 h-4" /> {tText.privacySub}
                       </span>
-                      <span className="text-zinc-300">{silenceUnknown ? 'Aktif' : 'Nonaktif'}</span>
+                      <span className="text-zinc-300">{silenceUnknown ? 'On' : 'Off'}</span>
                     </button>
                   </div>
                 )}
@@ -2024,23 +2340,16 @@ function RysChatApp() {
                 {settingsSection === 'account' && (
                   <div className="p-4 rounded-2xl bg-zinc-900/75 backdrop-blur-md border border-white/10 space-y-3">
                     <div className="space-y-1">
-                      <p className="text-[11px] text-zinc-400">Nama Tampilan</p>
                       <p className="font-bold text-sm">{currentUser.name}</p>
-                    </div>
-                    <div className="space-y-1">
-                      <p className="text-[11px] text-zinc-400">Username</p>
-                      <p className="font-semibold">{currentUser.username}</p>
-                    </div>
-                    <div className="space-y-1">
-                      <p className="text-[11px] text-zinc-400">Nomor Telepon</p>
-                      <p className="font-semibold">{currentUser.phone}</p>
+                      <p className="text-zinc-400">{currentUser.username}</p>
+                      <p className="text-zinc-400">{currentUser.phone}</p>
                     </div>
                     <button
                       type="button"
                       onClick={handleLogout}
-                      className="w-full mt-2 py-2.5 rounded-2xl bg-white text-black font-bold hover:bg-zinc-200 transition"
+                      className="w-full py-2.5 rounded-2xl bg-white text-black font-bold hover:bg-zinc-200 transition"
                     >
-                      Keluar dari Akun
+                      {tText.logout}
                     </button>
                   </div>
                 )}
@@ -2048,7 +2357,7 @@ function RysChatApp() {
                 {settingsSection === 'appearance' && (
                   <div className="p-4 rounded-2xl bg-zinc-900/75 backdrop-blur-md border border-white/10 space-y-2">
                     <p className="font-bold flex items-center gap-2">
-                      <Palette className="w-4 h-4" /> Warna Bubble Chat
+                      <Palette className="w-4 h-4" /> {tText.appearance}
                     </p>
                     <div className="grid grid-cols-2 gap-2">
                       {BUBBLE_COLORS.map((bc) => (
@@ -2057,7 +2366,7 @@ function RysChatApp() {
                           type="button"
                           onClick={() => {
                             setBubbleColorId(bc.id);
-                            notify(`Warna bubble: ${bc.label}`);
+                            notify(bc.label);
                           }}
                           className={`py-2 px-3 rounded-xl border text-left ${
                             bubbleColorId === bc.id
@@ -2075,59 +2384,72 @@ function RysChatApp() {
                 {settingsSection === 'speech' && (
                   <div className="p-4 rounded-2xl bg-zinc-900/75 backdrop-blur-md border border-white/10 space-y-3">
                     <p className="font-bold flex items-center gap-2">
-                      <Smile className="w-4 h-4" /> Gaya Emoji & Ucapan
+                      <Smile className="w-4 h-4" /> {tText.speech}
                     </p>
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
-                        onClick={() => {
-                          setEmojiStyle('ios');
-                          notify('Gaya emoji iOS aktif');
-                        }}
+                        onClick={() => setEmojiStyle('ios')}
                         className={`py-2 px-3 rounded-xl border text-left ${
                           emojiStyle === 'ios'
                             ? 'bg-white text-black border-white font-semibold'
                             : 'bg-zinc-950/80 text-zinc-300 border-white/10'
                         }`}
                       >
-                        Emoji iOS
+                        iOS
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          setEmojiStyle('android');
-                          notify('Gaya emoji Android aktif');
-                        }}
+                        onClick={() => setEmojiStyle('android')}
                         className={`py-2 px-3 rounded-xl border text-left ${
                           emojiStyle === 'android'
                             ? 'bg-white text-black border-white font-semibold'
                             : 'bg-zinc-950/80 text-zinc-300 border-white/10'
                         }`}
                       >
-                        Emoji Android
+                        Android
                       </button>
                     </div>
                     <button
                       type="button"
-                      onClick={() => {
-                        setEmojiScatter((v) => !v);
-                        notify(!emojiScatter ? 'Taburan emoji latar aktif' : 'Taburan emoji latar nonaktif');
-                      }}
+                      onClick={() => setEmojiScatter((v) => !v)}
                       className="w-full py-2.5 px-3 rounded-xl bg-zinc-950/80 border border-white/10 flex items-center justify-between"
                     >
-                      <span>Taburan Emoji Latar</span>
-                      <span className="text-zinc-300">{emojiScatter ? 'Aktif' : 'Nonaktif'}</span>
+                      <span>{tText.speechSub}</span>
+                      <span className="text-zinc-300">{emojiScatter ? 'On' : 'Off'}</span>
                     </button>
+                  </div>
+                )}
+
+                {settingsSection === 'language' && (
+                  <div className="p-4 rounded-2xl bg-zinc-900/75 backdrop-blur-md border border-white/10 space-y-2">
+                    <p className="font-bold flex items-center gap-2">
+                      <Sparkles className="w-4 h-4" /> {tText.language}
+                    </p>
+                    <p className="text-[11px] text-zinc-400">{tText.languageSub}</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                      {LANGUAGES.map((lang) => (
+                        <button
+                          key={lang.id}
+                          type="button"
+                          onClick={() => handleSelectLanguage(lang.id)}
+                          className={`py-2.5 px-3.5 rounded-xl border text-left transition ${
+                            language === lang.id
+                              ? 'bg-white text-black border-white font-semibold'
+                              : 'bg-zinc-950/80 text-zinc-300 border-white/10 hover:bg-zinc-900'
+                          }`}
+                        >
+                          {lang.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )}
 
                 {settingsSection === 'about' && (
                   <div className="p-4 rounded-2xl bg-zinc-900/75 backdrop-blur-md border border-white/10 space-y-2">
-                    <p className="font-bold text-sm">Tentang RysChat</p>
-                    <p className="text-zinc-300">
-                      RysChat adalah aplikasi pesan instan monokrom dengan efek parallax wireframe, chat realtime Firestore, story terpisah per username, dan panggilan.
-                    </p>
-                    <p className="text-[11px] text-zinc-400">Versi 1.0 • ZkaaTeam Monokrom</p>
+                    <p className="font-bold text-sm">{tText.about}</p>
+                    <p className="text-zinc-300">{tText.aboutSub}</p>
                   </div>
                 )}
               </div>
@@ -2149,7 +2471,7 @@ function RysChatApp() {
             }`}
           >
             <MessageSquare className="w-4 h-4" />
-            <span>Obrolan</span>
+            <span>{tText.chats}</span>
           </button>
           <button
             type="button"
@@ -2162,7 +2484,7 @@ function RysChatApp() {
             }`}
           >
             <Compass className="w-4 h-4" />
-            <span>Pembaruan</span>
+            <span>{tText.updates}</span>
           </button>
           <button
             type="button"
@@ -2175,7 +2497,7 @@ function RysChatApp() {
             }`}
           >
             <Phone className="w-4 h-4" />
-            <span>Panggilan</span>
+            <span>{tText.calls}</span>
           </button>
           <button
             type="button"
@@ -2188,7 +2510,7 @@ function RysChatApp() {
             }`}
           >
             <Settings className="w-4 h-4" />
-            <span>Setelan</span>
+            <span>{tText.settings}</span>
           </button>
         </div>
       </nav>
@@ -2202,4 +2524,4 @@ export default function App() {
       <RysChatApp />
     </ErrorBoundary>
   );
-}
+      }
