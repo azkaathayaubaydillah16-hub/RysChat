@@ -1,4 +1,3 @@
-```javascript
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   MessageSquare,
@@ -2204,4 +2203,3 @@ export default function App() {
     </ErrorBoundary>
   );
 }
-```
