@@ -35,11 +35,14 @@ import {
   collection,
   doc,
   setDoc,
+  updateDoc,
+  arrayUnion,
   deleteDoc,
   getDocs,
   onSnapshot,
   query,
-  orderBy
+  orderBy,
+  where
 } from 'firebase/firestore';
 import {
   signInWithPopup,
@@ -447,14 +450,8 @@ function formatAuthError(err, fallback = 'Terjadi kesalahan autentikasi.') {
 function ParallaxWireframeBackground({ offset, scrollY, emojiScatter, emojis }) {
   const safeX = Number.isFinite(offset?.x) ? offset.x : 0;
   const safeY = Number.isFinite(offset?.y) ? offset.y : 0;
-
-  const rings = [
-    { left: '14%', top: '12%', scale: 0.72, tilt: -26, depth: 0.8, opacity: 0.24 },
-    { left: '84%', top: '16%', scale: 0.68, tilt: 28, depth: 1.0, opacity: 0.22 },
-    { left: '50%', top: '50%', scale: 1.24, tilt: -14, depth: 1.65, opacity: 0.36 },
-    { left: '18%', top: '82%', scale: 0.78, tilt: 22, depth: 1.15, opacity: 0.26 },
-    { left: '82%', top: '80%', scale: 0.75, tilt: -24, depth: 1.35, opacity: 0.25 }
-  ];
+  const driftX = safeX * 0.34;
+  const driftY = safeY * 0.34 - scrollY * 0.025;
 
   return (
     <div
@@ -462,13 +459,20 @@ function ParallaxWireframeBackground({ offset, scrollY, emojiScatter, emojis }) 
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none bg-black"
     >
       <div
-        className="absolute inset-0"
+        className="absolute -inset-[5%] will-change-transform"
         style={{
-          background:
-            'radial-gradient(circle at 50% 48%, rgba(255,255,255,0.03) 0%, rgba(0,0,0,0.88) 82%)'
+          transform: `translate3d(${driftX}px, ${driftY}px, 0) scale(1.08)`,
+          transition: 'none'
         }}
-      />
-
+      >
+        <img
+          src="/ryschat-parallax.jpg"
+          alt=""
+          draggable="false"
+          className="w-full h-full object-cover opacity-75"
+        />
+      </div>
+      <div className="absolute inset-0 bg-black/35" />
       {emojiScatter && emojis.length > 0 && (
         <div className="absolute inset-0">
           {SCATTER_EMOJI_POSITIONS.map((pos, idx) => {
@@ -481,10 +485,8 @@ function ParallaxWireframeBackground({ offset, scrollY, emojiScatter, emojis }) 
                 style={{
                   top: pos.top,
                   left: pos.left,
-                  opacity: 0.24,
-                  transform: `translate3d(${ox}px, ${oy}px, 0) rotate(${
-                    pos.rot + safeX * 0.2
-                  }deg)`
+                  opacity: 0.18,
+                  transform: `translate3d(${ox}px, ${oy}px, 0) rotate(${pos.rot + safeX * 0.2}deg)`
                 }}
                 className={`absolute ${pos.size} ios-emoji will-change-transform`}
               >
@@ -494,59 +496,48 @@ function ParallaxWireframeBackground({ offset, scrollY, emojiScatter, emojis }) 
           })}
         </div>
       )}
-
-      <div className="relative w-full h-full">
-        {rings.map((ring, idx) => {
-          const offsetX = safeX * ring.depth;
-          const offsetY = safeY * ring.depth - scrollY * 0.05 * ring.depth;
-          const dynamicTilt = ring.tilt + safeX * 0.24 * ring.depth;
-
-          return (
-            <div
-              key={idx}
-              style={{
-                left: ring.left,
-                top: ring.top,
-                opacity: ring.opacity,
-                transform: `translate3d(calc(-50% + ${offsetX}px), calc(-50% + ${offsetY}px), 0) scale(${ring.scale}) rotate(${dynamicTilt}deg)`
-              }}
-              className="absolute w-[240px] sm:w-[290px] h-[92px] sm:h-[110px] will-change-transform"
-            >
-              <svg viewBox="0 0 320 120" className="w-full h-full overflow-visible">
-                <ellipse
-                  cx="160"
-                  cy="60"
-                  rx="144"
-                  ry="40"
-                  fill="none"
-                  stroke="#ffffff"
-                  strokeWidth="1.25"
-                />
-                {Array.from({ length: 32 }).map((_, lineIdx) => {
-                  const angle = (lineIdx / 32) * Math.PI * 2;
-                  const x2 = 160 + Math.cos(angle) * 144;
-                  const y2 = 60 + Math.sin(angle) * 40;
-                  return (
-                    <line
-                      key={lineIdx}
-                      x1="160"
-                      y1="60"
-                      x2={x2}
-                      y2={y2}
-                      stroke="#ffffff"
-                      strokeWidth="0.65"
-                      strokeOpacity="0.65"
-                    />
-                  );
-                })}
-                <ellipse cx="160" cy="60" rx="18" ry="5.5" fill="#ffffff" fillOpacity="0.62" />
-              </svg>
-            </div>
-          );
-        })}
-      </div>
     </div>
   );
+}
+
+const CLOUDINARY_CLOUD_NAME = 'eeyvi5be';
+const CLOUDINARY_UPLOAD_PRESET = 'ryschat_media';
+const MAX_MEDIA_BYTES = 25 * 1024 * 1024;
+const TURN_URLS = String(import.meta.env.VITE_TURN_URLS || '').split(',').map((v) => v.trim()).filter(Boolean);
+const CALL_ICE_SERVERS = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  ...(TURN_URLS.length ? [{ urls: TURN_URLS, username: import.meta.env.VITE_TURN_USERNAME || '', credential: import.meta.env.VITE_TURN_CREDENTIAL || '' }] : [])
+];
+
+async function uploadRysChatMedia(file) {
+  if (!file) throw new Error('File media tidak ditemukan.');
+  if (file.size > MAX_MEDIA_BYTES) throw new Error('Ukuran media maksimal 25 MB.');
+  const allowed = /^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm|quicktime)|audio\/(webm|ogg|mp4|mpeg|wav|x-wav|aac))$/i;
+  if (!allowed.test(file.type || '')) {
+    throw new Error('Format yang didukung: JPG, PNG, WEBP, GIF, MP4, WEBM, MOV, dan audio WEBM/OGG/MP3/WAV.');
+  }
+  const body = new FormData();
+  body.append('file', file);
+  body.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+  body.append('folder', 'ryschat');
+  const response = await fetch(
+    `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`,
+    { method: 'POST', body }
+  );
+  const result = await response.json();
+  if (!response.ok || !result.secure_url) {
+    throw new Error(result?.error?.message || 'Upload media ke Cloudinary gagal.');
+  }
+  return { url: result.secure_url, type: file.type.startsWith('video/') ? 'video' : file.type.startsWith('audio/') ? 'audio' : 'image' };
+}
+
+function dataUrlToFile(dataUrl, filename = 'ryschat-photo.jpg') {
+  const [meta, content] = dataUrl.split(',');
+  const mime = (meta.match(/data:(.*?);base64/) || [])[1] || 'image/jpeg';
+  const binary = atob(content);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return new File([bytes], filename, { type: mime });
 }
 
 function RysChatApp() {
@@ -578,6 +569,11 @@ function RysChatApp() {
   const [messages, setMessages] = useState([]);
   const [messageText, setMessageText] = useState('');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [isRecordingVoice, setIsRecordingVoice] = useState(false);
+  const [voiceSeconds, setVoiceSeconds] = useState(0);
+  const mediaRecorderRef = useRef(null);
+  const voiceChunksRef = useRef([]);
+  const voiceTimerRef = useRef(null);
 
   const [showCreateGroup, setShowCreateGroup] = useState(false);
   const [newGroupName, setNewGroupName] = useState('');
@@ -587,6 +583,8 @@ function RysChatApp() {
   const [cameraFacing, setCameraFacing] = useState('environment');
   const [cameraError, setCameraError] = useState('');
   const [capturedPhoto, setCapturedPhoto] = useState('');
+  const [selectedMediaFile, setSelectedMediaFile] = useState(null);
+  const [isUploadingMedia, setIsUploadingMedia] = useState(false);
   const [mediaCaption, setMediaCaption] = useState('');
 
   const [stories, setStories] = useState([]);
@@ -595,11 +593,19 @@ function RysChatApp() {
 
   const [activeCall, setActiveCall] = useState(null);
   const [incomingCall, setIncomingCall] = useState(null);
+  const [callHistory, setCallHistory] = useState([]);
   const [ringCountdown, setRingCountdown] = useState(60);
   const [isMuted, setIsMuted] = useState(false);
   const [isSpeakerOn, setIsSpeakerOn] = useState(true);
   const [isOnHold, setIsOnHold] = useState(false);
   const [showKeypad, setShowKeypad] = useState(false);
+  const peerConnectionRef = useRef(null);
+  const localStreamRef = useRef(null);
+  const remoteStreamRef = useRef(null);
+  const remoteVideoRef = useRef(null);
+  const remoteAudioRef = useRef(null);
+  const localVideoRef = useRef(null);
+  const seenIceRef = useRef(new Set());
 
   const [parallaxOffset, setParallaxOffset] = useState({ x: 0, y: 0 });
   const [scrollY, setScrollY] = useState(0);
@@ -625,6 +631,8 @@ function RysChatApp() {
   const currentParallaxRef = useRef({ x: 0, y: 0 });
 
   const tText = TRANSLATIONS[language] || TRANSLATIONS.id;
+
+  useEffect(() => () => { if (voiceTimerRef.current) window.clearInterval(voiceTimerRef.current); if (mediaRecorderRef.current?.state === 'recording') mediaRecorderRef.current.stop(); }, []);
 
   const notify = useCallback((msg) => {
     setToast(msg);
@@ -848,19 +856,24 @@ function RysChatApp() {
   }, [currentUser]);
 
   useEffect(() => {
-    if (!currentUser) return;
-    const qStories = query(collection(db, 'stories'), orderBy('createdAt', 'desc'));
-    const unsub = onSnapshot(
-      qStories,
-      (snap) => {
-        const list = [];
-        snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
-        setStories(list);
-      },
-      () => {}
-    );
-    return () => unsub();
-  }, [currentUser]);
+    if (!currentUser?.uid) return;
+    let ownStories = [];
+    let sharedStories = [];
+    const publish = () => {
+      const now = Date.now();
+      const merged = [...ownStories, ...sharedStories].filter((item) => now < Number(item.expiresAt || (Number(item.createdAt || 0) + 24 * 60 * 60 * 1000)));
+      const unique = Array.from(new Map(merged.map((item) => [item.id, item])).values());
+      unique.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+      setStories(unique);
+    };
+    const stopOwn = onSnapshot(query(collection(db, 'stories'), where('authorUid', '==', currentUser.uid)), (snap) => {
+      ownStories = snap.docs.map((d) => ({ id: d.id, ...d.data() })); publish();
+    }, () => {});
+    const stopShared = onSnapshot(query(collection(db, 'stories'), where('allowedViewerUids', 'array-contains', currentUser.uid)), (snap) => {
+      sharedStories = snap.docs.map((d) => ({ id: d.id, ...d.data() })); publish();
+    }, () => {});
+    return () => { stopOwn(); stopShared(); };
+  }, [currentUser?.uid]);
 
   useEffect(() => {
     if (!currentUser || !activePeer) {
@@ -898,10 +911,29 @@ function RysChatApp() {
   }, [currentUser]);
 
   useEffect(() => {
+    if (!currentUser?.uid) return;
+    let placed = [];
+    let received = [];
+    const publish = () => {
+      const merged = [...placed, ...received];
+      const unique = Array.from(new Map(merged.map((item) => [item.id, item])).values());
+      unique.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+      setCallHistory(unique.slice(0, 30));
+    };
+    const stopPlaced = onSnapshot(query(collection(db, 'calls'), where('callerUid', '==', currentUser.uid)), (snap) => {
+      placed = snap.docs.map((d) => ({ id: d.id, ...d.data() })); publish();
+    }, () => {});
+    const stopReceived = onSnapshot(query(collection(db, 'calls'), where('receiverUid', '==', currentUser.uid)), (snap) => {
+      received = snap.docs.map((d) => ({ id: d.id, ...d.data() })); publish();
+    }, () => {});
+    return () => { stopPlaced(); stopReceived(); };
+  }, [currentUser?.uid]);
+
+  useEffect(() => {
     if (!currentUser) return;
     const myHandle = currentUser.username.toLowerCase();
     const unsub = onSnapshot(
-      collection(db, 'calls'),
+      query(collection(db, 'calls'), where('receiverUid', '==', currentUser.uid)),
       (snap) => {
         snap.forEach((d) => {
           const data = d.data();
@@ -929,18 +961,47 @@ function RysChatApp() {
   }, [currentUser, silenceUnknown]);
 
   useEffect(() => {
-    if (!activeCall || !activeCall.id) return;
-    const unsub = onSnapshot(
-      doc(db, 'calls', activeCall.id),
-      (snap) => {
-        if (!snap.exists()) return;
-        const data = snap.data();
-        setActiveCall((prev) => (prev ? { ...prev, status: data.status || prev.status } : null));
-      },
-      () => {}
-    );
+    if (!activeCall?.id) return;
+    const unsub = onSnapshot(doc(db, 'calls', activeCall.id), async (snap) => {
+      if (!snap.exists()) return;
+      const data = snap.data();
+      if (['selesai', 'ditolak', 'tidak_dijawab', 'diheningkan'].includes(data.status)) {
+        setActiveCall(null);
+        peerConnectionRef.current?.close();
+        peerConnectionRef.current = null;
+        localStreamRef.current?.getTracks().forEach((track) => track.stop());
+        remoteStreamRef.current?.getTracks().forEach((track) => track.stop());
+        localStreamRef.current = null;
+        remoteStreamRef.current = null;
+        return;
+      }
+      setActiveCall((prev) => (prev ? { ...prev, ...data, id: activeCall.id } : null));
+      const pc = peerConnectionRef.current;
+      if (!pc) return;
+      try {
+        if (activeCall.isCaller && data.answer && !pc.currentRemoteDescription) {
+          await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+        }
+        const remoteCandidates = activeCall.isCaller ? (data.receiverCandidates || []) : (data.callerCandidates || []);
+        for (const candidate of remoteCandidates) {
+          const key = JSON.stringify(candidate);
+          if (!seenIceRef.current.has(key) && pc.remoteDescription) {
+            await pc.addIceCandidate(new RTCIceCandidate(candidate));
+            seenIceRef.current.add(key);
+          }
+        }
+      } catch (err) { console.warn('WebRTC signaling:', err); }
+    }, () => {});
     return () => unsub();
-  }, [activeCall?.id]);
+  }, [activeCall?.id, activeCall?.isCaller]);
+
+  useEffect(() => {
+    const remoteEl = remoteVideoRef.current;
+    if (remoteEl && remoteStreamRef.current) remoteEl.srcObject = remoteStreamRef.current;
+    if (remoteAudioRef.current && remoteStreamRef.current) remoteAudioRef.current.srcObject = remoteStreamRef.current;
+    const localEl = localVideoRef.current;
+    if (localEl && localStreamRef.current) localEl.srcObject = localStreamRef.current;
+  }, [activeCall?.id, activeCall?.status]);
 
   useEffect(() => {
     if (!activeCall || activeCall.status === 'terhubung' || activeCall.status === 'selesai') {
@@ -960,6 +1021,12 @@ function RysChatApp() {
             ).catch(() => {});
           }
           setActiveCall(null);
+          peerConnectionRef.current?.close();
+          peerConnectionRef.current = null;
+          localStreamRef.current?.getTracks().forEach((track) => track.stop());
+          remoteStreamRef.current?.getTracks().forEach((track) => track.stop());
+          localStreamRef.current = null;
+          remoteStreamRef.current = null;
           notify('Panggilan berakhir otomatis setelah 1 menit');
           return 0;
         }
@@ -981,6 +1048,7 @@ function RysChatApp() {
     let cancelled = false;
     setCameraError('');
     setCapturedPhoto('');
+    setSelectedMediaFile(null);
 
     const startCamera = async () => {
       try {
@@ -1273,6 +1341,90 @@ function RysChatApp() {
     setSearchingUsers(false);
   };
 
+  const getProfileDocId = (username) => String(username || '').replace(/^@/, '').toLowerCase();
+
+  const handleSaveContact = async (peer) => {
+    if (!currentUser || !peer?.username || peer.isGroup) return;
+    const myId = getProfileDocId(currentUser.username);
+    const mySaved = currentUser.savedContacts || [];
+    try {
+      const nextSaved = [...new Set([...mySaved, peer.username])];
+      await setDoc(doc(db, 'users', myId), { savedContacts: nextSaved }, { merge: true });
+      const updated = { ...currentUser, savedContacts: nextSaved };
+      setCurrentUser(updated);
+      window.localStorage.setItem('ryschat_session_user', JSON.stringify(updated));
+      const peerHasSavedMe = (peer.savedContacts || []).map((v) => String(v).toLowerCase()).includes(String(currentUser.username).toLowerCase());
+      if (peerHasSavedMe && peer.uid && currentUser.uid) {
+        const [myStories, peerStories] = await Promise.all([
+          getDocs(query(collection(db, 'stories'), where('authorUid', '==', currentUser.uid))),
+          getDocs(query(collection(db, 'stories'), where('authorUid', '==', peer.uid)))
+        ]);
+        await Promise.all([
+          ...myStories.docs.map((story) => updateDoc(story.ref, { allowedViewerUids: arrayUnion(peer.uid) })),
+          ...peerStories.docs.map((story) => updateDoc(story.ref, { allowedViewerUids: arrayUnion(currentUser.uid) }))
+        ]);
+      }
+      notify(peerHasSavedMe ? 'Kontak saling tersimpan. Story sekarang bisa terlihat.' : 'Kontak lu tersimpan. Story baru terlihat setelah dia juga menyimpan lu.');
+    } catch (err) { notify(err?.message || 'Gagal menyimpan kontak.'); }
+  };
+
+  const startVoiceRecording = async () => {
+    if (!activePeer || activePeer.isGroup && !activePeer.id) return;
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { notify('Perekam suara tidak didukung browser ini.'); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const preferred = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].find((t) => MediaRecorder.isTypeSupported?.(t));
+      const recorder = new MediaRecorder(stream, preferred ? { mimeType: preferred } : undefined);
+      voiceChunksRef.current = [];
+      recorder.ondataavailable = (event) => { if (event.data?.size) voiceChunksRef.current.push(event.data); };
+      recorder.onstop = async () => {
+        try {
+          const blob = new Blob(voiceChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+          if (!blob.size) return;
+          const ext = blob.type.includes('ogg') ? 'ogg' : 'webm';
+          const file = new File([blob], `voice-${Date.now()}.${ext}`, { type: blob.type || 'audio/webm' });
+          const uploaded = await uploadRysChatMedia(file);
+          const roomId = activePeer.isGroup ? `group_${activePeer.id}` : getChatRoomId(currentUser.username, activePeer.username);
+          const now = new Date();
+          await setDoc(doc(db, 'chats', roomId, 'messages', `voice_${Date.now()}`), {
+            senderUsername: currentUser.username, senderName: currentUser.name,
+            receiverUsername: activePeer.username || activePeer.id,
+            text: 'Voice note', mediaUrl: uploaded.url, mediaType: 'audio',
+            time: `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`,
+            createdAt: Date.now(), deleted: false
+          });
+          await rememberChatPeer(activePeer);
+          notify('Voice note terkirim.');
+        } catch (err) { notify(err?.message || 'Voice note gagal dikirim.'); }
+        stream.getTracks().forEach((track) => track.stop());
+      };
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setVoiceSeconds(0);
+      setIsRecordingVoice(true);
+      voiceTimerRef.current = window.setInterval(() => setVoiceSeconds((v) => v + 1), 1000);
+    } catch (err) { notify('Izin mikrofon ditolak atau tidak tersedia.'); }
+  };
+
+  const stopVoiceRecording = () => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') mediaRecorderRef.current.stop();
+    if (voiceTimerRef.current) window.clearInterval(voiceTimerRef.current);
+    setIsRecordingVoice(false);
+    setVoiceSeconds(0);
+  };
+
+  const rememberChatPeer = async (peer) => {
+    if (!currentUser || !peer?.username || peer.isGroup) return;
+    const peers = [...new Set([...(currentUser.chatPeers || []), peer.username])];
+    const updated = { ...currentUser, chatPeers: peers };
+    setCurrentUser(updated);
+    window.localStorage.setItem('ryschat_session_user', JSON.stringify(updated));
+    await Promise.all([
+      setDoc(doc(db, 'users', getProfileDocId(currentUser.username)), { chatPeers: arrayUnion(peer.username) }, { merge: true }),
+      setDoc(doc(db, 'users', getProfileDocId(peer.username)), { chatPeers: arrayUnion(currentUser.username) }, { merge: true })
+    ]).catch(() => {});
+  };
+
   const handleSendMessage = async (e) => {
     e.preventDefault();
     const clean = messageText.trim();
@@ -1294,6 +1446,7 @@ function RysChatApp() {
       deleted: false,
       createdAt: Date.now()
     });
+    await rememberChatPeer(activePeer);
     setMessageText('');
     setShowEmojiPicker(false);
   };
@@ -1333,110 +1486,189 @@ function RysChatApp() {
       const ctx = canvas.getContext('2d');
       ctx.drawImage(videoRef.current, 0, 0);
       setCapturedPhoto(canvas.toDataURL('image/jpeg', 0.88));
+      setSelectedMediaFile(null);
     }
   };
 
   const handleGalleryFileChange = (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setCapturedPhoto(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    const allowed = /^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm|quicktime))$/i;
+    if (!allowed.test(file.type || '')) {
+      notify('Format file tidak didukung.');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > MAX_MEDIA_BYTES) {
+      notify('Ukuran media maksimal 25 MB.');
+      e.target.value = '';
+      return;
+    }
+    setSelectedMediaFile(file);
+    setCapturedPhoto(URL.createObjectURL(file));
     e.target.value = '';
   };
 
   const handlePublishMedia = async () => {
-    if (!capturedPhoto || !currentUser) return;
-    const now = new Date();
-    const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(
-      now.getMinutes()
-    ).padStart(2, '0')}`;
-    const cleanCaption = mediaCaption.trim();
+    if (!capturedPhoto || !currentUser || isUploadingMedia) return;
+    setIsUploadingMedia(true);
+    try {
+      const file = selectedMediaFile || dataUrlToFile(capturedPhoto);
+      const uploaded = await uploadRysChatMedia(file);
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(
+        now.getMinutes()
+      ).padStart(2, '0')}`;
+      const cleanCaption = mediaCaption.trim();
+      const mediaPayload = {
+        mediaUrl: uploaded.url,
+        mediaType: uploaded.type,
+        caption: cleanCaption,
+      };
 
-    if (cameraTarget === 'story') {
-      const storyId = `story_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-      await setDoc(doc(db, 'stories', storyId), {
-        authorUsername: currentUser.username,
-        authorName: currentUser.name,
-        imageData: capturedPhoto,
-        caption: cleanCaption || currentUser.username,
+      if (cameraTarget === 'story') {
+        const storyId = `story_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        await setDoc(doc(db, 'stories', storyId), {
+          authorUsername: currentUser.username,
+          authorName: currentUser.name,
+          authorUid: currentUser.uid,
+          allowedViewerUids: contacts.filter((u) => (currentUser.savedContacts || []).map((v) => String(v).toLowerCase()).includes(String(u.username || '').toLowerCase()) && (u.savedContacts || []).map((v) => String(v).toLowerCase()).includes(String(currentUser.username || '').toLowerCase())).map((u) => u.uid).filter(Boolean),
+          ...mediaPayload,
+          caption: cleanCaption || currentUser.username,
+          time: timeStr,
+          expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+          createdAt: Date.now()
+        });
+        setCapturedPhoto('');
+        setSelectedMediaFile(null);
+        setMediaCaption('');
+        setShowCameraModal(false);
+        notify(`${tText.postStory} (${currentUser.username})`);
+        return;
+      }
+
+      if (!activePeer) {
+        setShowCameraModal(false);
+        return;
+      }
+
+      const roomId = activePeer.isGroup
+        ? `group_${activePeer.id}`
+        : getChatRoomId(currentUser.username, activePeer.username);
+      const msgId = `msg_${Date.now()}`;
+      await setDoc(doc(db, 'chats', roomId, 'messages', msgId), {
+        senderUsername: currentUser.username,
+        senderName: currentUser.name,
+        receiverUsername: activePeer.username || activePeer.id,
+        text: cleanCaption || (uploaded.type === 'video' ? '🎥 Video' : '📷 Foto'),
+        ...mediaPayload,
         time: timeStr,
+        deleted: false,
         createdAt: Date.now()
       });
+      await rememberChatPeer(activePeer);
       setCapturedPhoto('');
+      setSelectedMediaFile(null);
       setMediaCaption('');
       setShowCameraModal(false);
-      notify(`${tText.postStory} (${currentUser.username})`);
-      return;
+    } catch (error) {
+      notify(error?.message || 'Gagal mengunggah media.');
+    } finally {
+      setIsUploadingMedia(false);
     }
+  };
 
-    if (!activePeer) {
-      setShowCameraModal(false);
-      return;
-    }
-
-    const roomId = activePeer.isGroup
-      ? `group_${activePeer.id}`
-      : getChatRoomId(currentUser.username, activePeer.username);
-    const msgId = `msg_${Date.now()}`;
-    await setDoc(doc(db, 'chats', roomId, 'messages', msgId), {
-      senderUsername: currentUser.username,
-      senderName: currentUser.name,
-      receiverUsername: activePeer.username || activePeer.id,
-      text: cleanCaption || '📸',
-      imageData: capturedPhoto,
-      time: timeStr,
-      deleted: false,
-      createdAt: Date.now()
-    });
-    setCapturedPhoto('');
-    setMediaCaption('');
-    setShowCameraModal(false);
+  const createCallPeerConnection = (callId, side) => {
+    const pc = new RTCPeerConnection({ iceServers: CALL_ICE_SERVERS });
+    peerConnectionRef.current = pc;
+    remoteStreamRef.current = new MediaStream();
+    pc.ontrack = (event) => {
+      event.streams[0]?.getTracks().forEach((track) => remoteStreamRef.current.addTrack(track));
+      if (remoteVideoRef.current) remoteVideoRef.current.srcObject = remoteStreamRef.current;
+    };
+    pc.onicecandidate = (event) => {
+      if (event.candidate) updateDoc(doc(db, 'calls', callId), {
+        [side === 'caller' ? 'callerCandidates' : 'receiverCandidates']: arrayUnion(event.candidate.toJSON())
+      }).catch(() => {});
+    };
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'connected') setActiveCall((prev) => prev ? { ...prev, status: 'terhubung' } : prev);
+    };
+    return pc;
   };
 
   const handleStartCall = async (peer, callType) => {
-    if (!currentUser || !peer) return;
-    const callId = `call_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    const payload = {
-      id: callId,
-      callerUsername: currentUser.username,
-      callerName: currentUser.name,
-      receiverUsername: peer.username,
-      receiverName: peer.name,
-      callType,
-      status: 'memanggil',
-      createdAt: Date.now()
-    };
-    await setDoc(doc(db, 'calls', callId), payload);
-    setActiveCall(payload);
+    if (!currentUser || !peer || peer.isGroup) return;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: callType === 'video' });
+      localStreamRef.current = stream;
+      const callId = `call_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const pc = createCallPeerConnection(callId, 'caller');
+      stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+      const offer = await pc.createOffer();
+      const payload = {
+        id: callId, callerUsername: currentUser.username, callerName: currentUser.name,
+        receiverUsername: peer.username, receiverName: peer.name, callerUid: auth.currentUser?.uid || currentUser.uid, receiverUid: contacts.find((u) => u.username === peer.username)?.uid || '', callType,
+        status: 'memanggil', offer: { type: offer.type, sdp: offer.sdp },
+        callerCandidates: [], receiverCandidates: [], createdAt: Date.now()
+      };
+      await setDoc(doc(db, 'calls', callId), payload);
+      await pc.setLocalDescription(offer);
+      setActiveCall({ ...payload, isCaller: true });
+    } catch (err) {
+      localStreamRef.current?.getTracks().forEach((track) => track.stop());
+      localStreamRef.current = null;
+      notify(err?.message || 'Tidak bisa memulai panggilan. Periksa izin mikrofon/kamera dan gunakan HTTPS.');
+    }
   };
 
   const handleAcceptCall = async () => {
     if (!incomingCall) return;
-    await setDoc(doc(db, 'calls', incomingCall.id), { status: 'terhubung' }, { merge: true });
-    setActiveCall({ ...incomingCall, status: 'terhubung' });
-    setIncomingCall(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: incomingCall.callType === 'video' });
+      localStreamRef.current = stream;
+      const pc = createCallPeerConnection(incomingCall.id, 'receiver');
+      stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+      if (!incomingCall.offer) throw new Error('Data panggilan tidak lengkap. Minta penelepon menghubungi ulang.');
+      await pc.setRemoteDescription(new RTCSessionDescription(incomingCall.offer));
+      for (const candidate of (incomingCall.callerCandidates || [])) {
+        await pc.addIceCandidate(new RTCIceCandidate(candidate));
+        seenIceRef.current.add(JSON.stringify(candidate));
+      }
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      await updateDoc(doc(db, 'calls', incomingCall.id), {
+        answer: { type: answer.type, sdp: answer.sdp }, status: 'terhubung'
+      });
+      setActiveCall({ ...incomingCall, status: 'terhubung', isCaller: false });
+      setIncomingCall(null);
+    } catch (err) {
+      localStreamRef.current?.getTracks().forEach((track) => track.stop());
+      localStreamRef.current = null;
+      notify(err?.message || 'Gagal menerima panggilan.');
+    }
   };
 
   const handleEndCall = async () => {
     if (incomingCall?.id) {
-      await setDoc(doc(db, 'calls', incomingCall.id), { status: 'ditolak' }, { merge: true }).catch(
-        () => {}
-      );
+      await setDoc(doc(db, 'calls', incomingCall.id), { status: 'ditolak' }, { merge: true }).catch(() => {});
       setIncomingCall(null);
     }
     if (activeCall?.id) {
-      await setDoc(doc(db, 'calls', activeCall.id), { status: 'selesai' }, { merge: true }).catch(
-        () => {}
-      );
+      await setDoc(doc(db, 'calls', activeCall.id), { status: 'selesai', endedAt: Date.now() }, { merge: true }).catch(() => {});
       setActiveCall(null);
     }
+    peerConnectionRef.current?.close();
+    peerConnectionRef.current = null;
+    localStreamRef.current?.getTracks().forEach((track) => track.stop());
+    remoteStreamRef.current?.getTracks().forEach((track) => track.stop());
+    localStreamRef.current = null;
+    remoteStreamRef.current = null;
+    seenIceRef.current.clear();
     setShowKeypad(false);
     setIsOnHold(false);
+    setIsMuted(false);
+    setIsSpeakerOn(true);
   };
 
   const tabOrder = ['chats', 'updates', 'calls', 'settings'];
@@ -1492,16 +1724,17 @@ function RysChatApp() {
   const activeBubble = BUBBLE_COLORS.find((b) => b.id === bubbleColorId) || BUBBLE_COLORS[0];
   const activeTabIndex = Math.max(0, tabOrder.indexOf(activeTab));
 
+  const mySavedContacts = (currentUser?.savedContacts || []).map((v) => String(v).toLowerCase());
   const groupedStoriesByUser = Object.values(
     stories.reduce((acc, item) => {
-      const key = (item.authorUsername || 'unknown').toLowerCase();
-      if (!acc[key]) {
-        acc[key] = {
-          username: item.authorUsername || '@user',
-          name: item.authorName || item.authorUsername || 'Pengguna',
-          items: []
-        };
-      }
+      const author = String(item.authorUsername || '').toLowerCase();
+      const isMine = author === String(currentUser?.username || '').toLowerCase();
+      const authorProfile = contacts.find((c) => String(c.username || '').toLowerCase() === author);
+      const authorSaved = (authorProfile?.savedContacts || []).map((v) => String(v).toLowerCase());
+      const mutual = mySavedContacts.includes(author) && authorSaved.includes(String(currentUser?.username || '').toLowerCase());
+      if (!isMine && !mutual) return acc;
+      const key = author || 'unknown';
+      if (!acc[key]) acc[key] = { username: item.authorUsername || '@user', name: item.authorName || item.authorUsername || 'Pengguna', items: [] };
       acc[key].items.push(item);
       return acc;
     }, {})
@@ -1686,11 +1919,17 @@ function RysChatApp() {
               </div>
             </div>
             <div className="flex items-center gap-2">
+              {!activePeer.isGroup && (
+                <button type="button" onClick={() => handleSaveContact(activePeer)} className="px-3 py-2 rounded-full bg-white/10 text-[10px] border border-white/10">
+                  {(currentUser.savedContacts || []).map((v) => String(v).toLowerCase()).includes(String(activePeer.username || '').toLowerCase()) ? 'Tersimpan' : 'Simpan kontak'}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
                   setCameraTarget('chat');
                   setCapturedPhoto('');
+                  setSelectedMediaFile(null);
                   setMediaCaption('');
                   setShowCameraModal(true);
                 }}
@@ -1741,13 +1980,23 @@ function RysChatApp() {
                         }`
                   }`}
                 >
-                  {!isDeleted && m.imageData && (
+                  {!isDeleted && m.mediaType === 'audio' && m.mediaUrl && (
+                    <audio controls src={m.mediaUrl} className="w-56 max-w-full mb-2" />
+                  )}
+                  {!isDeleted && (m.mediaUrl || m.imageData) && m.mediaType !== 'audio' && (m.mediaType === 'video' ? (
+                    <video
+                      src={m.mediaUrl}
+                      controls
+                      playsInline
+                      className="w-44 sm:w-56 max-h-64 object-contain rounded-xl mb-1.5 bg-black"
+                    />
+                  ) : (
                     <img
-                      src={m.imageData}
+                      src={m.mediaUrl || m.imageData}
                       alt="Kiriman"
                       className="w-44 sm:w-56 h-44 sm:h-56 object-cover rounded-xl mb-1.5"
                     />
-                  )}
+                  ))}
                   <p className="break-words ios-emoji">{isDeleted ? tText.deletedMsg : m.text}</p>
                   <div
                     className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${
@@ -1812,6 +2061,15 @@ function RysChatApp() {
               className="flex-1 bg-zinc-900/80 border border-white/15 rounded-full px-4 py-2.5 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none ios-emoji"
             />
             <button
+              type="button"
+              onClick={isRecordingVoice ? stopVoiceRecording : startVoiceRecording}
+              className={`p-2.5 rounded-full border ${isRecordingVoice ? 'bg-red-600 border-red-400' : 'bg-white/10 border-white/10'}`}
+              title={isRecordingVoice ? 'Hentikan rekaman' : 'Rekam voice note'}
+            >
+              <Mic className="w-4 h-4" />
+            </button>
+            {isRecordingVoice && <span className="text-[10px] text-red-300 tabular-nums">REC {voiceSeconds}s</span>}
+            <button
               type="submit"
               className="p-2.5 rounded-full bg-white text-black hover:bg-zinc-200"
             >
@@ -1840,7 +2098,7 @@ function RysChatApp() {
       <input
         ref={galleryInputRef}
         type="file"
-        accept="image/*"
+        accept="image/*,video/mp4,video/webm,video/quicktime"
         onChange={handleGalleryFileChange}
         className="hidden"
       />
@@ -2040,13 +2298,20 @@ function RysChatApp() {
                 key={st.id}
                 className="rounded-3xl bg-zinc-950/90 border border-white/15 overflow-hidden p-3 space-y-2.5"
               >
-                {st.imageData && (
+                {(st.mediaUrl || st.imageData) && (st.mediaType === 'video' ? (
+                  <video
+                    src={st.mediaUrl}
+                    controls
+                    playsInline
+                    className="w-full max-h-[70vh] object-contain rounded-2xl bg-black"
+                  />
+                ) : (
                   <img
-                    src={st.imageData}
+                    src={st.mediaUrl || st.imageData}
                     alt={st.caption || st.authorUsername}
                     className="w-full max-h-96 object-cover rounded-2xl"
                   />
-                )}
+                ))}
                 <div className="flex items-center justify-between px-1">
                   <p className="text-xs sm:text-sm text-white ios-emoji">{st.caption || ''}</p>
                   <span className="text-[11px] text-zinc-400">{st.time || ''}</span>
@@ -2075,6 +2340,7 @@ function RysChatApp() {
               onClick={() => {
                 setShowCameraModal(false);
                 setCapturedPhoto('');
+                setSelectedMediaFile(null);
                 setMediaCaption('');
               }}
               className="p-2.5 rounded-full bg-zinc-900/85 border border-white/15 backdrop-blur-md"
@@ -2099,11 +2365,22 @@ function RysChatApp() {
 
           <div className="relative flex-1 my-3 flex flex-col items-center justify-center w-full max-w-md mx-auto min-h-0">
             {capturedPhoto ? (
-              <img
-                src={capturedPhoto}
-                alt="Preview"
-                className="w-full h-full max-h-[62vh] object-cover rounded-3xl border border-white/15"
-              />
+              selectedMediaFile?.type?.startsWith('audio/') ? (
+                <audio src={capturedPhoto} controls className="w-full max-w-sm" />
+              ) : selectedMediaFile?.type?.startsWith('video/') ? (
+                <video
+                  src={capturedPhoto}
+                  controls
+                  playsInline
+                  className="w-full h-full max-h-[62vh] object-contain rounded-3xl border border-white/15 bg-black"
+                />
+              ) : (
+                <img
+                  src={capturedPhoto}
+                  alt="Preview"
+                  className="w-full h-full max-h-[62vh] object-cover rounded-3xl border border-white/15"
+                />
+              )
             ) : cameraError ? (
               <div className="w-full h-full max-h-[62vh] rounded-3xl bg-zinc-950/90 border border-white/15 flex flex-col items-center justify-center p-5 text-center space-y-3">
                 <p className="text-xs text-zinc-400 max-w-xs">{cameraError}</p>
@@ -2152,17 +2429,18 @@ function RysChatApp() {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setCapturedPhoto('')}
+                    onClick={() => { setCapturedPhoto(''); setSelectedMediaFile(null); }}
                     className="px-4 py-2.5 rounded-full bg-zinc-900/90 border border-white/15 text-xs font-semibold"
                   >
                     Ulang
                   </button>
                   <button
                     type="button"
+                    disabled={isUploadingMedia}
                     onClick={handlePublishMedia}
-                    className="px-5 py-2.5 rounded-full bg-white text-black text-xs font-bold"
+                    className="px-5 py-2.5 rounded-full bg-white text-black text-xs font-bold disabled:opacity-50"
                   >
-                    {cameraTarget === 'story' ? tText.postStory : 'Kirim'}
+                    {isUploadingMedia ? 'Mengunggah...' : cameraTarget === 'story' ? tText.postStory : 'Kirim'}
                   </button>
                 </div>
               ) : (
@@ -2213,7 +2491,7 @@ function RysChatApp() {
           <div className="pt-4 space-y-1">
             <p className="text-[11px] uppercase tracking-widest text-zinc-400">{tText.calls}</p>
             <h2 className="text-2xl font-bold">
-              {activeCall.receiverName || activeCall.callerName}
+              {activeCall.isCaller ? (activeCall.receiverName || activeCall.receiverUsername) : (activeCall.callerName || activeCall.callerUsername)}
             </h2>
             <p className="text-xs text-zinc-300">
               {activeCall.status === 'berdering'
@@ -2225,7 +2503,14 @@ function RysChatApp() {
             </p>
           </div>
 
-          <div className="my-auto flex flex-col items-center gap-4">
+          <div className="my-auto flex flex-col items-center gap-4 w-full">
+            {activeCall.callType === 'video' && (
+              <div className="relative w-full max-w-md aspect-video rounded-2xl overflow-hidden bg-zinc-900 border border-white/15">
+                <video ref={remoteVideoRef} autoPlay muted playsInline className="w-full h-full object-cover" />
+                <video ref={localVideoRef} autoPlay muted playsInline className="absolute bottom-3 right-3 w-24 aspect-video object-cover rounded-lg border border-white/30" />
+              </div>
+            )}
+            <audio ref={remoteAudioRef} autoPlay />
             <div className="w-24 h-24 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-2xl font-bold">
               {(activeCall.receiverName || activeCall.callerName || 'R').charAt(0).toUpperCase()}
             </div>
@@ -2248,7 +2533,7 @@ function RysChatApp() {
             <div className="flex justify-center gap-4">
               <button
                 type="button"
-                onClick={() => setIsMuted((v) => !v)}
+                onClick={() => { const next = !isMuted; setIsMuted(next); localStreamRef.current?.getAudioTracks().forEach((track) => { track.enabled = !next; }); }}
                 className={`p-3 rounded-full border ${
                   isMuted ? 'bg-white text-black' : 'bg-white/10 border-white/15'
                 }`}
@@ -2257,7 +2542,7 @@ function RysChatApp() {
               </button>
               <button
                 type="button"
-                onClick={() => setIsSpeakerOn((v) => !v)}
+                onClick={() => { const next = !isSpeakerOn; setIsSpeakerOn(next); if (remoteAudioRef.current) remoteAudioRef.current.muted = !next; if (remoteVideoRef.current) remoteVideoRef.current.muted = !next; }}
                 className={`p-3 rounded-full border ${
                   isSpeakerOn ? 'bg-white text-black' : 'bg-white/10 border-white/15'
                 }`}
@@ -2266,7 +2551,7 @@ function RysChatApp() {
               </button>
               <button
                 type="button"
-                onClick={() => setIsOnHold((v) => !v)}
+                onClick={() => { const next = !isOnHold; setIsOnHold(next); localStreamRef.current?.getAudioTracks().forEach((track) => { track.enabled = !(next || isMuted); }); if (remoteAudioRef.current) remoteAudioRef.current.muted = next || !isSpeakerOn; }}
                 className={`p-3 rounded-full border ${
                   isOnHold ? 'bg-white text-black' : 'bg-white/10 border-white/15'
                 }`}
@@ -2391,7 +2676,7 @@ function RysChatApp() {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {contacts
-                  .filter((c) => c.username !== currentUser.username)
+                  .filter((c) => c.username !== currentUser.username && (currentUser.chatPeers || []).map((v) => String(v).toLowerCase()).includes(String(c.username || '').toLowerCase()))
                   .map((c) => (
                     <button
                       key={c.username}
@@ -2406,9 +2691,9 @@ function RysChatApp() {
                       <MessageSquare className="w-4 h-4 text-zinc-400" />
                     </button>
                   ))}
-                {contacts.filter((c) => c.username !== currentUser.username).length === 0 && (
+                {contacts.filter((c) => c.username !== currentUser.username && (currentUser.chatPeers || []).map((v) => String(v).toLowerCase()).includes(String(c.username || '').toLowerCase())).length === 0 && (
                   <p className="col-span-full text-xs text-zinc-400 text-center py-6">
-                    {tText.noUsers}
+                    Belum ada percakapan. Cari username untuk mulai chat.
                   </p>
                 )}
               </div>
@@ -2423,13 +2708,14 @@ function RysChatApp() {
                 <p className="text-xs sm:text-sm font-bold">
                   {tText.storyHeader} ({currentUser.username})
                 </p>
-                <p className="text-[11px] text-zinc-400">{tText.storySub}</p>
+                <p className="text-[11px] text-zinc-400">Story 24 jam. Hanya terlihat oleh kontak yang saling menyimpan.</p>
               </div>
               <button
                 type="button"
                 onClick={() => {
                   setCameraTarget('story');
                   setCapturedPhoto('');
+                  setSelectedMediaFile(null);
                   setMediaCaption('');
                   setShowCameraModal(true);
                 }}
@@ -2461,12 +2747,19 @@ function RysChatApp() {
                             {group.items.length}
                           </span>
                         </div>
-                        {latest && latest.imageData ? (
-                          <img
-                            src={latest.imageData}
-                            alt={group.username}
-                            className="w-full h-24 object-cover rounded-xl border border-white/10"
-                          />
+                        {latest && (latest.mediaUrl || latest.imageData) ? (
+                          latest.mediaType === 'video' ? (
+                            <div className="relative w-full h-24 rounded-xl overflow-hidden border border-white/10 bg-black">
+                              <video src={latest.mediaUrl} muted playsInline className="w-full h-full object-cover" />
+                              <Video className="absolute bottom-2 right-2 w-4 h-4" />
+                            </div>
+                          ) : (
+                            <img
+                              src={latest.mediaUrl || latest.imageData}
+                              alt={group.username}
+                              className="w-full h-24 object-cover rounded-xl border border-white/10"
+                            />
+                          )
                         ) : (
                           <div className="w-full h-24 rounded-xl bg-zinc-950 border border-white/10 flex items-center justify-center text-[11px] text-zinc-400">
                             {tText.updates}
@@ -2490,7 +2783,22 @@ function RysChatApp() {
         )}
 
         {activeTab === 'calls' && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="space-y-4">
+            {callHistory.length > 0 && (
+              <section className="space-y-2">
+                <p className="text-[11px] uppercase tracking-wider text-zinc-400">Riwayat panggilan</p>
+                {callHistory.map((item) => {
+                  const isOutgoing = item.callerUid === currentUser.uid;
+                  const peerName = isOutgoing ? (item.receiverName || item.receiverUsername) : (item.callerName || item.callerUsername);
+                  return <div key={item.id} className="flex items-center justify-between p-3 rounded-2xl bg-zinc-900/70 border border-white/10">
+                    <div><p className="text-xs font-semibold">{peerName}</p><p className="text-[10px] text-zinc-400">{isOutgoing ? 'Keluar' : 'Masuk'} · {item.callType === 'video' ? 'Video' : 'Suara'} · {item.status || 'Selesai'}</p></div>
+                    <span className="text-[10px] text-zinc-500">{item.createdAt ? new Date(item.createdAt).toLocaleDateString() : ''}</span>
+                  </div>;
+                })}
+              </section>
+            )}
+            <p className="text-[11px] uppercase tracking-wider text-zinc-400">Mulai panggilan</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {contacts
               .filter((c) => c.username !== currentUser.username)
               .map((c) => (
@@ -2520,6 +2828,7 @@ function RysChatApp() {
                   </div>
                 </div>
               ))}
+            </div>
           </div>
         )}
 
