@@ -107,6 +107,167 @@ const NEU_THEMES = {
   },
 };
 
+const UI_TEXT = {
+  "Bahasa Indonesia": {
+    openSidebarHint: "Klik logo untuk buka sidebar",
+    modeLabel: "Mode",
+    accountDetail: "Detail akun",
+    logoutBtn: "Keluar Akun",
+    menuGroup: "Ryschat Menu",
+    chat: "Chat",
+    searchUser: "Search user",
+    updates: "Pembaruan",
+    calls: "Panggilan",
+    you: "You",
+    settingsGroup: "Settings",
+    privacy: "Privasi",
+    language: "Bahasa",
+    appearance: "Tampilan",
+    toolsGroup: "Tools",
+    tiktok: "Tiktok Downloader",
+    about: "About Ryschat",
+    searchMessage: "Search messeage",
+    chatSubtitle:
+      "Kosong saat akun baru; muncul saat ada chat masuk atau dikirim",
+    findUserBtn: "+ Cari User",
+    noChatTitle: "Belum ada percakapan",
+    noChatDesc:
+      "Halaman chat masih kosong. Gunakan Search user untuk mulai mengirim pesan atau tunggu pesan masuk dari pengguna lain.",
+    unrepliedBadge: "Belum dibalas",
+    backBtn: "Kembali",
+    mediaBtn: "Media",
+    sendBtn: "Kirim",
+    messagePlaceholder: "Tulis pesan...",
+    captionPlaceholder: "Tambah caption (opsional)...",
+    searchUserDesc:
+      "Ketik username yang terdaftar untuk mencari pengguna",
+    searchUserPlaceholder: "Ketik username...",
+    updatesDesc: "Cerita foto, video, atau teks",
+    createStoryTitle: "Buat Cerita Baru",
+    storyPlaceholder: "Tulis cerita teks atau caption...",
+    pickMediaBtn: "+ Pilih Foto / Video",
+    postStoryBtn: "Posting Cerita",
+    noStoryTitle: "Belum ada cerita",
+    noStoryDesc: "Belum ada pembaruan yang diposting.",
+    callsComingSoon:
+      "Fitur Ini akan segera tersedia jadi mohon bersabar dan gunakan seadanya dulu,Salam hangat dari ZkaaDev",
+    privacyTitle: "Settings • Privasi",
+    privLastSeen: "Tampilkan status terakhir dilihat",
+    privReadReceipts: "Tampilkan centang baca pesan",
+    privPublicProfile: "Izinkan orang lain melihat foto profil & bio",
+    languageTitle: "Settings • Bahasa",
+    appearanceTitle: "Settings • Tampilan",
+    appearanceDesc: "Pilih tampilan Neumorphism Hitam Putih:",
+    searchMsgPlaceholder: "Cari kata kunci di dalam pesan...",
+    noMsgMatch: "Tidak ada pesan yang cocok.",
+  },
+  English: {
+    openSidebarHint: "Click logo to open sidebar",
+    modeLabel: "Mode",
+    accountDetail: "Account details",
+    logoutBtn: "Sign Out",
+    menuGroup: "Ryschat Menu",
+    chat: "Chat",
+    searchUser: "Search user",
+    updates: "Updates",
+    calls: "Calls",
+    you: "You",
+    settingsGroup: "Settings",
+    privacy: "Privacy",
+    language: "Language",
+    appearance: "Appearance",
+    toolsGroup: "Tools",
+    tiktok: "Tiktok Downloader",
+    about: "About Ryschat",
+    searchMessage: "Search message",
+    chatSubtitle:
+      "Empty on a new account; appears when a chat arrives or is sent",
+    findUserBtn: "+ Find User",
+    noChatTitle: "No conversations yet",
+    noChatDesc:
+      "Your chat list is still empty. Use Search user to start sending a message or wait for incoming messages.",
+    unrepliedBadge: "Unreplied",
+    backBtn: "Back",
+    mediaBtn: "Media",
+    sendBtn: "Send",
+    messagePlaceholder: "Write a message...",
+    captionPlaceholder: "Add caption (optional)...",
+    searchUserDesc: "Type a registered username to find a user",
+    searchUserPlaceholder: "Type username...",
+    updatesDesc: "Photo, video, or text stories",
+    createStoryTitle: "Create New Story",
+    storyPlaceholder: "Write a text story or caption...",
+    pickMediaBtn: "+ Choose Photo / Video",
+    postStoryBtn: "Post Story",
+    noStoryTitle: "No stories yet",
+    noStoryDesc: "No updates have been posted yet.",
+    callsComingSoon:
+      "This feature will be available soon, thank you for your patience. Warm regards from ZkaaDev",
+    privacyTitle: "Settings • Privacy",
+    privLastSeen: "Show last seen status",
+    privReadReceipts: "Show read receipts",
+    privPublicProfile: "Allow others to view profile photo & bio",
+    languageTitle: "Settings • Language",
+    appearanceTitle: "Settings • Appearance",
+    appearanceDesc: "Choose Monochrome Neumorphism theme:",
+    searchMsgPlaceholder: "Search keywords inside messages...",
+    noMsgMatch: "No matching messages found.",
+  },
+  Jawa: {
+    openSidebarHint: "Klik logo kanggo mbukak sidebar",
+    modeLabel: "Mode",
+    accountDetail: "Rincian akun",
+    logoutBtn: "Metu Akun",
+    menuGroup: "Menu Ryschat",
+    chat: "Obrolan",
+    searchUser: "Search user",
+    updates: "Kabar Anyar",
+    calls: "Telpon",
+    you: "Awakmu",
+    settingsGroup: "Setelan",
+    privacy: "Privasi",
+    language: "Basa",
+    appearance: "Tampilan",
+    toolsGroup: "Piranti",
+    tiktok: "Tiktok Downloader",
+    about: "Babagan Ryschat",
+    searchMessage: "Golek pesen",
+    chatSubtitle:
+      "Kosong nalika akun anyar; katon yen ana pesen mlebu utawa dikirim",
+    findUserBtn: "+ Golek User",
+    noChatTitle: "Durung ana obrolan",
+    noChatDesc:
+      "Kaca obrolan isih kosong. Gunakna Search user kanggo ngirim pesen utawa enteni pesen mlebu.",
+    unrepliedBadge: "Durung diwales",
+    backBtn: "Bali",
+    mediaBtn: "Media",
+    sendBtn: "Kirim",
+    messagePlaceholder: "Tulis pesen...",
+    captionPlaceholder: "Tambah caption (opsional)...",
+    searchUserDesc:
+      "Ketik username sing kadhaptar kanggo nggoleki panganggo",
+    searchUserPlaceholder: "Ketik username...",
+    updatesDesc: "Crita foto, video, utawa teks",
+    createStoryTitle: "Gawe Crita Anyar",
+    storyPlaceholder: "Tulis crita teks utawa caption...",
+    pickMediaBtn: "+ Pilih Foto / Video",
+    postStoryBtn: "Kirim Crita",
+    noStoryTitle: "Durung ana crita",
+    noStoryDesc: "Durung ana kabar anyar sing dikirim.",
+    callsComingSoon:
+      "Fitur iki bakal enggal kasedhiya, mangga sabar lan gunakna sing ana dhisik. Salam anget saka ZkaaDev",
+    privacyTitle: "Setelan • Privasi",
+    privLastSeen: "Tampilna status pungkasan katon",
+    privReadReceipts: "Tampilna tandha pesen diwaca",
+    privPublicProfile: "Idini wong liya ndeleng foto profil & bio",
+    languageTitle: "Setelan • Basa",
+    appearanceTitle: "Setelan • Tampilan",
+    appearanceDesc: "Pilih tampilan Neumorphism Ireng Putih:",
+    searchMsgPlaceholder: "Golek tembung ing njero pesen...",
+    noMsgMatch: "Ora ana pesen sing cocog.",
+  },
+};
+
 function makePairRoomId(a, b) {
   return [String(a || ""), String(b || "")]
     .map((s) => s.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "_"))
@@ -117,7 +278,6 @@ function makePairRoomId(a, b) {
 function InteractivePanda({ isPasswordFocused, lookOffset = 0 }) {
   return (
     <div className="relative mx-auto flex h-28 w-44 items-end justify-center select-none">
-      {/* Kuping menyatu ke kepala */}
       <div
         aria-hidden="true"
         className="absolute top-2 left-5 h-12 w-12 rounded-full bg-[#090a0c] border border-white/10 transition-transform duration-300"
@@ -135,7 +295,6 @@ function InteractivePanda({ isPasswordFocused, lookOffset = 0 }) {
         className="absolute top-5 right-9 h-7 w-8 rounded-full bg-[#090a0c]"
       />
 
-      {/* Kepala Panda */}
       <div className="relative z-10 flex h-24 w-32 flex-col items-center justify-center rounded-[46px] bg-white border border-neutral-200 shadow-[6px_6px_16px_#07080a,-3px_-3px_10px_#232429]">
         <div
           style={{ transform: `translateX(${lookOffset}px)` }}
@@ -161,7 +320,6 @@ function InteractivePanda({ isPasswordFocused, lookOffset = 0 }) {
           <span className="h-2 w-3.5 rounded-full bg-neutral-300" />
         </div>
 
-        {/* Tangan panda naik menutup mata saat fokus ke password */}
         <div
           aria-hidden="true"
           className={`absolute left-2 h-8 w-9 rounded-full bg-[#131417] border border-white/20 transition-all duration-300 ease-out ${
@@ -261,8 +419,8 @@ function LoginScreen({ usersDb, onRegisterNewAccount, onLoginSuccess }) {
         }
 
         onLoginSuccess(matchedUser);
-      } catch (_) {
-        setErrorMsg("Gagal memeriksa akun ke database.");
+      } catch (err) {
+        setErrorMsg("Gagal memeriksa akun: " + (err?.message || "database error"));
       } finally {
         setSubmitting(false);
       }
@@ -315,8 +473,8 @@ function LoginScreen({ usersDb, onRegisterNewAccount, onLoginSuccess }) {
           { merge: true }
         );
         onRegisterNewAccount(newUser);
-      } catch (_) {
-        setErrorMsg("Gagal mendaftarkan akun baru.");
+      } catch (err) {
+        setErrorMsg("Gagal daftar: " + (err?.message || "database error"));
       } finally {
         setSubmitting(false);
       }
@@ -566,12 +724,15 @@ export default function App() {
 
   const [remoteRooms, setRemoteRooms] = useState([]);
   const [activeChatId, setActiveChatId] = useState(null);
+  const [chatFeedback, setChatFeedback] = useState("");
+  const [sendingMsg, setSendingMsg] = useState(false);
 
   const [userSearchQuery, setUserSearchQuery] = useState("");
 
   const [messageText, setMessageText] = useState("");
   const [pendingMedia, setPendingMedia] = useState(null);
   const mediaInputRef = useRef(null);
+  const messagesEndRef = useRef(null);
 
   const [stories, setStories] = useState([]);
   const [storyText, setStoryText] = useState("");
@@ -593,8 +754,8 @@ export default function App() {
   const mainRef = useRef(null);
 
   const neu = NEU_THEMES[theme];
+  const t = UI_TEXT[language] || UI_TEXT["Bahasa Indonesia"];
 
-  // Realtime listener: koleksi `users` di Firestore
   useEffect(() => {
     const qUsers = query(collection(db, "users"));
     const unsubUsers = onSnapshot(qUsers, (snap) => {
@@ -609,7 +770,6 @@ export default function App() {
     return () => unsubUsers();
   }, []);
 
-  // Realtime listener: koleksi `chats` di Firestore
   useEffect(() => {
     const qChats = query(collection(db, "chats"));
     const unsubChats = onSnapshot(qChats, (snap) => {
@@ -622,7 +782,6 @@ export default function App() {
     return () => unsubChats();
   }, []);
 
-  // Realtime listener: koleksi `stories` di Firestore (kosong jika belum ada story di DB)
   useEffect(() => {
     const qStories = query(collection(db, "stories"));
     const unsubStories = onSnapshot(qStories, (snap) => {
@@ -635,7 +794,6 @@ export default function App() {
     return () => unsubStories();
   }, []);
 
-  // Lenis smooth scroll + GSAP ScrollTrigger parallax scrolling
   useEffect(() => {
     if (!isAuthenticated) return;
 
@@ -737,7 +895,6 @@ export default function App() {
     });
   };
 
-  // Hanya user asli di Firestore (kecuali akun sendiri)
   const realUsers = useMemo(() => {
     return usersDb
       .filter(
@@ -796,7 +953,6 @@ export default function App() {
     });
   }, [realUsers, remoteRooms, account.username]);
 
-  // Kosong jika belum ada pesan; muncul otomatis saat ada chat masuk atau dikirim walau belum dibalas
   const visibleChats = useMemo(
     () => chatThreads.filter((c) => c.messages.length > 0),
     [chatThreads]
@@ -807,7 +963,10 @@ export default function App() {
     [chatThreads, activeChatId]
   );
 
-  // Search User: kosong jika input kosong atau tidak ada yang cocok
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [activeChat?.messages?.length, activeChatId]);
+
   const filteredUsers = useMemo(() => {
     const q = userSearchQuery.trim().toLowerCase();
     if (!q) return [];
@@ -867,6 +1026,7 @@ export default function App() {
 
   const selectSection = (sec) => {
     setActiveSection(sec);
+    setChatFeedback("");
     if (sec !== "chat") {
       setActiveChatId(null);
     }
@@ -877,6 +1037,7 @@ export default function App() {
 
   const openChatWithUser = async (user) => {
     const roomId = makePairRoomId(account.username, user.username);
+    setChatFeedback("");
     try {
       await setDoc(
         doc(db, "chats", roomId),
@@ -889,7 +1050,11 @@ export default function App() {
         },
         { merge: true }
       );
-    } catch (_) {}
+    } catch (err) {
+      setChatFeedback(
+        "Peringatan database saat buka room: " + (err?.message || "akses ditolak")
+      );
+    }
     setActiveChatId(user.id);
     setActiveSection("chat");
   };
@@ -911,9 +1076,12 @@ export default function App() {
 
   const handleSendMessage = async (e) => {
     e.preventDefault();
-    if (!activeChat) return;
+    if (!activeChat || sendingMsg) return;
     const trimmed = messageText.trim();
     if (!trimmed && !pendingMedia) return;
+
+    setChatFeedback("");
+    setSendingMsg(true);
 
     const now = new Date().toLocaleTimeString([], {
       hour: "2-digit",
@@ -944,6 +1112,47 @@ export default function App() {
     const previewLabel =
       pendingMedia?.caption || trimmed || pendingMedia?.name || "[Media]";
 
+    // Update lokal langsung supaya pesan tetap kelihatan walau rules Firestore belum terbuka
+    setRemoteRooms((prev) => {
+      const exists = prev.some(
+        (r) =>
+          r.roomDocId === roomId ||
+          (Array.isArray(r.participants) &&
+            r.participants.includes(account.username.toLowerCase()) &&
+            r.participants.includes(activeChat.username.toLowerCase()))
+      );
+      if (exists) {
+        return prev.map((r) => {
+          const isMatch =
+            r.roomDocId === roomId ||
+            (Array.isArray(r.participants) &&
+              r.participants.includes(account.username.toLowerCase()) &&
+              r.participants.includes(activeChat.username.toLowerCase()));
+          if (!isMatch) return r;
+          return {
+            ...r,
+            messages: [...(Array.isArray(r.messages) ? r.messages : []), ...newMessages],
+            lastMessage: previewLabel,
+          };
+        });
+      }
+      return [
+        ...prev,
+        {
+          roomDocId: roomId,
+          participants: [
+            account.username.toLowerCase(),
+            activeChat.username.toLowerCase(),
+          ],
+          messages: newMessages,
+          lastMessage: previewLabel,
+        },
+      ];
+    });
+
+    setMessageText("");
+    setPendingMedia(null);
+
     try {
       const roomRef = doc(db, "chats", roomId);
       const snap = await getDoc(roomRef);
@@ -964,10 +1173,14 @@ export default function App() {
           updatedAt: serverTimestamp(),
         });
       }
-    } catch (_) {}
-
-    setMessageText("");
-    setPendingMedia(null);
+    } catch (err) {
+      setChatFeedback(
+        "Pesan tampil lokal, tapi gagal tersimpan ke Firestore: " +
+          (err?.message || "cek Firestore Rules / koneksi")
+      );
+    } finally {
+      setSendingMsg(false);
+    }
   };
 
   const handlePickStoryMedia = (e) => {
@@ -1053,7 +1266,6 @@ export default function App() {
         />
       )}
 
-      {/* SIDEBAR NEUMORPHISM (KIRI) */}
       <aside
         className={`fixed top-3 bottom-3 left-3 z-40 flex w-[310px] max-w-[88vw] flex-col justify-between rounded-3xl p-3.5 transition-all duration-300 ease-out ${
           neu.neuRaised
@@ -1111,7 +1323,7 @@ export default function App() {
                     {account.username}
                   </div>
                   <div className={`truncate text-[11px] ${neu.muted}`}>
-                    Detail akun
+                    {t.accountDetail}
                   </div>
                 </div>
               </div>
@@ -1166,7 +1378,7 @@ export default function App() {
                     }}
                     className={`w-full rounded-xl py-1.5 text-xs font-semibold ${neu.btnSubtle}`}
                   >
-                    Keluar Akun
+                    {t.logoutBtn}
                   </button>
                 </div>
               </div>
@@ -1180,7 +1392,7 @@ export default function App() {
                 onClick={() => toggleGroup("ryschatMenu")}
                 className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition ${neu.btnSubtle}`}
               >
-                <span className="font-medium">Ryschat Menu</span>
+                <span className="font-medium">{t.menuGroup}</span>
                 <span className="text-xs opacity-70">
                   {openGroups.ryschatMenu ? "v" : ">"}
                 </span>
@@ -1189,11 +1401,11 @@ export default function App() {
               {openGroups.ryschatMenu && (
                 <div className="mt-1.5 ml-2 space-y-1.5 pl-2 text-[13px]">
                   {[
-                    { id: "chat", label: "Chat" },
-                    { id: "search-user", label: "Search user" },
-                    { id: "pembaruan", label: "Pembaruan" },
-                    { id: "panggilan", label: "Panggilan" },
-                    { id: "you", label: "You" },
+                    { id: "chat", label: t.chat },
+                    { id: "search-user", label: t.searchUser },
+                    { id: "pembaruan", label: t.updates },
+                    { id: "panggilan", label: t.calls },
+                    { id: "you", label: t.you },
                   ].map((sub) => (
                     <button
                       key={sub.id}
@@ -1216,7 +1428,7 @@ export default function App() {
                 onClick={() => toggleGroup("settings")}
                 className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition ${neu.btnSubtle}`}
               >
-                <span className="font-medium">Settings</span>
+                <span className="font-medium">{t.settingsGroup}</span>
                 <span className="text-xs opacity-70">
                   {openGroups.settings ? "v" : ">"}
                 </span>
@@ -1225,9 +1437,9 @@ export default function App() {
               {openGroups.settings && (
                 <div className="mt-1.5 ml-2 space-y-1.5 pl-2 text-[13px]">
                   {[
-                    { id: "settings-privasi", label: "Privasi" },
-                    { id: "settings-bahasa", label: "Bahasa" },
-                    { id: "settings-tampilan", label: "Tampilan" },
+                    { id: "settings-privasi", label: t.privacy },
+                    { id: "settings-bahasa", label: t.language },
+                    { id: "settings-tampilan", label: t.appearance },
                   ].map((sub) => (
                     <button
                       key={sub.id}
@@ -1250,7 +1462,7 @@ export default function App() {
                 onClick={() => toggleGroup("tools")}
                 className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition ${neu.btnSubtle}`}
               >
-                <span className="font-medium">Tools</span>
+                <span className="font-medium">{t.toolsGroup}</span>
                 <span className="text-xs opacity-70">
                   {openGroups.tools ? "v" : ">"}
                 </span>
@@ -1267,7 +1479,7 @@ export default function App() {
                         : neu.btnSubtle
                     }`}
                   >
-                    Tiktok Downloader
+                    {t.tiktok}
                   </button>
                 </div>
               )}
@@ -1280,7 +1492,7 @@ export default function App() {
                 activeSection === "about" ? neu.neuInset : neu.btnSubtle
               }`}
             >
-              About Ryschat
+              {t.about}
             </button>
 
             <button
@@ -1290,7 +1502,7 @@ export default function App() {
                 activeSection === "search" ? neu.neuInset : neu.btnSubtle
               }`}
             >
-              Search messeage
+              {t.searchMessage}
             </button>
           </nav>
         </div>
@@ -1300,7 +1512,6 @@ export default function App() {
         </div>
       </aside>
 
-      {/* KONTEN UTAMA */}
       <div className="relative z-10 mx-auto flex min-h-screen max-w-6xl flex-col p-3 md:p-5">
         <header
           className={`mb-4 flex items-center justify-between rounded-2xl px-4 py-2.5 ${neu.neuRaised}`}
@@ -1309,7 +1520,7 @@ export default function App() {
             type="button"
             onClick={() => setSidebarOpen((prev) => !prev)}
             className="flex items-center gap-2.5 rounded-xl px-2 py-1 text-left transition"
-            title="Klik Logo RysChat untuk buka/tutup Sidebar"
+            title={t.openSidebarHint}
           >
             <span
               className={`flex h-9 w-9 items-center justify-center rounded-xl text-base font-black ${neu.btnPrimary}`}
@@ -1319,7 +1530,7 @@ export default function App() {
             <div>
               <div className="text-sm font-bold leading-tight">RysChat</div>
               <div className={`text-[11px] leading-tight ${neu.muted}`}>
-                Klik logo untuk buka sidebar
+                {t.openSidebarHint}
               </div>
             </div>
           </button>
@@ -1330,18 +1541,17 @@ export default function App() {
               onClick={() => selectSection("search-user")}
               className={`rounded-full px-3 py-1 text-xs font-medium ${neu.btnSubtle}`}
             >
-              Search user
+              {t.searchUser}
             </button>
             <span
               className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${neu.neuInset}`}
             >
-              Mode: {theme}
+              {t.modeLabel}: {theme}
             </span>
           </div>
         </header>
 
         <main ref={mainRef} className="flex flex-1 flex-col">
-          {/* CHAT */}
           {activeSection === "chat" && (
             <div className="section-animate flex flex-1 flex-col">
               {!activeChat ? (
@@ -1350,10 +1560,8 @@ export default function App() {
                 >
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-2 pt-1">
                     <div>
-                      <h2 className="text-base font-bold">Chat</h2>
-                      <p className={`text-xs ${neu.muted}`}>
-                        Kosong saat akun baru; muncul saat ada chat masuk atau dikirim
-                      </p>
+                      <h2 className="text-base font-bold">{t.chat}</h2>
+                      <p className={`text-xs ${neu.muted}`}>{t.chatSubtitle}</p>
                     </div>
 
                     <button
@@ -1361,19 +1569,25 @@ export default function App() {
                       onClick={() => selectSection("search-user")}
                       className={`rounded-xl px-3 py-1.5 text-xs font-medium ${neu.btnSubtle}`}
                     >
-                      + Cari User
+                      {t.findUserBtn}
                     </button>
                   </div>
+
+                  {chatFeedback && (
+                    <div
+                      className={`mb-3 rounded-xl px-3.5 py-2 text-xs font-medium ${neu.neuInset}`}
+                    >
+                      {chatFeedback}
+                    </div>
+                  )}
 
                   {visibleChats.length === 0 ? (
                     <div
                       className={`flex min-h-[calc(100vh-195px)] flex-1 flex-col items-center justify-center rounded-2xl p-6 text-center ${neu.neuSolidEmpty}`}
                     >
-                      <div className="text-sm font-semibold">
-                        Belum ada percakapan
-                      </div>
+                      <div className="text-sm font-semibold">{t.noChatTitle}</div>
                       <p className={`mt-1 max-w-sm text-xs ${neu.muted}`}>
-                        Halaman chat masih kosong. Gunakan Search user untuk mulai mengirim pesan atau tunggu pesan masuk dari pengguna lain.
+                        {t.noChatDesc}
                       </p>
                     </div>
                   ) : (
@@ -1405,7 +1619,7 @@ export default function App() {
                                     <span
                                       className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${neu.btnPrimary}`}
                                     >
-                                      Belum dibalas
+                                      {t.unrepliedBadge}
                                     </span>
                                   )}
                                 </div>
@@ -1438,7 +1652,7 @@ export default function App() {
                         onClick={() => setActiveChatId(null)}
                         className={`rounded-xl px-3 py-1.5 text-xs font-semibold ${neu.btnSubtle}`}
                       >
-                        Kembali
+                        {t.backBtn}
                       </button>
                       <img
                         src={activeChat.avatar}
@@ -1453,6 +1667,14 @@ export default function App() {
                       </div>
                     </div>
                   </div>
+
+                  {chatFeedback && (
+                    <div
+                      className={`mx-4 mt-3 rounded-xl px-3.5 py-2 text-xs font-medium ${neu.neuInset}`}
+                    >
+                      {chatFeedback}
+                    </div>
+                  )}
 
                   <div className="flex-1 space-y-3 overflow-y-auto p-4">
                     {activeChat.messages.map((msg) => {
@@ -1498,6 +1720,7 @@ export default function App() {
                         </div>
                       );
                     })}
+                    <div ref={messagesEndRef} />
                   </div>
 
                   {pendingMedia && (
@@ -1519,9 +1742,7 @@ export default function App() {
                         )}
                         <div className="min-w-0">
                           <div className="text-xs font-semibold uppercase">
-                            {pendingMedia.type === "image"
-                              ? "Foto siap kirim"
-                              : "Video siap kirim"}
+                            {pendingMedia.type}
                           </div>
                           <div className={`truncate text-xs ${neu.muted}`}>
                             {pendingMedia.name}
@@ -1533,7 +1754,7 @@ export default function App() {
                         onClick={() => setPendingMedia(null)}
                         className={`rounded-lg px-2.5 py-1 text-xs ${neu.btnSubtle}`}
                       >
-                        Batal
+                        X
                       </button>
                     </div>
                   )}
@@ -1554,7 +1775,7 @@ export default function App() {
                       onClick={() => mediaInputRef.current?.click()}
                       className={`flex h-10 shrink-0 items-center rounded-xl px-3 text-xs font-medium ${neu.btnSubtle}`}
                     >
-                      Media
+                      {t.mediaBtn}
                     </button>
 
                     <input
@@ -1563,17 +1784,18 @@ export default function App() {
                       onChange={(e) => setMessageText(e.target.value)}
                       placeholder={
                         pendingMedia
-                          ? "Tambah caption (opsional)..."
-                          : "Tulis pesan..."
+                          ? t.captionPlaceholder
+                          : t.messagePlaceholder
                       }
                       className={`h-10 flex-1 rounded-xl px-3.5 text-sm outline-none ${neu.neuInset}`}
                     />
 
                     <button
                       type="submit"
-                      className={`h-10 shrink-0 rounded-xl px-4 text-sm font-semibold ${neu.btnPrimary}`}
+                      disabled={sendingMsg}
+                      className={`h-10 shrink-0 rounded-xl px-4 text-sm font-semibold disabled:opacity-50 ${neu.btnPrimary}`}
                     >
-                      Kirim
+                      {sendingMsg ? "..." : t.sendBtn}
                     </button>
                   </form>
                 </section>
@@ -1581,23 +1803,20 @@ export default function App() {
             </div>
           )}
 
-          {/* SEARCH USER: Kosong jika tidak ada username yang cocok */}
           {activeSection === "search-user" && (
             <section
               className={`section-animate flex-1 space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}
             >
               <div>
-                <h2 className="text-lg font-bold">Search user</h2>
-                <p className={`text-xs ${neu.muted}`}>
-                  Ketik username yang terdaftar untuk mencari pengguna
-                </p>
+                <h2 className="text-lg font-bold">{t.searchUser}</h2>
+                <p className={`text-xs ${neu.muted}`}>{t.searchUserDesc}</p>
               </div>
 
               <input
                 type="text"
                 value={userSearchQuery}
                 onChange={(e) => setUserSearchQuery(e.target.value)}
-                placeholder="Ketik username..."
+                placeholder={t.searchUserPlaceholder}
                 className={`h-11 w-full rounded-xl px-3.5 text-sm outline-none ${neu.neuInset}`}
               />
 
@@ -1629,7 +1848,7 @@ export default function App() {
                         onClick={() => openChatWithUser(u)}
                         className={`shrink-0 rounded-xl px-3.5 py-2 text-xs font-semibold ${neu.btnPrimary}`}
                       >
-                        Chat
+                        {t.chat}
                       </button>
                     </div>
                   ))}
@@ -1638,41 +1857,34 @@ export default function App() {
             </section>
           )}
 
-          {/* PEMBARUAN */}
           {activeSection === "pembaruan" && (
             <section
               className={`section-animate flex-1 rounded-3xl p-5 ${neu.neuRaised}`}
             >
-              <h2 className="mb-1 text-lg font-bold">Pembaruan</h2>
-              <p className={`mb-4 text-xs ${neu.muted}`}>
-                Cerita foto, video, atau teks
-              </p>
+              <h2 className="mb-1 text-lg font-bold">{t.updates}</h2>
+              <p className={`mb-4 text-xs ${neu.muted}`}>{t.updatesDesc}</p>
 
               <form
                 onSubmit={handlePostStory}
                 className={`mb-6 space-y-3 rounded-2xl p-4 ${neu.neuInset}`}
               >
-                <div className="text-sm font-semibold">Buat Cerita Baru</div>
+                <div className="text-sm font-semibold">{t.createStoryTitle}</div>
                 <textarea
                   rows={2}
                   value={storyText}
                   onChange={(e) => setStoryText(e.target.value)}
-                  placeholder="Tulis cerita teks atau caption..."
+                  placeholder={t.storyPlaceholder}
                   className={`w-full rounded-xl p-3 text-sm outline-none ${neu.neuRaised}`}
                 />
                 {storyMedia && (
                   <div className="flex items-center justify-between rounded-xl px-3 py-2 text-xs">
-                    <span>
-                      {storyMedia.type === "video"
-                        ? "Video terpilih"
-                        : "Foto terpilih"}
-                    </span>
+                    <span>{storyMedia.type}</span>
                     <button
                       type="button"
                       onClick={() => setStoryMedia(null)}
                       className="underline"
                     >
-                      Hapus media
+                      X
                     </button>
                   </div>
                 )}
@@ -1689,13 +1901,13 @@ export default function App() {
                     onClick={() => storyInputRef.current?.click()}
                     className={`rounded-xl px-3 py-2 text-xs font-medium ${neu.btnSubtle}`}
                   >
-                    + Pilih Foto / Video
+                    {t.pickMediaBtn}
                   </button>
                   <button
                     type="submit"
                     className={`rounded-xl px-4 py-2 text-xs font-semibold ${neu.btnPrimary}`}
                   >
-                    Posting Cerita
+                    {t.postStoryBtn}
                   </button>
                 </div>
               </form>
@@ -1704,10 +1916,8 @@ export default function App() {
                 <div
                   className={`flex min-h-[240px] flex-col items-center justify-center rounded-2xl p-6 text-center ${neu.neuSolidEmpty}`}
                 >
-                  <div className="text-sm font-semibold">Belum ada cerita</div>
-                  <p className={`mt-1 text-xs ${neu.muted}`}>
-                    Belum ada pembaruan yang diposting.
-                  </p>
+                  <div className="text-sm font-semibold">{t.noStoryTitle}</div>
+                  <p className={`mt-1 text-xs ${neu.muted}`}>{t.noStoryDesc}</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -1755,20 +1965,17 @@ export default function App() {
             </section>
           )}
 
-          {/* PANGGILAN */}
           {activeSection === "panggilan" && (
             <section
               className={`section-animate flex min-h-[360px] flex-1 flex-col items-center justify-center rounded-3xl p-6 text-center ${neu.neuRaised}`}
             >
-              <h2 className="mb-2 text-lg font-bold">Panggilan</h2>
+              <h2 className="mb-2 text-lg font-bold">{t.calls}</h2>
               <p className="max-w-lg text-sm leading-relaxed">
-                Fitur Ini akan segera tersedia jadi mohon bersabar dan gunakan
-                seadanya dulu,Salam hangat dari ZkaaDev
+                {t.callsComingSoon}
               </p>
             </section>
           )}
 
-          {/* YOU */}
           {activeSection === "you" && (
             <section
               className={`section-animate flex-1 rounded-3xl p-6 ${neu.neuRaised}`}
@@ -1802,19 +2009,15 @@ export default function App() {
             </section>
           )}
 
-          {/* SETTINGS */}
           {activeSection === "settings-privasi" && (
             <section
               className={`section-animate flex-1 space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}
             >
-              <h2 className="text-lg font-bold">Settings • Privasi</h2>
+              <h2 className="text-lg font-bold">{t.privacyTitle}</h2>
               {[
-                { key: "lastSeen", label: "Tampilkan status terakhir dilihat" },
-                { key: "readReceipts", label: "Tampilkan centang baca pesan" },
-                {
-                  key: "profilePublic",
-                  label: "Izinkan orang lain melihat foto profil & bio",
-                },
+                { key: "lastSeen", label: t.privLastSeen },
+                { key: "readReceipts", label: t.privReadReceipts },
+                { key: "profilePublic", label: t.privPublicProfile },
               ].map((item) => (
                 <label
                   key={item.key}
@@ -1841,7 +2044,7 @@ export default function App() {
             <section
               className={`section-animate flex-1 space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}
             >
-              <h2 className="text-lg font-bold">Settings • Bahasa</h2>
+              <h2 className="text-lg font-bold">{t.languageTitle}</h2>
               <div className="grid max-w-sm grid-cols-1 gap-3">
                 {["Bahasa Indonesia", "English", "Jawa"].map((lang) => (
                   <button
@@ -1863,23 +2066,17 @@ export default function App() {
             <section
               className={`section-animate max-w-md flex-1 space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}
             >
-              <h2 className="text-lg font-bold">Settings • Tampilan</h2>
-              <p className={`text-xs ${neu.muted}`}>
-                Pilih tampilan Neumorphism Hitam Putih:
-              </p>
+              <h2 className="text-lg font-bold">{t.appearanceTitle}</h2>
+              <p className={`text-xs ${neu.muted}`}>{t.appearanceDesc}</p>
               <ThreeWayThemeToggle theme={theme} onChange={setTheme} neu={neu} />
             </section>
           )}
 
-          {/* TOOLS: TIKTOK DOWNLOADER */}
           {activeSection === "tools-tiktok" && (
             <section
               className={`section-animate max-w-xl flex-1 space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}
             >
-              <h2 className="text-lg font-bold">Tools • Tiktok Downloader</h2>
-              <p className={`text-xs ${neu.muted}`}>
-                Tempel tautan video TikTok untuk memproses unduhan.
-              </p>
+              <h2 className="text-lg font-bold">Tools • {t.tiktok}</h2>
               <form
                 onSubmit={handleTiktokSubmit}
                 className="flex flex-col gap-3 sm:flex-row"
@@ -1896,7 +2093,7 @@ export default function App() {
                   type="submit"
                   className={`h-11 rounded-xl px-5 text-sm font-semibold ${neu.btnPrimary}`}
                 >
-                  Proses Link
+                  {t.sendBtn}
                 </button>
               </form>
               {tiktokStatus && (
@@ -1912,7 +2109,6 @@ export default function App() {
             </section>
           )}
 
-          {/* ABOUT RYSCHAT */}
           {activeSection === "about" && (
             <section
               className={`section-animate max-w-2xl flex-1 space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}
@@ -1989,26 +2185,23 @@ export default function App() {
             </section>
           )}
 
-          {/* SEARCH MESSEAGE */}
           {activeSection === "search" && (
             <section
               className={`section-animate flex-1 space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}
-            >
-              <h2 className="text-lg font-bold">Search messeage</h2>
+           >
+              <h2 className="text-lg font-bold">{t.searchMessage}</h2>
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari kata kunci di dalam pesan..."
+                placeholder={t.searchMsgPlaceholder}
                 className={`h-11 w-full rounded-xl px-3.5 text-sm outline-none ${neu.neuInset}`}
               />
 
               {searchQuery.trim() && (
                 <div className="space-y-2.5">
                   {searchResults.length === 0 ? (
-                    <p className={`text-xs ${neu.muted}`}>
-                      Tidak ada pesan yang cocok.
-                    </p>
+                    <p className={`text-xs ${neu.muted}`}>{t.noMsgMatch}</p>
                   ) : (
                     searchResults.map((item, idx) => (
                       <button
