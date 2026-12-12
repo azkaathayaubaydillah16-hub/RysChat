@@ -141,8 +141,8 @@ const UI_TEXT = {
     searchUserDesc:
       "Ketik username yang terdaftar untuk mencari pengguna",
     searchUserPlaceholder: "Ketik username...",
-    updatesDesc: "Cerita foto, video, atau teks",
-    createStoryTitle: "Buat Cerita Baru",
+    updatesDesc: "Cerita foto, video, atau teks (1 tempat per user)",
+    createStoryTitle: "Buat / Perbarui Cerita",
     storyPlaceholder: "Tulis cerita teks atau caption...",
     pickMediaBtn: "+ Pilih Foto / Video",
     postStoryBtn: "Posting Cerita",
@@ -197,8 +197,8 @@ const UI_TEXT = {
     captionPlaceholder: "Add caption (optional)...",
     searchUserDesc: "Type a registered username to find a user",
     searchUserPlaceholder: "Type username...",
-    updatesDesc: "Photo, video, or text stories",
-    createStoryTitle: "Create New Story",
+    updatesDesc: "Photo, video, or text stories (1 card per user)",
+    createStoryTitle: "Create / Update Story",
     storyPlaceholder: "Write a text story or caption...",
     pickMediaBtn: "+ Choose Photo / Video",
     postStoryBtn: "Post Story",
@@ -254,8 +254,8 @@ const UI_TEXT = {
     searchUserDesc:
       "Ketik username sing kadhaptar kanggo nggoleki panganggo",
     searchUserPlaceholder: "Ketik username...",
-    updatesDesc: "Crita foto, video, utawa teks",
-    createStoryTitle: "Gawe Crita Anyar",
+    updatesDesc: "Crita foto, video, utawa teks (1 panggonan saben user)",
+    createStoryTitle: "Gawe / Anyari Crita",
     storyPlaceholder: "Tulis crita teks utawa caption...",
     pickMediaBtn: "+ Pilih Foto / Video",
     postStoryBtn: "Kirim Crita",
@@ -278,6 +278,63 @@ const UI_TEXT = {
     avatarFailedMsg:
       "Foto profil katon ing piranti iki, nanging gagal kesimpen menyang database.",
   },
+  Sunda: {
+    openSidebarHint: "Klik logo pikeun muka sidebar",
+    modeLabel: "Mode",
+    accountDetail: "Rincian akun",
+    logoutBtn: "Kaluar Akun",
+    menuGroup: "Menu Ryschat",
+    chat: "Obrolan",
+    searchUser: "Search user",
+    updates: "Pangéling / Carita",
+    calls: "Telepon",
+    you: "Anjeun",
+    settingsGroup: "Setélan",
+    privacy: "Privasi",
+    language: "Basa",
+    appearance: "Tampilan",
+    toolsGroup: "Parabot",
+    tiktok: "Tiktok Downloader",
+    about: "Ngeunaan Ryschat",
+    searchMessage: "Téangan pesen",
+    chatSubtitle:
+      "Kosong mun akun anyar; bakal muncul mun aya pesen asup atawa dikirim",
+    noChatTitle: "Tacan aya obrolan",
+    noChatDesc:
+      "Halaman obrolan masih kosong. Anggo Search user pikeun ngirim pesen atawa antosan pesen asup.",
+    unrepliedBadge: "Tacan dibales",
+    backBtn: "Balik",
+    mediaBtn: "Média",
+    sendBtn: "Kirim",
+    messagePlaceholder: "Tulis pesen...",
+    captionPlaceholder: "Tambahkeun caption (opsional)...",
+    searchUserDesc:
+      "Ketik username nu kadaptar pikeun néangan pamaké",
+    searchUserPlaceholder: "Ketik username...",
+    updatesDesc: "Carita poto, pidéo, atawa téks (1 tempat per user)",
+    createStoryTitle: "Jieun / Apdét Carita",
+    storyPlaceholder: "Tulis carita téks atawa caption...",
+    pickMediaBtn: "+ Pilih Poto / Pidééo",
+    postStoryBtn: "Kirim Carita",
+    noStoryTitle: "Tacan aya carita",
+    noStoryDesc: "Tacan aya pangéling nu diposting.",
+    callsComingSoon:
+      "Fitur ieu bakal énggal sayogi, mangga sabar sareng anggo heula nu aya. Salam haneut ti ZkaaDev",
+    privacyTitle: "Setélan • Privasi",
+    privLastSeen: "Tampilkeun status panungtung katingali",
+    privReadReceipts: "Tampilkeun tanda pesen dibaca",
+    privPublicProfile: "Idinan batur ningali poto profil & bio",
+    languageTitle: "Setélan • Basa",
+    appearanceTitle: "Setélan • Tampilan",
+    appearanceDesc: "Pilih tampilan Neumorphism Hideung Bodas:",
+    searchMsgPlaceholder: "Téangan kecap dina jero pesen...",
+    noMsgMatch: "Euweuh pesen nu cocog.",
+    changeAvatarBtn: "Pilih Poto ti Galéri",
+    savingAvatarBtn: "Nyimpen poto...",
+    avatarUpdatedMsg: "Poto profil hasil diropéa.",
+    avatarFailedMsg:
+      "Poto profil katingali dina alat ieu, tapi gagal kasimpen ka database.",
+  },
 };
 
 function makePairRoomId(a, b) {
@@ -287,7 +344,23 @@ function makePairRoomId(a, b) {
     .join("__");
 }
 
-function compressImageToDataUrl(file, maxSize = 360, quality = 0.78) {
+function sanitizeDocId(val) {
+  return String(val || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, "_");
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Gagal membaca file"));
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.readAsDataURL(file);
+  });
+}
+
+function compressImageToDataUrl(file, maxSize = 640, quality = 0.78) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error("Gagal membaca file gambar"));
@@ -496,7 +569,7 @@ function LoginScreen({ usersDb, onRegisterNewAccount, onLoginSuccess }) {
 
       setSubmitting(true);
       try {
-        const docId = cleanUser.toLowerCase().replace(/[^a-z0-9_-]/g, "_");
+        const docId = sanitizeDocId(cleanUser);
         const newUser = {
           uid: docId,
           username: cleanUser,
@@ -783,6 +856,8 @@ export default function App() {
   const [stories, setStories] = useState([]);
   const [storyText, setStoryText] = useState("");
   const [storyMedia, setStoryMedia] = useState(null);
+  const [storyFeedback, setStoryFeedback] = useState("");
+  const [postingStory, setPostingStory] = useState(false);
   const storyInputRef = useRef(null);
 
   const [privacy, setPrivacy] = useState({
@@ -1012,6 +1087,35 @@ export default function App() {
     [chatThreads, activeChatId]
   );
 
+  const groupedStoriesByUser = useMemo(() => {
+    const map = new Map();
+    for (const st of stories) {
+      const authorKey = sanitizeDocId(st.author || "unknown");
+      if (!map.has(authorKey)) {
+        map.set(authorKey, {
+          author: st.author || "unknown",
+          items: [],
+        });
+      }
+      map.get(authorKey).items.push(st);
+    }
+
+    return Array.from(map.values()).map((group) => {
+      const sortedItems = [...group.items].sort((a, b) => {
+        const ta =
+          a.updatedAtMs || Number(String(a.id || "").replace(/\D/g, "")) || 0;
+        const tb =
+          b.updatedAtMs || Number(String(b.id || "").replace(/\D/g, "")) || 0;
+        return tb - ta;
+      });
+      return {
+        author: group.author,
+        latest: sortedItems[0],
+        items: sortedItems,
+      };
+    });
+  }, [stories]);
+
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [activeChat?.messages?.length, activeChatId]);
@@ -1068,13 +1172,8 @@ export default function App() {
     setAvatarFeedback("");
 
     try {
-      const compressedDataUrl = await compressImageToDataUrl(file);
-      const userDocId = String(
-        account.uid || account.username || ""
-      )
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9_-]/g, "_");
+      const compressedDataUrl = await compressImageToDataUrl(file, 360, 0.78);
+      const userDocId = sanitizeDocId(account.uid || account.username);
 
       setAccount((prev) => ({ ...prev, avatar: compressedDataUrl }));
       setUsersDb((prev) =>
@@ -1121,6 +1220,7 @@ export default function App() {
     setActiveSection(sec);
     setChatFeedback("");
     setAvatarFeedback("");
+    setStoryFeedback("");
     if (sec !== "chat") {
       setActiveChatId(null);
     }
@@ -1153,19 +1253,35 @@ export default function App() {
     setActiveSection("chat");
   };
 
-  const handlePickMedia = (e) => {
+  const handlePickMedia = async (e) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     const isVideo = file.type.startsWith("video/");
     const isImage = file.type.startsWith("image/");
     if (!isVideo && !isImage) return;
 
-    setPendingMedia({
-      type: isVideo ? "video" : "image",
-      url: URL.createObjectURL(file),
-      name: file.name,
-    });
-    e.target.value = "";
+    if (isImage) {
+      const dataUrl = await compressImageToDataUrl(file, 720, 0.78);
+      setPendingMedia({
+        type: "image",
+        url: dataUrl,
+        name: file.name,
+      });
+    } else {
+      if (file.size > 750 * 1024) {
+        setChatFeedback(
+          "Ukuran video terlalu besar untuk disimpan permanen di Firestore (maks ~750 KB)."
+        );
+        return;
+      }
+      const dataUrl = await readFileAsDataUrl(file);
+      setPendingMedia({
+        type: "video",
+        url: dataUrl,
+        name: file.name,
+      });
+    }
   };
 
   const handleSendMessage = async (e) => {
@@ -1279,51 +1395,89 @@ export default function App() {
     }
   };
 
-  const handlePickStoryMedia = (e) => {
+  const handlePickStoryMedia = async (e) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     const isVideo = file.type.startsWith("video/");
     const isImage = file.type.startsWith("image/");
     if (!isVideo && !isImage) return;
 
-    setStoryMedia({
-      type: isVideo ? "video" : "image",
-      url: URL.createObjectURL(file),
-    });
-    e.target.value = "";
+    setStoryFeedback("");
+
+    if (isImage) {
+      const compressed = await compressImageToDataUrl(file, 640, 0.78);
+      setStoryMedia({
+        type: "image",
+        url: compressed,
+      });
+    } else {
+      if (file.size > 750 * 1024) {
+        setStoryFeedback(
+          "Video terlalu besar untuk tersimpan setelah refresh (maks ~750 KB). Pakai foto atau video pendek/kecil."
+        );
+        return;
+      }
+      const dataUrl = await readFileAsDataUrl(file);
+      setStoryMedia({
+        type: "video",
+        url: dataUrl,
+      });
+    }
   };
 
   const handlePostStory = async (e) => {
     e.preventDefault();
+    if (postingStory) return;
     if (!storyText.trim() && !storyMedia) return;
 
-    const storyId = `s-${Date.now()}`;
+    setPostingStory(true);
+    setStoryFeedback("");
+
+    const nowMs = Date.now();
+    const userStoryDocId = `user_story_${sanitizeDocId(account.username)}`;
     const timeStr = new Date().toLocaleTimeString([], {
       hour: "2-digit",
       minute: "2-digit",
     });
 
     const created = {
-      id: storyId,
+      id: userStoryDocId,
       author: account.username,
       isMine: true,
       type: storyMedia ? storyMedia.type : "text",
       mediaUrl: storyMedia?.url || "",
       content: storyText.trim() || "Cerita baru",
       time: timeStr,
+      updatedAtMs: nowMs,
     };
 
-    try {
-      await setDoc(doc(db, "stories", storyId), {
-        ...created,
-        createdAt: serverTimestamp(),
-      });
-    } catch (_) {
-      setStories((prev) => [created, ...prev]);
-    }
+    setStories((prev) => {
+      const filtered = prev.filter(
+        (item) => sanitizeDocId(item.author) !== sanitizeDocId(account.username)
+      );
+      return [created, ...filtered];
+    });
 
-    setStoryText("");
-    setStoryMedia(null);
+    try {
+      await setDoc(
+        doc(db, "stories", userStoryDocId),
+        {
+          ...created,
+          createdAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+      setStoryText("");
+      setStoryMedia(null);
+    } catch (err) {
+      setStoryFeedback(
+        "Cerita tampil lokal, gagal simpan ke Firestore: " +
+          (err?.message || "cek rules/ukuran")
+      );
+    } finally {
+      setPostingStory(false);
+    }
   };
 
   const handleTiktokSubmit = (e) => {
@@ -1984,17 +2138,40 @@ export default function App() {
                   className={`w-full rounded-xl p-3 text-sm outline-none ${neu.neuRaised}`}
                 />
                 {storyMedia && (
-                  <div className="flex items-center justify-between rounded-xl px-3 py-2 text-xs">
-                    <span>{storyMedia.type}</span>
+                  <div className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {storyMedia.type === "image" ? (
+                        <img
+                          src={storyMedia.url}
+                          alt="Story preview"
+                          className="h-12 w-12 rounded-lg object-cover"
+                        />
+                      ) : (
+                        <video
+                          src={storyMedia.url}
+                          className="h-12 w-12 rounded-lg bg-black object-cover"
+                        />
+                      )}
+                      <span className="uppercase font-semibold">
+                        {storyMedia.type}
+                      </span>
+                    </div>
                     <button
                       type="button"
                       onClick={() => setStoryMedia(null)}
-                      className="underline"
+                      className={`rounded-lg px-2.5 py-1 ${neu.btnSubtle}`}
                     >
                       X
                     </button>
                   </div>
                 )}
+
+                {storyFeedback && (
+                  <div className="text-xs font-medium opacity-85">
+                    {storyFeedback}
+                  </div>
+                )}
+
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <input
                     ref={storyInputRef}
@@ -2012,14 +2189,15 @@ export default function App() {
                   </button>
                   <button
                     type="submit"
-                    className={`rounded-xl px-4 py-2 text-xs font-semibold ${neu.btnPrimary}`}
+                    disabled={postingStory}
+                    className={`rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-50 ${neu.btnPrimary}`}
                   >
-                    {t.postStoryBtn}
+                    {postingStory ? "..." : t.postStoryBtn}
                   </button>
                 </div>
               </form>
 
-              {stories.length === 0 ? (
+              {groupedStoriesByUser.length === 0 ? (
                 <div
                   className={`flex min-h-[240px] flex-col items-center justify-center rounded-2xl p-6 text-center ${neu.neuSolidEmpty}`}
                 >
@@ -2028,45 +2206,48 @@ export default function App() {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {stories.map((st) => (
-                    <div
-                      key={st.id}
-                      className={`overflow-hidden rounded-2xl ${neu.neuCard}`}
-                    >
-                      <div className="flex items-center justify-between px-3.5 py-2.5 text-xs">
-                        <span className="font-semibold">{st.author}</span>
-                        {st.time && (
-                          <span className={neu.muted}>{st.time}</span>
+                  {groupedStoriesByUser.map((group) => {
+                    const st = group.latest;
+                    return (
+                      <div
+                        key={group.author}
+                        className={`overflow-hidden rounded-2xl ${neu.neuCard}`}
+                      >
+                        <div className="flex items-center justify-between px-3.5 py-2.5 text-xs">
+                          <span className="font-semibold">{group.author}</span>
+                          {st?.time && (
+                            <span className={neu.muted}>{st.time}</span>
+                          )}
+                        </div>
+
+                        {st?.type === "image" && st.mediaUrl && (
+                          <img
+                            src={st.mediaUrl}
+                            alt={st.content || group.author}
+                            className="h-52 w-full object-cover"
+                          />
+                        )}
+                        {st?.type === "video" && st.mediaUrl && (
+                          <video
+                            src={st.mediaUrl}
+                            controls
+                            className="h-52 w-full bg-black object-cover"
+                          />
+                        )}
+                        {st?.type === "text" && (
+                          <div
+                            className={`flex h-52 items-center justify-center p-5 text-center text-base font-bold ${neu.neuInset}`}
+                          >
+                            {st.content}
+                          </div>
+                        )}
+
+                        {st?.type !== "text" && st?.content && (
+                          <div className="p-3.5 text-sm">{st.content}</div>
                         )}
                       </div>
-
-                      {st.type === "image" && st.mediaUrl && (
-                        <img
-                          src={st.mediaUrl}
-                          alt={st.content}
-                          className="h-52 w-full object-cover"
-                        />
-                      )}
-                      {st.type === "video" && st.mediaUrl && (
-                        <video
-                          src={st.mediaUrl}
-                          controls
-                          className="h-52 w-full bg-black object-cover"
-                        />
-                      )}
-                      {st.type === "text" && (
-                        <div
-                          className={`flex h-52 items-center justify-center p-5 text-center text-base font-bold ${neu.neuInset}`}
-                        >
-                          {st.content}
-                        </div>
-                      )}
-
-                      {st.type !== "text" && (
-                        <div className="p-3.5 text-sm">{st.content}</div>
-                      )}
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </section>
@@ -2179,18 +2360,20 @@ export default function App() {
             >
               <h2 className="text-lg font-bold">{t.languageTitle}</h2>
               <div className="grid max-w-sm grid-cols-1 gap-3">
-                {["Bahasa Indonesia", "English", "Jawa"].map((lang) => (
-                  <button
-                    key={lang}
-                    type="button"
-                    onClick={() => setLanguage(lang)}
-                    className={`rounded-2xl px-4 py-3 text-left text-sm transition ${
-                      language === lang ? neu.neuInset : neu.btnSubtle
-                    }`}
-                  >
-                    {lang}
-                  </button>
-                ))}
+                {["Bahasa Indonesia", "English", "Jawa", "Sunda"].map(
+                  (lang) => (
+                    <button
+                      key={lang}
+                      type="button"
+                      onClick={() => setLanguage(lang)}
+                      className={`rounded-2xl px-4 py-3 text-left text-sm transition ${
+                        language === lang ? neu.neuInset : neu.btnSubtle
+                      }`}
+                    >
+                      {lang}
+                    </button>
+                  )
+                )}
               </div>
             </section>
           )}
