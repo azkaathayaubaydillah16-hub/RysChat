@@ -36,7 +36,7 @@ const INITIAL_USERS_DB = [
     username: "ryschat_user",
     email: "user@ryschat.app",
     password: "RysChatSecret#2026",
-    bio: "RysChat member • Liquid Glass",
+    bio: "RysChat member • Neumorphism",
     avatar:
       "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80",
     followers: 0,
@@ -44,63 +44,66 @@ const INITIAL_USERS_DB = [
   },
 ];
 
-const THEMES = {
+const NEU_THEMES = {
   light: {
-    pageBg: "bg-[#f4f5f7] text-neutral-950",
-    glassPanel:
-      "bg-white/85 backdrop-blur-xl border border-neutral-950/10 shadow-[0_12px_36px_rgba(0,0,0,0.06)]",
-    glassCard:
-      "bg-white/95 backdrop-blur-xl border border-neutral-950/15 shadow-[0_6px_20px_rgba(0,0,0,0.04)]",
-    glassInset:
-      "bg-neutral-100/90 backdrop-blur-md border border-neutral-950/10 shadow-inner",
-    solidFill: "bg-[#f4f5f7] border border-neutral-950/10",
+    pageBg: "bg-[#e5e7eb] text-neutral-900",
+    neuRaised:
+      "bg-[#e5e7eb] shadow-[8px_8px_16px_#c5c8ce,-8px_-8px_16px_#ffffff] border border-white/60",
+    neuCard:
+      "bg-[#e5e7eb] shadow-[6px_6px_12px_#c5c8ce,-6px_-6px_12px_#ffffff] hover:shadow-[inset_3px_3px_7px_#c5c8ce,inset_-3px_-3px_7px_#ffffff] border border-white/60 transition-all",
+    neuInset:
+      "bg-[#e5e7eb] shadow-[inset_5px_5px_10px_#c5c8ce,inset_-5px_-5px_10px_#ffffff] border border-neutral-900/5",
+    neuSolidEmpty:
+      "bg-[#e5e7eb] shadow-[inset_6px_6px_14px_#c2c5cb,inset_-6px_-6px_14px_#ffffff] border border-white/70",
     btnSubtle:
-      "bg-white/90 hover:bg-neutral-100 text-neutral-900 border border-neutral-950/15 transition",
+      "bg-[#e5e7eb] text-neutral-900 shadow-[5px_5px_10px_#c5c8ce,-5px_-5px_10px_#ffffff] active:shadow-[inset_4px_4px_8px_#c5c8ce,inset_-4px_-4px_8px_#ffffff] border border-white/60 transition-all",
     btnPrimary:
-      "bg-neutral-950 hover:bg-neutral-800 text-white border border-neutral-950 transition",
+      "bg-neutral-900 text-white shadow-[5px_5px_12px_rgba(0,0,0,0.22),-3px_-3px_8px_#ffffff] active:shadow-[inset_3px_3px_7px_rgba(0,0,0,0.5)] border border-neutral-800 transition-all",
     muted: "text-neutral-500",
     bubbleThem:
-      "bg-neutral-200/85 backdrop-blur-md text-neutral-950 border border-neutral-950/10",
+      "bg-[#eceef2] text-neutral-900 shadow-[5px_5px_10px_#c5c8ce,-5px_-5px_10px_#ffffff] border border-white/60",
     bubbleMe:
-      "bg-neutral-950 text-white border border-neutral-950",
+      "bg-neutral-900 text-white shadow-[5px_5px_12px_rgba(0,0,0,0.25)] border border-neutral-800",
   },
   sunset: {
-    pageBg: "bg-[#111111] text-white",
-    glassPanel:
-      "bg-neutral-900/75 backdrop-blur-2xl border border-white/15 shadow-[0_14px_40px_rgba(0,0,0,0.45)]",
-    glassCard:
-      "bg-white/[0.06] backdrop-blur-xl border border-white/15 hover:bg-white/[0.1] transition",
-    glassInset:
-      "bg-black/55 backdrop-blur-md border border-white/10",
-    solidFill: "bg-[#121214] border border-white/10",
+    pageBg: "bg-[#1c1d21] text-neutral-100",
+    neuRaised:
+      "bg-[#1c1d21] shadow-[8px_8px_16px_#111215,-8px_-8px_16px_#27282d] border border-white/[0.05]",
+    neuCard:
+      "bg-[#1c1d21] shadow-[6px_6px_12px_#111215,-6px_-6px_12px_#27282d] active:shadow-[inset_4px_4px_8px_#111215,inset_-4px_-4px_8px_#27282d] border border-white/[0.05] transition-all",
+    neuInset:
+      "bg-[#1c1d21] shadow-[inset_5px_5px_10px_#111215,inset_-5px_-5px_10px_#27282d] border border-white/[0.04]",
+    neuSolidEmpty:
+      "bg-[#18191d] shadow-[inset_6px_6px_14px_#0e0f12,inset_-6px_-6px_14px_#222328] border border-white/[0.05]",
     btnSubtle:
-      "bg-white/[0.08] hover:bg-white/[0.15] text-white border border-white/15 transition",
+      "bg-[#1c1d21] text-neutral-100 shadow-[5px_5px_10px_#111215,-5px_-5px_10px_#27282d] active:shadow-[inset_4px_4px_8px_#111215,inset_-4px_-4px_8px_#27282d] border border-white/[0.05] transition-all",
     btnPrimary:
-      "bg-white hover:bg-neutral-200 text-neutral-950 border border-white transition",
+      "bg-white text-neutral-950 shadow-[5px_5px_12px_#0e0f12,-3px_-3px_8px_#2b2c32] active:shadow-[inset_3px_3px_6px_rgba(0,0,0,0.3)] border border-white transition-all",
     muted: "text-neutral-400",
     bubbleThem:
-      "bg-white/[0.08] backdrop-blur-md text-white border border-white/15",
+      "bg-[#212227] text-neutral-100 shadow-[5px_5px_10px_#111215,-4px_-4px_8px_#2b2c32] border border-white/[0.05]",
     bubbleMe:
-      "bg-white text-neutral-950 border border-white",
+      "bg-white text-neutral-950 shadow-[5px_5px_12px_#0e0f12] border border-white",
   },
   dark: {
-    pageBg: "bg-[#09090b] text-white",
-    glassPanel:
-      "bg-[#111113]/85 backdrop-blur-2xl border border-white/15 shadow-[0_14px_40px_rgba(0,0,0,0.65)]",
-    glassCard:
-      "bg-white/[0.05] backdrop-blur-xl border border-white/10 hover:bg-white/[0.09] transition",
-    glassInset:
-      "bg-[#09090b]/90 backdrop-blur-md border border-white/10",
-    solidFill: "bg-[#0e0e11] border border-white/10",
+    pageBg: "bg-[#131417] text-neutral-100",
+    neuRaised:
+      "bg-[#131417] shadow-[8px_8px_16px_#090a0c,-8px_-8px_16px_#1d1e22] border border-white/[0.04]",
+    neuCard:
+      "bg-[#131417] shadow-[6px_6px_12px_#090a0c,-6px_-6px_12px_#1d1e22] active:shadow-[inset_4px_4px_8px_#090a0c,inset_-4px_-4px_8px_#1d1e22] border border-white/[0.04] transition-all",
+    neuInset:
+      "bg-[#131417] shadow-[inset_5px_5px_10px_#090a0c,inset_-5px_-5px_10px_#1d1e22] border border-white/[0.03]",
+    neuSolidEmpty:
+      "bg-[#101114] shadow-[inset_6px_6px_14px_#07080a,inset_-6px_-6px_14px_#191a1e] border border-white/[0.04]",
     btnSubtle:
-      "bg-white/[0.07] hover:bg-white/[0.14] text-white border border-white/15 transition",
+      "bg-[#131417] text-neutral-100 shadow-[5px_5px_10px_#090a0c,-5px_-5px_10px_#1d1e22] active:shadow-[inset_4px_4px_8px_#090a0c,inset_-4px_-4px_8px_#1d1e22] border border-white/[0.04] transition-all",
     btnPrimary:
-      "bg-white hover:bg-neutral-200 text-neutral-950 border border-white transition",
+      "bg-white text-neutral-950 shadow-[5px_5px_12px_#07080a,-3px_-3px_8px_#212227] active:shadow-[inset_3px_3px_6px_rgba(0,0,0,0.3)] border border-white transition-all",
     muted: "text-neutral-400",
     bubbleThem:
-      "bg-white/[0.07] backdrop-blur-md text-white border border-white/15",
+      "bg-[#17181c] text-neutral-100 shadow-[5px_5px_10px_#090a0c,-4px_-4px_8px_#202126] border border-white/[0.04]",
     bubbleMe:
-      "bg-white text-neutral-950 border border-white",
+      "bg-white text-neutral-950 shadow-[5px_5px_12px_#07080a] border border-white",
   },
 };
 
@@ -117,31 +120,31 @@ function InteractivePanda({ isPasswordFocused, lookOffset = 0 }) {
       {/* Kuping menyatu ke kepala */}
       <div
         aria-hidden="true"
-        className="absolute top-2 left-5 h-12 w-12 rounded-full bg-neutral-950 border border-white/15 transition-transform duration-300"
+        className="absolute top-2 left-5 h-12 w-12 rounded-full bg-[#090a0c] border border-white/10 transition-transform duration-300"
       />
       <div
         aria-hidden="true"
-        className="absolute top-2 right-5 h-12 w-12 rounded-full bg-neutral-950 border border-white/15 transition-transform duration-300"
+        className="absolute top-2 right-5 h-12 w-12 rounded-full bg-[#090a0c] border border-white/10 transition-transform duration-300"
       />
       <div
         aria-hidden="true"
-        className="absolute top-5 left-9 h-7 w-8 rounded-full bg-neutral-950"
+        className="absolute top-5 left-9 h-7 w-8 rounded-full bg-[#090a0c]"
       />
       <div
         aria-hidden="true"
-        className="absolute top-5 right-9 h-7 w-8 rounded-full bg-neutral-950"
+        className="absolute top-5 right-9 h-7 w-8 rounded-full bg-[#090a0c]"
       />
 
       {/* Kepala Panda */}
-      <div className="relative z-10 flex h-24 w-32 flex-col items-center justify-center rounded-[46px] bg-white border border-neutral-200 shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
+      <div className="relative z-10 flex h-24 w-32 flex-col items-center justify-center rounded-[46px] bg-white border border-neutral-200 shadow-[6px_6px_16px_#07080a,-3px_-3px_10px_#232429]">
         <div
           style={{ transform: `translateX(${lookOffset}px)` }}
           className="flex items-center justify-center gap-4 transition-transform duration-200"
         >
-          <div className="relative flex h-9 w-8 items-center justify-center rounded-full bg-neutral-950">
+          <div className="relative flex h-9 w-8 items-center justify-center rounded-full bg-[#131417]">
             <span className="h-3.5 w-3.5 rounded-full bg-white translate-x-0.5 -translate-y-0.5" />
           </div>
-          <div className="relative flex h-9 w-8 items-center justify-center rounded-full bg-neutral-950">
+          <div className="relative flex h-9 w-8 items-center justify-center rounded-full bg-[#131417]">
             <span className="h-3.5 w-3.5 rounded-full bg-white -translate-x-0.5 -translate-y-0.5" />
           </div>
         </div>
@@ -149,10 +152,10 @@ function InteractivePanda({ isPasswordFocused, lookOffset = 0 }) {
         <div className="mt-1 flex w-full items-center justify-between px-4">
           <span className="h-2 w-3.5 rounded-full bg-neutral-300" />
           <div className="flex flex-col items-center">
-            <span className="h-2.5 w-3.5 rounded-b-full bg-neutral-950" />
+            <span className="h-2.5 w-3.5 rounded-b-full bg-[#131417]" />
             <div className="flex -mt-0.5">
-              <span className="h-2 w-2.5 rounded-bl-full border-b-2 border-l-2 border-neutral-950" />
-              <span className="h-2 w-2.5 rounded-br-full border-b-2 border-r-2 border-neutral-950" />
+              <span className="h-2 w-2.5 rounded-bl-full border-b-2 border-l-2 border-[#131417]" />
+              <span className="h-2 w-2.5 rounded-br-full border-b-2 border-r-2 border-[#131417]" />
             </div>
           </div>
           <span className="h-2 w-3.5 rounded-full bg-neutral-300" />
@@ -161,7 +164,7 @@ function InteractivePanda({ isPasswordFocused, lookOffset = 0 }) {
         {/* Tangan panda naik menutup mata saat fokus ke password */}
         <div
           aria-hidden="true"
-          className={`absolute left-2 h-8 w-9 rounded-full bg-neutral-950 border border-white/25 transition-all duration-300 ease-out ${
+          className={`absolute left-2 h-8 w-9 rounded-full bg-[#131417] border border-white/20 transition-all duration-300 ease-out ${
             isPasswordFocused
               ? "top-5 translate-x-4 rotate-12 scale-105"
               : "top-[74px] -translate-x-2 rotate-0"
@@ -169,7 +172,7 @@ function InteractivePanda({ isPasswordFocused, lookOffset = 0 }) {
         />
         <div
           aria-hidden="true"
-          className={`absolute right-2 h-8 w-9 rounded-full bg-neutral-950 border border-white/25 transition-all duration-300 ease-out ${
+          className={`absolute right-2 h-8 w-9 rounded-full bg-[#131417] border border-white/20 transition-all duration-300 ease-out ${
             isPasswordFocused
               ? "top-5 -translate-x-4 -rotate-12 scale-105"
               : "top-[74px] translate-x-2 rotate-0"
@@ -299,7 +302,7 @@ function LoginScreen({ usersDb, onRegisterNewAccount, onLoginSuccess }) {
           username: cleanUser,
           email: cleanEmail,
           password: cleanPass,
-          bio: "RysChat member • Liquid Glass",
+          bio: "RysChat member • Neumorphism",
           avatar:
             "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80",
           followers: 0,
@@ -324,7 +327,7 @@ function LoginScreen({ usersDb, onRegisterNewAccount, onLoginSuccess }) {
     <div
       ref={cardRef}
       onMouseMove={handlePointerParallax}
-      className="relative min-h-screen w-full overflow-hidden bg-[#09090b] text-white flex flex-col items-center justify-center px-4 py-8"
+      className="relative min-h-screen w-full overflow-hidden bg-[#131417] text-neutral-100 flex flex-col items-center justify-center px-4 py-8"
     >
       <div
         aria-hidden="true"
@@ -332,7 +335,7 @@ function LoginScreen({ usersDb, onRegisterNewAccount, onLoginSuccess }) {
         style={{ backgroundImage: "url('/ryschat-parallax.jpg')" }}
       />
 
-      <div className="panda-login-card relative z-10 w-full max-w-md rounded-[28px] bg-white/[0.06] backdrop-blur-2xl border border-white/15 p-6 shadow-[0_25px_70px_rgba(0,0,0,0.85)]">
+      <div className="panda-login-card relative z-10 w-full max-w-md rounded-[28px] bg-[#131417] shadow-[10px_10px_24px_#08090b,-10px_-10px_24px_#1e1f24] border border-white/[0.05] p-6">
         <div className="-mt-16 mb-2">
           <InteractivePanda
             isPasswordFocused={isPasswordFocused}
@@ -351,7 +354,7 @@ function LoginScreen({ usersDb, onRegisterNewAccount, onLoginSuccess }) {
           </p>
         </div>
 
-        <div className="mt-6 rounded-2xl bg-black/55 backdrop-blur-md border border-white/10 p-4">
+        <div className="mt-6 rounded-2xl bg-[#131417] shadow-[inset_5px_5px_10px_#090a0c,inset_-5px_-5px_10px_#1d1e22] border border-white/[0.04] p-4">
           <h2 className="text-base font-bold text-white">
             {mode === "login" ? "Login Account" : "Create Account"}
           </h2>
@@ -362,14 +365,14 @@ function LoginScreen({ usersDb, onRegisterNewAccount, onLoginSuccess }) {
           </p>
 
           {errorMsg && (
-            <div className="mt-3 rounded-xl border border-white/30 bg-white/10 px-3 py-2 text-xs font-medium text-white">
+            <div className="mt-3 rounded-xl border border-white/25 bg-[#1b1c20] px-3 py-2 text-xs font-medium text-white">
               {errorMsg}
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="mt-4 space-y-3">
             {mode === "login" ? (
-              <div className="flex items-center gap-2.5 rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 focus-within:border-white/50">
+              <div className="flex items-center gap-2.5 rounded-xl bg-[#131417] shadow-[inset_4px_4px_8px_#090a0c,inset_-4px_-4px_8px_#1d1e22] border border-white/[0.04] px-3.5 py-2.5 focus-within:border-white/30">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
                   ID
                 </span>
@@ -384,7 +387,7 @@ function LoginScreen({ usersDb, onRegisterNewAccount, onLoginSuccess }) {
               </div>
             ) : (
               <>
-                <div className="flex items-center gap-2.5 rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 focus-within:border-white/50">
+                <div className="flex items-center gap-2.5 rounded-xl bg-[#131417] shadow-[inset_4px_4px_8px_#090a0c,inset_-4px_-4px_8px_#1d1e22] border border-white/[0.04] px-3.5 py-2.5 focus-within:border-white/30">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
                     USER
                   </span>
@@ -400,7 +403,7 @@ function LoginScreen({ usersDb, onRegisterNewAccount, onLoginSuccess }) {
                   />
                 </div>
 
-                <div className="flex items-center gap-2.5 rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 focus-within:border-white/50">
+                <div className="flex items-center gap-2.5 rounded-xl bg-[#131417] shadow-[inset_4px_4px_8px_#090a0c,inset_-4px_-4px_8px_#1d1e22] border border-white/[0.04] px-3.5 py-2.5 focus-within:border-white/30">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
                     MAIL
                   </span>
@@ -418,7 +421,7 @@ function LoginScreen({ usersDb, onRegisterNewAccount, onLoginSuccess }) {
               </>
             )}
 
-            <div className="flex items-center gap-2.5 rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 focus-within:border-white/50">
+            <div className="flex items-center gap-2.5 rounded-xl bg-[#131417] shadow-[inset_4px_4px_8px_#090a0c,inset_-4px_-4px_8px_#1d1e22] border border-white/[0.04] px-3.5 py-2.5 focus-within:border-white/30">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
                 PW
               </span>
@@ -446,7 +449,7 @@ function LoginScreen({ usersDb, onRegisterNewAccount, onLoginSuccess }) {
             <button
               type="submit"
               disabled={submitting}
-              className="mt-1 w-full rounded-xl bg-white hover:bg-neutral-200 disabled:opacity-50 py-2.5 text-sm font-semibold text-neutral-950 transition"
+              className="mt-1 w-full rounded-xl bg-white hover:bg-neutral-200 disabled:opacity-50 py-2.5 text-sm font-semibold text-neutral-950 shadow-[4px_4px_10px_#08090b] transition"
             >
               {submitting
                 ? "Memproses..."
@@ -490,34 +493,34 @@ function LoginScreen({ usersDb, onRegisterNewAccount, onLoginSuccess }) {
         </div>
 
         <div className="mt-4 text-center text-[10px] font-semibold tracking-[0.22em] text-neutral-500 uppercase">
-          RYSCHAT • LIQUID GLASS
+          RYSCHAT • NEUMORPHISM
         </div>
       </div>
     </div>
   );
 }
 
-function ThreeWayThemeToggle({ theme, onChange, glass }) {
+function ThreeWayThemeToggle({ theme, onChange, neu }) {
   const index = theme === "light" ? 0 : theme === "sunset" ? 1 : 2;
 
   return (
     <div className="w-full select-none">
       <div
-        className={`relative flex items-center justify-between rounded-full p-1 ${glass.glassInset}`}
+        className={`relative flex items-center justify-between rounded-full p-1 ${neu.neuInset}`}
       >
         <span
           aria-hidden="true"
           style={{ transform: `translateX(${index * 100}%)` }}
           className={`absolute top-1 left-1 h-9 w-[calc((100%-8px)/3)] rounded-full transition-transform duration-300 ease-out ${
             theme === "light"
-              ? "bg-neutral-950 shadow-sm"
+              ? "bg-neutral-900 shadow-sm"
               : "bg-white shadow-sm"
           }`}
         />
 
         {[
           { id: "light", label: "Light" },
-          { id: "sunset", label: "Glass" },
+          { id: "sunset", label: "Slate" },
           { id: "dark", label: "Dark" },
         ].map((item) => {
           const active = theme === item.id;
@@ -589,7 +592,7 @@ export default function App() {
   const rootRef = useRef(null);
   const mainRef = useRef(null);
 
-  const glass = THEMES[theme];
+  const neu = NEU_THEMES[theme];
 
   // Realtime listener: koleksi `users` di Firestore
   useEffect(() => {
@@ -1027,33 +1030,33 @@ export default function App() {
     <div
       ref={rootRef}
       onMouseMove={handleMouseMoveParallax}
-      className={`relative min-h-screen w-full overflow-x-hidden transition-colors duration-300 ${glass.pageBg}`}
+      className={`relative min-h-screen w-full overflow-x-hidden transition-colors duration-300 ${neu.pageBg}`}
     >
       <div
         aria-hidden="true"
-        className="parallax-bg-layer parallax-pointer-deep pointer-events-none fixed -inset-12 bg-cover bg-center opacity-15 grayscale contrast-125 scale-110 will-change-transform"
+        className="parallax-bg-layer parallax-pointer-deep pointer-events-none fixed -inset-12 bg-cover bg-center opacity-10 grayscale contrast-125 scale-110 will-change-transform"
         style={{ backgroundImage: "url('/ryschat-parallax.jpg')" }}
       />
       <div
         aria-hidden="true"
-        className="parallax-orb-left parallax-pointer-mid pointer-events-none fixed -top-24 -left-24 h-72 w-72 rounded-full bg-white/[0.05] blur-3xl will-change-transform"
+        className="parallax-orb-left parallax-pointer-mid pointer-events-none fixed -top-24 -left-24 h-72 w-72 rounded-full bg-white/[0.03] blur-3xl will-change-transform"
       />
       <div
         aria-hidden="true"
-        className="parallax-orb-right parallax-pointer-mid pointer-events-none fixed bottom-10 -right-24 h-80 w-80 rounded-full bg-white/[0.04] blur-3xl will-change-transform"
+        className="parallax-orb-right parallax-pointer-mid pointer-events-none fixed bottom-10 -right-24 h-80 w-80 rounded-full bg-white/[0.02] blur-3xl will-change-transform"
       />
 
       {sidebarOpen && (
         <div
           onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 z-30 bg-black/50 backdrop-blur-sm"
+          className="fixed inset-0 z-30 bg-black/50 backdrop-blur-[2px]"
         />
       )}
 
-      {/* SIDEBAR LIQUID GLASS (KIRI) */}
+      {/* SIDEBAR NEUMORPHISM (KIRI) */}
       <aside
         className={`fixed top-3 bottom-3 left-3 z-40 flex w-[310px] max-w-[88vw] flex-col justify-between rounded-3xl p-3.5 transition-all duration-300 ease-out ${
-          glass.glassPanel
+          neu.neuRaised
         } ${
           sidebarOpen
             ? "translate-x-0 opacity-100"
@@ -1069,14 +1072,14 @@ export default function App() {
               title="Tutup Sidebar"
             >
               <span
-                className={`flex h-9 w-9 items-center justify-center rounded-2xl text-sm font-black ${glass.btnPrimary}`}
+                className={`flex h-9 w-9 items-center justify-center rounded-2xl text-sm font-black ${neu.btnPrimary}`}
               >
                 R
               </span>
               <div>
                 <div className="text-sm font-bold tracking-tight">RysChat</div>
-                <div className={`text-[10px] ${glass.muted}`}>
-                  Liquid Glass
+                <div className={`text-[10px] ${neu.muted}`}>
+                  Neumorphism UI
                 </div>
               </div>
             </button>
@@ -1084,14 +1087,14 @@ export default function App() {
             <button
               type="button"
               onClick={() => setSidebarOpen(false)}
-              className={`h-8 w-8 rounded-xl text-xs font-bold ${glass.btnSubtle}`}
+              className={`h-8 w-8 rounded-xl text-xs font-bold ${neu.btnSubtle}`}
               aria-label="Tutup sidebar"
             >
               X
             </button>
           </div>
 
-          <div className={`rounded-2xl p-2.5 ${glass.glassInset}`}>
+          <div className={`rounded-2xl p-2.5 ${neu.neuInset}`}>
             <button
               type="button"
               onClick={() => setAccountOpen((prev) => !prev)}
@@ -1101,13 +1104,13 @@ export default function App() {
                 <img
                   src={account.avatar}
                   alt={account.username}
-                  className="h-10 w-10 shrink-0 rounded-full object-cover grayscale border border-current/20"
+                  className="h-10 w-10 shrink-0 rounded-full object-cover grayscale border border-current/15"
                 />
                 <div className="min-w-0">
                   <div className="truncate text-sm font-semibold">
                     {account.username}
                   </div>
-                  <div className={`truncate text-[11px] ${glass.muted}`}>
+                  <div className={`truncate text-[11px] ${neu.muted}`}>
                     Detail akun
                   </div>
                 </div>
@@ -1121,7 +1124,7 @@ export default function App() {
               <div className="mt-2.5 space-y-2 border-t border-current/10 pt-2.5 text-xs">
                 <div>
                   <span
-                    className={`block text-[10px] uppercase tracking-wider ${glass.muted}`}
+                    className={`block text-[10px] uppercase tracking-wider ${neu.muted}`}
                   >
                     Username
                   </span>
@@ -1129,7 +1132,7 @@ export default function App() {
                 </div>
                 <div>
                   <span
-                    className={`block text-[10px] uppercase tracking-wider ${glass.muted}`}
+                    className={`block text-[10px] uppercase tracking-wider ${neu.muted}`}
                   >
                     Email
                   </span>
@@ -1137,7 +1140,7 @@ export default function App() {
                 </div>
                 <div>
                   <span
-                    className={`block text-[10px] uppercase tracking-wider ${glass.muted}`}
+                    className={`block text-[10px] uppercase tracking-wider ${neu.muted}`}
                   >
                     Password
                   </span>
@@ -1148,7 +1151,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setShowPassword((s) => !s)}
-                      className={`rounded-lg px-2 py-0.5 text-[11px] ${glass.btnSubtle}`}
+                      className={`rounded-lg px-2 py-0.5 text-[11px] ${neu.btnSubtle}`}
                     >
                       {showPassword ? "Hide" : "Show"}
                     </button>
@@ -1161,7 +1164,7 @@ export default function App() {
                       setSidebarOpen(false);
                       setIsAuthenticated(false);
                     }}
-                    className={`w-full rounded-xl py-1.5 text-xs font-semibold ${glass.btnSubtle}`}
+                    className={`w-full rounded-xl py-1.5 text-xs font-semibold ${neu.btnSubtle}`}
                   >
                     Keluar Akun
                   </button>
@@ -1175,7 +1178,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => toggleGroup("ryschatMenu")}
-                className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition ${glass.btnSubtle}`}
+                className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition ${neu.btnSubtle}`}
               >
                 <span className="font-medium">Ryschat Menu</span>
                 <span className="text-xs opacity-70">
@@ -1197,9 +1200,7 @@ export default function App() {
                       type="button"
                       onClick={() => selectSection(sub.id)}
                       className={`flex w-full items-center rounded-xl px-3 py-1.5 text-left transition ${
-                        activeSection === sub.id
-                          ? glass.btnPrimary
-                          : glass.btnSubtle
+                        activeSection === sub.id ? neu.neuInset : neu.btnSubtle
                       }`}
                     >
                       {sub.label}
@@ -1213,7 +1214,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => toggleGroup("settings")}
-                className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition ${glass.btnSubtle}`}
+                className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition ${neu.btnSubtle}`}
               >
                 <span className="font-medium">Settings</span>
                 <span className="text-xs opacity-70">
@@ -1233,9 +1234,7 @@ export default function App() {
                       type="button"
                       onClick={() => selectSection(sub.id)}
                       className={`flex w-full items-center rounded-xl px-3 py-1.5 text-left transition ${
-                        activeSection === sub.id
-                          ? glass.btnPrimary
-                          : glass.btnSubtle
+                        activeSection === sub.id ? neu.neuInset : neu.btnSubtle
                       }`}
                     >
                       {sub.label}
@@ -1249,7 +1248,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => toggleGroup("tools")}
-                className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition ${glass.btnSubtle}`}
+                className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition ${neu.btnSubtle}`}
               >
                 <span className="font-medium">Tools</span>
                 <span className="text-xs opacity-70">
@@ -1264,8 +1263,8 @@ export default function App() {
                     onClick={() => selectSection("tools-tiktok")}
                     className={`flex w-full items-center rounded-xl px-3 py-1.5 text-left transition ${
                       activeSection === "tools-tiktok"
-                        ? glass.btnPrimary
-                        : glass.btnSubtle
+                        ? neu.neuInset
+                        : neu.btnSubtle
                     }`}
                   >
                     Tiktok Downloader
@@ -1278,7 +1277,7 @@ export default function App() {
               type="button"
               onClick={() => selectSection("about")}
               className={`flex w-full items-center rounded-xl px-3 py-2 text-left font-medium transition ${
-                activeSection === "about" ? glass.btnPrimary : glass.btnSubtle
+                activeSection === "about" ? neu.neuInset : neu.btnSubtle
               }`}
             >
               About Ryschat
@@ -1288,7 +1287,7 @@ export default function App() {
               type="button"
               onClick={() => selectSection("search")}
               className={`flex w-full items-center rounded-xl px-3 py-2 text-left font-medium transition ${
-                activeSection === "search" ? glass.btnPrimary : glass.btnSubtle
+                activeSection === "search" ? neu.neuInset : neu.btnSubtle
               }`}
             >
               Search messeage
@@ -1297,14 +1296,14 @@ export default function App() {
         </div>
 
         <div className="pt-3">
-          <ThreeWayThemeToggle theme={theme} onChange={setTheme} glass={glass} />
+          <ThreeWayThemeToggle theme={theme} onChange={setTheme} neu={neu} />
         </div>
       </aside>
 
       {/* KONTEN UTAMA */}
       <div className="relative z-10 mx-auto flex min-h-screen max-w-6xl flex-col p-3 md:p-5">
         <header
-          className={`mb-4 flex items-center justify-between rounded-2xl px-4 py-2.5 ${glass.glassPanel}`}
+          className={`mb-4 flex items-center justify-between rounded-2xl px-4 py-2.5 ${neu.neuRaised}`}
         >
           <button
             type="button"
@@ -1313,13 +1312,13 @@ export default function App() {
             title="Klik Logo RysChat untuk buka/tutup Sidebar"
           >
             <span
-              className={`flex h-9 w-9 items-center justify-center rounded-xl text-base font-black ${glass.btnPrimary}`}
+              className={`flex h-9 w-9 items-center justify-center rounded-xl text-base font-black ${neu.btnPrimary}`}
             >
               R
             </span>
             <div>
               <div className="text-sm font-bold leading-tight">RysChat</div>
-              <div className={`text-[11px] leading-tight ${glass.muted}`}>
+              <div className={`text-[11px] leading-tight ${neu.muted}`}>
                 Klik logo untuk buka sidebar
               </div>
             </div>
@@ -1329,12 +1328,12 @@ export default function App() {
             <button
               type="button"
               onClick={() => selectSection("search-user")}
-              className={`rounded-full px-3 py-1 text-xs font-medium ${glass.btnSubtle}`}
+              className={`rounded-full px-3 py-1 text-xs font-medium ${neu.btnSubtle}`}
             >
               Search user
             </button>
             <span
-              className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${glass.glassInset}`}
+              className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${neu.neuInset}`}
             >
               Mode: {theme}
             </span>
@@ -1347,12 +1346,12 @@ export default function App() {
             <div className="section-animate flex flex-1 flex-col">
               {!activeChat ? (
                 <section
-                  className={`flex flex-1 flex-col rounded-3xl p-4 ${glass.glassPanel}`}
+                  className={`flex flex-1 flex-col rounded-3xl p-4 ${neu.neuRaised}`}
                 >
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-2 pt-1">
                     <div>
                       <h2 className="text-base font-bold">Chat</h2>
-                      <p className={`text-xs ${glass.muted}`}>
+                      <p className={`text-xs ${neu.muted}`}>
                         Kosong saat akun baru; muncul saat ada chat masuk atau dikirim
                       </p>
                     </div>
@@ -1360,7 +1359,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => selectSection("search-user")}
-                      className={`rounded-xl px-3 py-1.5 text-xs font-medium ${glass.btnSubtle}`}
+                      className={`rounded-xl px-3 py-1.5 text-xs font-medium ${neu.btnSubtle}`}
                     >
                       + Cari User
                     </button>
@@ -1368,12 +1367,12 @@ export default function App() {
 
                   {visibleChats.length === 0 ? (
                     <div
-                      className={`flex min-h-[calc(100vh-200px)] flex-1 flex-col items-center justify-center rounded-2xl p-6 text-center ${glass.solidFill}`}
+                      className={`flex min-h-[calc(100vh-195px)] flex-1 flex-col items-center justify-center rounded-2xl p-6 text-center ${neu.neuSolidEmpty}`}
                     >
                       <div className="text-sm font-semibold">
                         Belum ada percakapan
                       </div>
-                      <p className={`mt-1 max-w-sm text-xs ${glass.muted}`}>
+                      <p className={`mt-1 max-w-sm text-xs ${neu.muted}`}>
                         Halaman chat masih kosong. Gunakan Search user untuk mulai mengirim pesan atau tunggu pesan masuk dari pengguna lain.
                       </p>
                     </div>
@@ -1389,7 +1388,7 @@ export default function App() {
                             key={chat.id}
                             type="button"
                             onClick={() => setActiveChatId(chat.id)}
-                            className={`flex w-full items-center gap-3 rounded-2xl p-3 text-left transition ${glass.glassCard}`}
+                            className={`flex w-full items-center gap-3 rounded-2xl p-3 text-left ${neu.neuCard}`}
                           >
                             <img
                               src={chat.avatar}
@@ -1404,17 +1403,17 @@ export default function App() {
                                   </span>
                                   {!hasReplied && (
                                     <span
-                                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${glass.btnPrimary}`}
+                                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${neu.btnPrimary}`}
                                     >
                                       Belum dibalas
                                     </span>
                                   )}
                                 </div>
-                                <span className={`text-[11px] ${glass.muted}`}>
+                                <span className={`text-[11px] ${neu.muted}`}>
                                   {lastMsg?.time}
                                 </span>
                               </div>
-                              <p className={`truncate text-xs ${glass.muted}`}>
+                              <p className={`truncate text-xs ${neu.muted}`}>
                                 {lastMsg?.type === "image"
                                   ? `Foto: ${lastMsg.caption || ""}`
                                   : lastMsg?.type === "video"
@@ -1430,14 +1429,14 @@ export default function App() {
                 </section>
               ) : (
                 <section
-                  className={`flex h-[calc(100vh-118px)] min-h-[520px] flex-col rounded-3xl ${glass.glassPanel}`}
+                  className={`flex h-[calc(100vh-118px)] min-h-[520px] flex-col rounded-3xl ${neu.neuRaised}`}
                 >
                   <div className="flex items-center justify-between border-b border-current/10 px-4 py-3">
                     <div className="flex items-center gap-3">
                       <button
                         type="button"
                         onClick={() => setActiveChatId(null)}
-                        className={`rounded-xl px-3 py-1.5 text-xs font-semibold ${glass.btnSubtle}`}
+                        className={`rounded-xl px-3 py-1.5 text-xs font-semibold ${neu.btnSubtle}`}
                       >
                         Kembali
                       </button>
@@ -1448,7 +1447,7 @@ export default function App() {
                       />
                       <div>
                         <div className="text-sm font-bold">{activeChat.name}</div>
-                        <div className={`text-xs ${glass.muted}`}>
+                        <div className={`text-xs ${neu.muted}`}>
                           {activeChat.username}
                         </div>
                       </div>
@@ -1467,7 +1466,7 @@ export default function App() {
                         >
                           <div
                             className={`max-w-[80%] rounded-2xl px-3.5 py-2.5 text-sm ${
-                              isMe ? glass.bubbleMe : glass.bubbleThem
+                              isMe ? neu.bubbleMe : neu.bubbleThem
                             }`}
                           >
                             {msg.type === "image" && msg.mediaUrl && (
@@ -1493,7 +1492,7 @@ export default function App() {
                               </p>
                             )}
                           </div>
-                          <span className={`mt-1 px-1 text-[10px] ${glass.muted}`}>
+                          <span className={`mt-1 px-1 text-[10px] ${neu.muted}`}>
                             {msg.time}
                           </span>
                         </div>
@@ -1503,7 +1502,7 @@ export default function App() {
 
                   {pendingMedia && (
                     <div
-                      className={`mx-4 mb-2 flex items-center justify-between gap-3 rounded-2xl p-2.5 ${glass.glassInset}`}
+                      className={`mx-4 mb-2 flex items-center justify-between gap-3 rounded-2xl p-2.5 ${neu.neuInset}`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         {pendingMedia.type === "image" ? (
@@ -1524,7 +1523,7 @@ export default function App() {
                               ? "Foto siap kirim"
                               : "Video siap kirim"}
                           </div>
-                          <div className={`truncate text-xs ${glass.muted}`}>
+                          <div className={`truncate text-xs ${neu.muted}`}>
                             {pendingMedia.name}
                           </div>
                         </div>
@@ -1532,7 +1531,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setPendingMedia(null)}
-                        className={`rounded-lg px-2.5 py-1 text-xs ${glass.btnSubtle}`}
+                        className={`rounded-lg px-2.5 py-1 text-xs ${neu.btnSubtle}`}
                       >
                         Batal
                       </button>
@@ -1553,7 +1552,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => mediaInputRef.current?.click()}
-                      className={`flex h-10 shrink-0 items-center rounded-xl px-3 text-xs font-medium ${glass.btnSubtle}`}
+                      className={`flex h-10 shrink-0 items-center rounded-xl px-3 text-xs font-medium ${neu.btnSubtle}`}
                     >
                       Media
                     </button>
@@ -1567,12 +1566,12 @@ export default function App() {
                           ? "Tambah caption (opsional)..."
                           : "Tulis pesan..."
                       }
-                      className={`h-10 flex-1 rounded-xl px-3.5 text-sm outline-none ${glass.glassInset}`}
+                      className={`h-10 flex-1 rounded-xl px-3.5 text-sm outline-none ${neu.neuInset}`}
                     />
 
                     <button
                       type="submit"
-                      className={`h-10 shrink-0 rounded-xl px-4 text-sm font-semibold ${glass.btnPrimary}`}
+                      className={`h-10 shrink-0 rounded-xl px-4 text-sm font-semibold ${neu.btnPrimary}`}
                     >
                       Kirim
                     </button>
@@ -1585,12 +1584,12 @@ export default function App() {
           {/* SEARCH USER: Kosong jika tidak ada username yang cocok */}
           {activeSection === "search-user" && (
             <section
-              className={`section-animate flex-1 space-y-4 rounded-3xl p-6 ${glass.glassPanel}`}
+              className={`section-animate flex-1 space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}
             >
               <div>
                 <h2 className="text-lg font-bold">Search user</h2>
-                <p className={`text-xs ${glass.muted}`}>
-                  Ketik nama atau username yang terdaftar untuk mencari pengguna
+                <p className={`text-xs ${neu.muted}`}>
+                  Ketik username yang terdaftar untuk mencari pengguna
                 </p>
               </div>
 
@@ -1599,7 +1598,7 @@ export default function App() {
                 value={userSearchQuery}
                 onChange={(e) => setUserSearchQuery(e.target.value)}
                 placeholder="Ketik username..."
-                className={`h-11 w-full rounded-xl px-3.5 text-sm outline-none ${glass.glassInset}`}
+                className={`h-11 w-full rounded-xl px-3.5 text-sm outline-none ${neu.neuInset}`}
               />
 
               {filteredUsers.length > 0 && (
@@ -1607,7 +1606,7 @@ export default function App() {
                   {filteredUsers.map((u) => (
                     <div
                       key={u.id}
-                      className={`flex items-center justify-between gap-3 rounded-2xl p-3 ${glass.glassCard}`}
+                      className={`flex items-center justify-between gap-3 rounded-2xl p-3 ${neu.neuCard}`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <img
@@ -1619,7 +1618,7 @@ export default function App() {
                           <div className="truncate text-sm font-semibold">
                             {u.name}
                           </div>
-                          <div className={`truncate text-xs ${glass.muted}`}>
+                          <div className={`truncate text-xs ${neu.muted}`}>
                             {u.username}
                           </div>
                         </div>
@@ -1628,7 +1627,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => openChatWithUser(u)}
-                        className={`shrink-0 rounded-xl px-3.5 py-2 text-xs font-semibold ${glass.btnPrimary}`}
+                        className={`shrink-0 rounded-xl px-3.5 py-2 text-xs font-semibold ${neu.btnPrimary}`}
                       >
                         Chat
                       </button>
@@ -1642,16 +1641,16 @@ export default function App() {
           {/* PEMBARUAN */}
           {activeSection === "pembaruan" && (
             <section
-              className={`section-animate flex-1 rounded-3xl p-5 ${glass.glassPanel}`}
+              className={`section-animate flex-1 rounded-3xl p-5 ${neu.neuRaised}`}
             >
               <h2 className="mb-1 text-lg font-bold">Pembaruan</h2>
-              <p className={`mb-4 text-xs ${glass.muted}`}>
+              <p className={`mb-4 text-xs ${neu.muted}`}>
                 Cerita foto, video, atau teks
               </p>
 
               <form
                 onSubmit={handlePostStory}
-                className={`mb-6 space-y-3 rounded-2xl p-4 ${glass.glassInset}`}
+                className={`mb-6 space-y-3 rounded-2xl p-4 ${neu.neuInset}`}
               >
                 <div className="text-sm font-semibold">Buat Cerita Baru</div>
                 <textarea
@@ -1659,7 +1658,7 @@ export default function App() {
                   value={storyText}
                   onChange={(e) => setStoryText(e.target.value)}
                   placeholder="Tulis cerita teks atau caption..."
-                  className={`w-full rounded-xl p-3 text-sm outline-none ${glass.glassCard}`}
+                  className={`w-full rounded-xl p-3 text-sm outline-none ${neu.neuRaised}`}
                 />
                 {storyMedia && (
                   <div className="flex items-center justify-between rounded-xl px-3 py-2 text-xs">
@@ -1688,13 +1687,13 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => storyInputRef.current?.click()}
-                    className={`rounded-xl px-3 py-2 text-xs font-medium ${glass.btnSubtle}`}
+                    className={`rounded-xl px-3 py-2 text-xs font-medium ${neu.btnSubtle}`}
                   >
                     + Pilih Foto / Video
                   </button>
                   <button
                     type="submit"
-                    className={`rounded-xl px-4 py-2 text-xs font-semibold ${glass.btnPrimary}`}
+                    className={`rounded-xl px-4 py-2 text-xs font-semibold ${neu.btnPrimary}`}
                   >
                     Posting Cerita
                   </button>
@@ -1703,10 +1702,10 @@ export default function App() {
 
               {stories.length === 0 ? (
                 <div
-                  className={`flex min-h-[240px] flex-col items-center justify-center rounded-2xl p-6 text-center ${glass.solidFill}`}
+                  className={`flex min-h-[240px] flex-col items-center justify-center rounded-2xl p-6 text-center ${neu.neuSolidEmpty}`}
                 >
                   <div className="text-sm font-semibold">Belum ada cerita</div>
-                  <p className={`mt-1 text-xs ${glass.muted}`}>
+                  <p className={`mt-1 text-xs ${neu.muted}`}>
                     Belum ada pembaruan yang diposting.
                   </p>
                 </div>
@@ -1715,12 +1714,12 @@ export default function App() {
                   {stories.map((st) => (
                     <div
                       key={st.id}
-                      className={`overflow-hidden rounded-2xl ${glass.glassCard}`}
+                      className={`overflow-hidden rounded-2xl ${neu.neuCard}`}
                     >
                       <div className="flex items-center justify-between px-3.5 py-2.5 text-xs">
                         <span className="font-semibold">{st.author}</span>
                         {st.time && (
-                          <span className={glass.muted}>{st.time}</span>
+                          <span className={neu.muted}>{st.time}</span>
                         )}
                       </div>
 
@@ -1740,7 +1739,7 @@ export default function App() {
                       )}
                       {st.type === "text" && (
                         <div
-                          className={`flex h-52 items-center justify-center p-5 text-center text-base font-bold ${glass.glassInset}`}
+                          className={`flex h-52 items-center justify-center p-5 text-center text-base font-bold ${neu.neuInset}`}
                         >
                           {st.content}
                         </div>
@@ -1759,7 +1758,7 @@ export default function App() {
           {/* PANGGILAN */}
           {activeSection === "panggilan" && (
             <section
-              className={`section-animate flex min-h-[360px] flex-1 flex-col items-center justify-center rounded-3xl p-6 text-center ${glass.glassPanel}`}
+              className={`section-animate flex min-h-[360px] flex-1 flex-col items-center justify-center rounded-3xl p-6 text-center ${neu.neuRaised}`}
             >
               <h2 className="mb-2 text-lg font-bold">Panggilan</h2>
               <p className="max-w-lg text-sm leading-relaxed">
@@ -1772,32 +1771,30 @@ export default function App() {
           {/* YOU */}
           {activeSection === "you" && (
             <section
-              className={`section-animate flex-1 rounded-3xl p-6 ${glass.glassPanel}`}
+              className={`section-animate flex-1 rounded-3xl p-6 ${neu.neuRaised}`}
             >
               <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
                 <img
                   src={account.avatar}
                   alt={account.username}
-                  className={`h-24 w-24 rounded-full object-cover grayscale p-1 ${glass.glassCard}`}
+                  className={`h-24 w-24 rounded-full object-cover grayscale p-1 ${neu.neuCard}`}
                 />
                 <div className="flex-1 text-center sm:text-left">
                   <h2 className="text-xl font-bold">{account.username}</h2>
-                  <p className={`mt-1 text-sm ${glass.muted}`}>
-                    {account.bio}
-                  </p>
+                  <p className={`mt-1 text-sm ${neu.muted}`}>{account.bio}</p>
 
                   <div className="mt-4 flex justify-center gap-4 sm:justify-start">
-                    <div className={`rounded-2xl px-4 py-2 ${glass.glassInset}`}>
+                    <div className={`rounded-2xl px-4 py-2 ${neu.neuInset}`}>
                       <div className="text-lg font-bold">
                         {account.following}
                       </div>
-                      <div className={`text-xs ${glass.muted}`}>Following</div>
+                      <div className={`text-xs ${neu.muted}`}>Following</div>
                     </div>
-                    <div className={`rounded-2xl px-4 py-2 ${glass.glassInset}`}>
+                    <div className={`rounded-2xl px-4 py-2 ${neu.neuInset}`}>
                       <div className="text-lg font-bold">
                         {account.followers}
                       </div>
-                      <div className={`text-xs ${glass.muted}`}>Follower</div>
+                      <div className={`text-xs ${neu.muted}`}>Follower</div>
                     </div>
                   </div>
                 </div>
@@ -1808,7 +1805,7 @@ export default function App() {
           {/* SETTINGS */}
           {activeSection === "settings-privasi" && (
             <section
-              className={`section-animate flex-1 space-y-4 rounded-3xl p-6 ${glass.glassPanel}`}
+              className={`section-animate flex-1 space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}
             >
               <h2 className="text-lg font-bold">Settings • Privasi</h2>
               {[
@@ -1821,7 +1818,7 @@ export default function App() {
               ].map((item) => (
                 <label
                   key={item.key}
-                  className={`flex items-center justify-between rounded-2xl p-3.5 text-sm cursor-pointer ${glass.glassInset}`}
+                  className={`flex items-center justify-between rounded-2xl p-3.5 text-sm cursor-pointer ${neu.neuInset}`}
                 >
                   <span>{item.label}</span>
                   <input
@@ -1833,7 +1830,7 @@ export default function App() {
                         [item.key]: e.target.checked,
                       }))
                     }
-                    className="h-4 w-4 accent-neutral-950"
+                    className="h-4 w-4 accent-neutral-900"
                   />
                 </label>
               ))}
@@ -1842,7 +1839,7 @@ export default function App() {
 
           {activeSection === "settings-bahasa" && (
             <section
-              className={`section-animate flex-1 space-y-4 rounded-3xl p-6 ${glass.glassPanel}`}
+              className={`section-animate flex-1 space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}
             >
               <h2 className="text-lg font-bold">Settings • Bahasa</h2>
               <div className="grid max-w-sm grid-cols-1 gap-3">
@@ -1852,7 +1849,7 @@ export default function App() {
                     type="button"
                     onClick={() => setLanguage(lang)}
                     className={`rounded-2xl px-4 py-3 text-left text-sm transition ${
-                      language === lang ? glass.btnPrimary : glass.btnSubtle
+                      language === lang ? neu.neuInset : neu.btnSubtle
                     }`}
                   >
                     {lang}
@@ -1864,23 +1861,23 @@ export default function App() {
 
           {activeSection === "settings-tampilan" && (
             <section
-              className={`section-animate max-w-md flex-1 space-y-4 rounded-3xl p-6 ${glass.glassPanel}`}
+              className={`section-animate max-w-md flex-1 space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}
             >
               <h2 className="text-lg font-bold">Settings • Tampilan</h2>
-              <p className={`text-xs ${glass.muted}`}>
-                Pilih tampilan Hitam Putih / Liquid Glass:
+              <p className={`text-xs ${neu.muted}`}>
+                Pilih tampilan Neumorphism Hitam Putih:
               </p>
-              <ThreeWayThemeToggle theme={theme} onChange={setTheme} glass={glass} />
+              <ThreeWayThemeToggle theme={theme} onChange={setTheme} neu={neu} />
             </section>
           )}
 
           {/* TOOLS: TIKTOK DOWNLOADER */}
           {activeSection === "tools-tiktok" && (
             <section
-              className={`section-animate max-w-xl flex-1 space-y-4 rounded-3xl p-6 ${glass.glassPanel}`}
+              className={`section-animate max-w-xl flex-1 space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}
             >
               <h2 className="text-lg font-bold">Tools • Tiktok Downloader</h2>
-              <p className={`text-xs ${glass.muted}`}>
+              <p className={`text-xs ${neu.muted}`}>
                 Tempel tautan video TikTok untuk memproses unduhan.
               </p>
               <form
@@ -1893,23 +1890,23 @@ export default function App() {
                   value={tiktokUrl}
                   onChange={(e) => setTiktokUrl(e.target.value)}
                   placeholder="https://www.tiktok.com/@user/video/..."
-                  className={`h-11 flex-1 rounded-xl px-3.5 text-sm outline-none ${glass.glassInset}`}
+                  className={`h-11 flex-1 rounded-xl px-3.5 text-sm outline-none ${neu.neuInset}`}
                 />
                 <button
                   type="submit"
-                  className={`h-11 rounded-xl px-5 text-sm font-semibold ${glass.btnPrimary}`}
+                  className={`h-11 rounded-xl px-5 text-sm font-semibold ${neu.btnPrimary}`}
                 >
                   Proses Link
                 </button>
               </form>
               {tiktokStatus && (
                 <div
-                  className={`rounded-2xl p-3.5 text-xs space-y-1 ${glass.glassInset}`}
+                  className={`rounded-2xl p-3.5 text-xs space-y-1 ${neu.neuInset}`}
                 >
                   <div className="font-semibold break-all">
                     Link: {tiktokStatus.url}
                   </div>
-                  <div className={glass.muted}>{tiktokStatus.note}</div>
+                  <div className={neu.muted}>{tiktokStatus.note}</div>
                 </div>
               )}
             </section>
@@ -1918,7 +1915,7 @@ export default function App() {
           {/* ABOUT RYSCHAT */}
           {activeSection === "about" && (
             <section
-              className={`section-animate max-w-2xl flex-1 space-y-4 rounded-3xl p-6 ${glass.glassPanel}`}
+              className={`section-animate max-w-2xl flex-1 space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}
             >
               <h2 className="text-xl font-bold">RysChat Dev</h2>
 
@@ -1936,9 +1933,7 @@ export default function App() {
                 </p>
               </div>
 
-              <div
-                className={`space-y-2.5 rounded-2xl p-4 text-sm ${glass.glassInset}`}
-              >
+              <div className={`space-y-2.5 rounded-2xl p-4 text-sm ${neu.neuInset}`}>
                 <h3 className="font-bold">Bantu Kembangkan RysChat!</h3>
                 <p className="leading-relaxed">
                   Jika kalian menemukan bug, error, atau masalah saat menggunakan
@@ -1959,13 +1954,13 @@ export default function App() {
                         href={`https://wa.me/${wa.raw}`}
                         target="_blank"
                         rel="noreferrer"
-                        className={`rounded-lg px-2.5 py-1 text-xs font-medium ${glass.btnSubtle}`}
+                        className={`rounded-lg px-2.5 py-1 text-xs font-medium ${neu.btnSubtle}`}
                       >
                         Chat WA
                       </a>
                     </div>
                   ))}
-                  <div className={`pt-0.5 text-xs ${glass.muted}`}>
+                  <div className={`pt-0.5 text-xs ${neu.muted}`}>
                     Customer Sevice Online 14.00-23.00
                   </div>
                 </div>
@@ -1997,7 +1992,7 @@ export default function App() {
           {/* SEARCH MESSEAGE */}
           {activeSection === "search" && (
             <section
-              className={`section-animate flex-1 space-y-4 rounded-3xl p-6 ${glass.glassPanel}`}
+              className={`section-animate flex-1 space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}
             >
               <h2 className="text-lg font-bold">Search messeage</h2>
               <input
@@ -2005,13 +2000,13 @@ export default function App() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari kata kunci di dalam pesan..."
-                className={`h-11 w-full rounded-xl px-3.5 text-sm outline-none ${glass.glassInset}`}
+                className={`h-11 w-full rounded-xl px-3.5 text-sm outline-none ${neu.neuInset}`}
               />
 
               {searchQuery.trim() && (
                 <div className="space-y-2.5">
                   {searchResults.length === 0 ? (
-                    <p className={`text-xs ${glass.muted}`}>
+                    <p className={`text-xs ${neu.muted}`}>
                       Tidak ada pesan yang cocok.
                     </p>
                   ) : (
@@ -2023,18 +2018,14 @@ export default function App() {
                           setActiveChatId(item.chatId);
                           setActiveSection("chat");
                         }}
-                        className={`block w-full rounded-2xl p-3 text-left transition ${glass.glassCard}`}
+                        className={`block w-full rounded-2xl p-3 text-left ${neu.neuCard}`}
                       >
                         <div className="flex justify-between text-xs font-semibold">
                           <span>{item.chatName}</span>
-                          <span className={glass.muted}>
-                            {item.message.time}
-                          </span>
+                          <span className={neu.muted}>{item.message.time}</span>
                         </div>
                         <p className="mt-1 text-sm">
-                          {item.message.text ||
-                            item.message.caption ||
-                            "[Media]"}
+                          {item.message.text || item.message.caption || "[Media]"}
                         </p>
                       </button>
                     ))
