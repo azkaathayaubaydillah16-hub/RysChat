@@ -17,6 +17,8 @@ import { db } from "./firebase";
 
 gsap.registerPlugin(ScrollTrigger);
 
+const SESSION_STORAGE_KEY = "ryschat_session_v1";
+
 const WHATSAPP_CONTACTS = [
   {
     label: "Whatsapp Bussines",
@@ -47,6 +49,7 @@ const INITIAL_USERS_DB = [
 const NEU_THEMES = {
   light: {
     pageBg: "bg-[#e5e7eb] text-neutral-900",
+    backdropFill: "bg-[#e5e7eb]",
     neuRaised:
       "bg-[#e5e7eb] shadow-[8px_8px_16px_#c5c8ce,-8px_-8px_16px_#ffffff] border border-white/60",
     neuCard:
@@ -67,6 +70,7 @@ const NEU_THEMES = {
   },
   sunset: {
     pageBg: "bg-[#1c1d21] text-neutral-100",
+    backdropFill: "bg-[#1c1d21]",
     neuRaised:
       "bg-[#1c1d21] shadow-[8px_8px_16px_#111215,-8px_-8px_16px_#27282d] border border-white/[0.05]",
     neuCard:
@@ -87,6 +91,7 @@ const NEU_THEMES = {
   },
   dark: {
     pageBg: "bg-[#131417] text-neutral-100",
+    backdropFill: "bg-[#131417]",
     neuRaised:
       "bg-[#131417] shadow-[8px_8px_16px_#090a0c,-8px_-8px_16px_#1d1e22] border border-white/[0.04]",
     neuCard:
@@ -336,6 +341,20 @@ const UI_TEXT = {
       "Poto profil katingali dina alat ieu, tapi gagal kasimpen ka database.",
   },
 };
+
+function readSavedSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.isAuthenticated && parsed.account?.username) {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 function makePairRoomId(a, b) {
   return [String(a || ""), String(b || "")]
@@ -600,7 +619,7 @@ function LoginScreen({ usersDb, onRegisterNewAccount, onLoginSuccess }) {
     <div
       ref={cardRef}
       onMouseMove={handlePointerParallax}
-      className="relative min-h-screen w-full overflow-hidden bg-[#131417] text-neutral-100 flex flex-col items-center justify-center px-4 py-8"
+      className="relative min-h-screen w-full overflow-hidden overscroll-none bg-[#131417] text-neutral-100 flex flex-col items-center justify-center px-4 py-8"
     >
       <div
         aria-hidden="true"
@@ -820,9 +839,15 @@ function ThreeWayThemeToggle({ theme, onChange, neu }) {
 }
 
 export default function App() {
+  const initialSession = useMemo(() => readSavedSession(), []);
+
   const [usersDb, setUsersDb] = useState(INITIAL_USERS_DB);
-  const [account, setAccount] = useState(INITIAL_USERS_DB[0]);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [account, setAccount] = useState(
+    () => initialSession?.account || INITIAL_USERS_DB[0]
+  );
+  const [isAuthenticated, setIsAuthenticated] = useState(
+    () => Boolean(initialSession?.isAuthenticated && initialSession?.account)
+  );
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [theme, setTheme] = useState("dark");
@@ -836,6 +861,7 @@ export default function App() {
   });
 
   const [activeSection, setActiveSection] = useState("chat");
+  const [showStoryNotice, setShowStoryNotice] = useState(false);
 
   const [remoteRooms, setRemoteRooms] = useState([]);
   const [activeChatId, setActiveChatId] = useState(null);
@@ -886,6 +912,27 @@ export default function App() {
   const t = UI_TEXT[language] || UI_TEXT["Bahasa Indonesia"];
 
   const lockOuterScroll = isAuthenticated && activeSection === "chat";
+
+  useEffect(() => {
+    if (isAuthenticated && activeSection === "pembaruan") {
+      setShowStoryNotice(true);
+    } else {
+      setShowStoryNotice(false);
+    }
+  }, [activeSection, isAuthenticated]);
+
+  useEffect(() => {
+    try {
+      if (isAuthenticated && account?.username) {
+        localStorage.setItem(
+          SESSION_STORAGE_KEY,
+          JSON.stringify({ isAuthenticated: true, account })
+        );
+      } else {
+        localStorage.removeItem(SESSION_STORAGE_KEY);
+      }
+    } catch {}
+  }, [isAuthenticated, account]);
 
   useEffect(() => {
     const qUsers = query(collection(db, "users"));
@@ -954,30 +1001,6 @@ export default function App() {
           scrub: true,
         },
       });
-
-      gsap.to(".parallax-orb-left", {
-        y: -70,
-        x: 24,
-        ease: "none",
-        scrollTrigger: {
-          trigger: rootRef.current,
-          start: "top top",
-          end: "bottom top",
-          scrub: true,
-        },
-      });
-
-      gsap.to(".parallax-orb-right", {
-        y: 80,
-        x: -28,
-        ease: "none",
-        scrollTrigger: {
-          trigger: rootRef.current,
-          start: "top top",
-          end: "bottom top",
-          scrub: true,
-        },
-      });
     }, rootRef);
 
     return () => {
@@ -1015,13 +1038,6 @@ export default function App() {
       x: normX * -28,
       y: normY * -28,
       duration: 0.5,
-      ease: "power2.out",
-    });
-
-    gsap.to(".parallax-pointer-mid", {
-      x: normX * 18,
-      y: normY * 18,
-      duration: 0.45,
       ease: "power2.out",
     });
   };
@@ -1633,25 +1649,66 @@ export default function App() {
     <div
       ref={rootRef}
       onMouseMove={handleMouseMoveParallax}
-      className={`relative w-full transition-colors duration-300 ${neu.pageBg} ${
+      className={`relative w-full overscroll-none transition-colors duration-300 ${
+        neu.pageBg
+      } ${
         lockOuterScroll
           ? "h-[100dvh] overflow-hidden"
-          : "min-h-[100dvh] overflow-x-hidden"
+          : "min-h-[100dvh] overflow-x-clip"
       }`}
     >
       <div
         aria-hidden="true"
-        className="parallax-bg-layer parallax-pointer-deep pointer-events-none fixed -inset-12 bg-cover bg-center opacity-10 grayscale contrast-125 scale-110 will-change-transform"
+        className={`pointer-events-none fixed inset-0 -z-0 ${neu.backdropFill}`}
+      />
+      <div
+        aria-hidden="true"
+        className={`parallax-bg-layer parallax-pointer-deep pointer-events-none fixed -inset-12 bg-cover bg-center grayscale contrast-125 scale-110 will-change-transform ${
+          theme === "light" ? "opacity-0" : "opacity-[0.06]"
+        }`}
         style={{ backgroundImage: "url('/ryschat-parallax.jpg')" }}
       />
-      <div
-        aria-hidden="true"
-        className="parallax-orb-left parallax-pointer-mid pointer-events-none fixed -top-24 -left-24 h-72 w-72 rounded-full bg-white/[0.03] blur-3xl will-change-transform"
-      />
-      <div
-        aria-hidden="true"
-        className="parallax-orb-right parallax-pointer-mid pointer-events-none fixed bottom-10 -right-24 h-80 w-80 rounded-full bg-white/[0.02] blur-3xl will-change-transform"
-      />
+
+      {showStoryNotice && activeSection === "pembaruan" && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-4 backdrop-blur-[2px]">
+          <div
+            role="dialog"
+            aria-modal="true"
+            className={`w-full max-w-md rounded-3xl p-5 ${neu.neuRaised}`}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <h3 className="text-base font-bold leading-snug">
+                Informasi kepada pengguna Ryschat
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowStoryNotice(false)}
+                className={`h-8 w-8 shrink-0 rounded-xl text-xs font-bold ${neu.btnSubtle}`}
+                aria-label="Tutup informasi"
+              >
+                X
+              </button>
+            </div>
+
+            <p className="mt-3 text-sm leading-relaxed">
+              Fitur Story/Cerita sedang Diperbaiki karena ada kesalahan/Bug pada
+              saat mengupload ,Untuk sementara hanya bisa akses chat saja,Mohon
+              maaf sebesar besarnya
+            </p>
+
+            <div className="mt-4 flex items-center justify-between gap-3">
+              <span className="text-sm font-bold italic">ZkaaDev</span>
+              <button
+                type="button"
+                onClick={() => setShowStoryNotice(false)}
+                className={`rounded-xl px-4 py-1.5 text-xs font-semibold ${neu.btnPrimary}`}
+              >
+                Mengerti
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {sidebarOpen && (
         <div
@@ -2258,8 +2315,19 @@ export default function App() {
             <section
               className={`section-animate flex-1 rounded-3xl p-5 ${neu.neuRaised}`}
             >
-              <h2 className="mb-1 text-lg font-bold">{t.updates}</h2>
-              <p className={`mb-4 text-xs ${neu.muted}`}>{t.updatesDesc}</p>
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-lg font-bold">{t.updates}</h2>
+                  <p className={`text-xs ${neu.muted}`}>{t.updatesDesc}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowStoryNotice(true)}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold ${neu.btnSubtle}`}
+                >
+                  Info Perbaikan
+                </button>
+              </div>
 
               <form
                 onSubmit={handlePostStory}
