@@ -868,8 +868,15 @@ export default function App() {
   const [language, setLanguage] = useState("Bahasa Indonesia");
 
   const [searchQuery, setSearchQuery] = useState("");
+
   const [tiktokUrl, setTiktokUrl] = useState("");
-  const [tiktokStatus, setTiktokStatus] = useState(null);
+  const [tiktokLoading, setTiktokLoading] = useState(false);
+  const [tiktokError, setTiktokError] = useState("");
+  const [tiktokResult, setTiktokResult] = useState(null);
+  const [downloadHistory, setDownloadHistory] = useState([]);
+  const [copiedId, setCopiedId] = useState(false);
+  const [playingAudio, setPlayingAudio] = useState(false);
+  const audioPlayerRef = useRef(null);
 
   const rootRef = useRef(null);
   const mainRef = useRef(null);
@@ -1480,13 +1487,116 @@ export default function App() {
     }
   };
 
-  const handleTiktokSubmit = (e) => {
+  const handlePasteTiktokUrl = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) {
+        setTiktokUrl(text.trim());
+        setTiktokError("");
+      }
+    } catch (_) {
+      setTiktokError(
+        "Akses clipboard diblokir browser. Tempel manual tautan TikTok di kolom input."
+      );
+    }
+  };
+
+  const handleCopyVideoId = async (idValue) => {
+    if (!idValue) return;
+    try {
+      await navigator.clipboard.writeText(String(idValue));
+      setCopiedId(true);
+      setTimeout(() => setCopiedId(false), 1800);
+    } catch (_) {}
+  };
+
+  const handleToggleMusicAudio = () => {
+    const el = audioPlayerRef.current;
+    if (!el || !tiktokResult?.audioUrl) return;
+    if (playingAudio) {
+      el.pause();
+      setPlayingAudio(false);
+    } else {
+      el.play().catch(() => {});
+      setPlayingAudio(true);
+    }
+  };
+
+  const handleRecordDownload = (label, fileUrl) => {
+    if (!fileUrl) return;
+    const item = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      label,
+      title: tiktokResult?.title || "Video TikTok",
+      author: tiktokResult?.author || "tiktok",
+      url: fileUrl,
+      time: new Date().toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    };
+    setDownloadHistory((prev) => [item, ...prev]);
+  };
+
+  const handleTiktokSubmit = async (e) => {
     e.preventDefault();
-    if (!tiktokUrl.trim()) return;
-    setTiktokStatus({
-      url: tiktokUrl.trim(),
-      note: "Tautan siap diproses. Hubungkan ke endpoint API TikTok downloader kamu untuk mengunduh file MP4/MP3 secara langsung.",
-    });
+    const cleanUrl = tiktokUrl.trim();
+    if (!cleanUrl || tiktokLoading) return;
+
+    if (audioPlayerRef.current) {
+      audioPlayerRef.current.pause();
+      setPlayingAudio(false);
+    }
+
+    setTiktokLoading(true);
+    setTiktokError("");
+    setTiktokResult(null);
+
+    try {
+      const endpoint = `https://www.tikwm.com/api/?url=${encodeURIComponent(
+        cleanUrl
+      )}&hd=1`;
+      const res = await fetch(endpoint);
+      const json = await res.json();
+      const d = json?.data;
+
+      if (!res.ok || (!d?.play && !d?.hdplay)) {
+        throw new Error(
+          json?.msg ||
+            "Gagal mengambil data video TikTok. Pastikan tautan valid atau coba lagi nanti."
+        );
+      }
+
+      const cleanAuthor = String(
+        d?.author?.unique_id || d?.author?.nickname || "tiktok_user"
+      ).replace(/^@/, "");
+      const extractedId =
+        d?.id || cleanUrl.match(/video\/(\d+)/)?.[1] || "-";
+
+      setTiktokResult({
+        sourceUrl: cleanUrl,
+        videoId: extractedId,
+        author: cleanAuthor,
+        nickname: d?.author?.nickname || cleanAuthor,
+        title: d?.title || "Video TikTok",
+        musicTitle: d?.music_info?.title || "Original sound",
+        musicAuthor: d?.music_info?.author || cleanAuthor,
+        likes: d?.digg_count ?? 0,
+        comments: d?.comment_count ?? 0,
+        shares: d?.share_count ?? 0,
+        previewUrl: d?.play || d?.hdplay || "",
+        noWatermarkUrl: d?.play || "",
+        hdUrl: d?.hdplay || d?.play || "",
+        audioUrl: d?.music || "",
+      });
+    } catch (err) {
+      setTiktokError(
+        err?.message ||
+          "Gagal memproses tautan (bisa karena CORS, jaringan, atau limit API publik)."
+      );
+    } finally {
+      setTiktokLoading(false);
+    }
   };
 
   return (
@@ -2390,38 +2500,234 @@ export default function App() {
 
           {activeSection === "tools-tiktok" && (
             <section
-              className={`section-animate max-w-xl flex-1 space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}
+              className={`section-animate mx-auto w-full max-w-xl flex-1 space-y-4 rounded-3xl p-5 ${neu.neuRaised}`}
             >
-              <h2 className="text-lg font-bold">Tools • {t.tiktok}</h2>
-              <form
-                onSubmit={handleTiktokSubmit}
-                className="flex flex-col gap-3 sm:flex-row"
+              <div
+                className={`rounded-2xl px-3.5 py-2.5 text-xs ${neu.neuInset}`}
               >
-                <input
-                  type="url"
-                  required
-                  value={tiktokUrl}
-                  onChange={(e) => setTiktokUrl(e.target.value)}
-                  placeholder="https://www.tiktok.com/@user/video/..."
-                  className={`h-11 flex-1 rounded-xl px-3.5 text-sm outline-none ${neu.neuInset}`}
-                />
+                <span className="font-bold uppercase tracking-wider">
+                  INFO :
+                </span>{" "}
+                <span className={neu.muted}>
+                  Tempel tautan video atau short link TikTok, lalu klik Download.
+                </span>
+              </div>
+
+              <div>
+                <h2 className="text-xl font-bold">Download Video TikTok</h2>
+                <p className={`text-xs ${neu.muted}`}>
+                  Bisa memakai link langsung maupun short link, misalnya{" "}
+                  <span className="underline">https://vt.tiktok.com/...</span>
+                </p>
+              </div>
+
+              <form onSubmit={handleTiktokSubmit} className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={tiktokUrl}
+                    onChange={(e) => setTiktokUrl(e.target.value)}
+                    placeholder="Tempel tautan video di sini"
+                    className={`h-11 flex-1 rounded-xl px-3.5 text-sm outline-none ${neu.neuInset}`}
+                  />
+                  <button
+                    type="button"
+                    onClick={handlePasteTiktokUrl}
+                    className={`h-11 shrink-0 rounded-xl px-4 text-xs font-semibold ${neu.btnSubtle}`}
+                  >
+                    Tempel
+                  </button>
+                </div>
+
                 <button
                   type="submit"
-                  className={`h-11 rounded-xl px-5 text-sm font-semibold ${neu.btnPrimary}`}
+                  disabled={tiktokLoading}
+                  className={`h-11 w-full rounded-xl text-sm font-semibold disabled:opacity-50 ${neu.btnPrimary}`}
                 >
-                  {t.sendBtn}
+                  {tiktokLoading ? "Memproses tautan..." : "Download"}
                 </button>
               </form>
-              {tiktokStatus && (
+
+              {tiktokError && (
                 <div
-                  className={`rounded-2xl p-3.5 text-xs space-y-1 ${neu.neuInset}`}
+                  className={`rounded-2xl p-3.5 text-xs font-medium ${neu.neuInset}`}
                 >
-                  <div className="font-semibold break-all">
-                    Link: {tiktokStatus.url}
-                  </div>
-                  <div className={neu.muted}>{tiktokStatus.note}</div>
+                  {tiktokError}
                 </div>
               )}
+
+              {tiktokResult && (
+                <div className={`space-y-3.5 rounded-2xl p-4 ${neu.neuInset}`}>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold">Hasil pencarian</span>
+                    <span className={neu.muted}>ID: {tiktokResult.videoId}</span>
+                  </div>
+
+                  {tiktokResult.previewUrl && (
+                    <video
+                      src={tiktokResult.previewUrl}
+                      controls
+                      playsInline
+                      className="max-h-72 w-full rounded-2xl bg-black object-contain"
+                    />
+                  )}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div>
+                      <div className="font-bold">@{tiktokResult.author}</div>
+                      <div className={neu.muted}>{tiktokResult.nickname}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyVideoId(tiktokResult.videoId)}
+                      className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold ${neu.btnSubtle}`}
+                    >
+                      {copiedId ? "ID Tersalin" : "Salin ID"}
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3 text-[11px]">
+                    <span>Likes: {tiktokResult.likes}</span>
+                    <span>Komentar: {tiktokResult.comments}</span>
+                    <span>Bagikan: {tiktokResult.shares}</span>
+                  </div>
+
+                  <p className="text-xs leading-relaxed whitespace-pre-wrap">
+                    {tiktokResult.title}
+                  </p>
+
+                  <div
+                    className={`flex items-center justify-between gap-3 rounded-xl p-3 text-xs ${neu.neuRaised}`}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-[10px] uppercase tracking-wider opacity-70">
+                        MUSIK
+                      </div>
+                      <div className="truncate font-semibold">
+                        {tiktokResult.musicTitle}
+                      </div>
+                    </div>
+                    {tiktokResult.audioUrl && (
+                      <>
+                        <audio
+                          ref={audioPlayerRef}
+                          src={tiktokResult.audioUrl}
+                          onEnded={() => setPlayingAudio(false)}
+                        />
+                        <button
+                          type="button"
+                          onClick={handleToggleMusicAudio}
+                          className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold ${neu.btnSubtle}`}
+                        >
+                          {playingAudio ? "Jeda Audio" : "Putar Audio"}
+                        </button>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="space-y-2 pt-1">
+                    {tiktokResult.noWatermarkUrl && (
+                      <a
+                        href={tiktokResult.noWatermarkUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        download
+                        onClick={() =>
+                          handleRecordDownload(
+                            "Tanpa tanda air",
+                            tiktokResult.noWatermarkUrl
+                          )
+                        }
+                        className={`flex h-11 w-full items-center justify-center rounded-xl text-xs font-semibold ${neu.btnPrimary}`}
+                      >
+                        Tanpa tanda air
+                      </a>
+                    )}
+
+                    {tiktokResult.hdUrl && (
+                      <a
+                        href={tiktokResult.hdUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        download
+                        onClick={() =>
+                          handleRecordDownload("Versi HD", tiktokResult.hdUrl)
+                        }
+                        className={`flex h-11 w-full items-center justify-center rounded-xl text-xs font-semibold ${neu.btnSubtle}`}
+                      >
+                        Versi HD
+                      </a>
+                    )}
+
+                    {tiktokResult.audioUrl && (
+                      <a
+                        href={tiktokResult.audioUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        download
+                        onClick={() =>
+                          handleRecordDownload(
+                            "Audio MP3",
+                            tiktokResult.audioUrl
+                          )
+                        }
+                        className={`flex h-11 w-full items-center justify-center rounded-xl text-xs font-semibold ${neu.btnSubtle}`}
+                      >
+                        Audio MP3
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div className={`space-y-2.5 rounded-2xl p-4 ${neu.neuInset}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold">Riwayat Unduhan</span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${neu.neuRaised}`}
+                    >
+                      {downloadHistory.length} File
+                    </span>
+                  </div>
+                  {downloadHistory.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setDownloadHistory([])}
+                      className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${neu.btnSubtle}`}
+                    >
+                      Hapus Semua
+                    </button>
+                  )}
+                </div>
+
+                {downloadHistory.length === 0 ? (
+                  <p className={`text-xs ${neu.muted}`}>
+                    Belum ada riwayat unduhan tersimpan di sesi ini.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {downloadHistory.map((item) => (
+                      <div
+                        key={item.id}
+                        className={`flex items-center justify-between gap-2 rounded-xl p-2.5 text-xs ${neu.neuRaised}`}
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate font-semibold">
+                            {item.label} • @{item.author}
+                          </div>
+                          <div className={`truncate ${neu.muted}`}>
+                            {item.title}
+                          </div>
+                        </div>
+                        <span className={`shrink-0 text-[11px] ${neu.muted}`}>
+                          {item.time}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </section>
           )}
 
