@@ -871,6 +871,7 @@ export default function App() {
 
   const [tiktokUrl, setTiktokUrl] = useState("");
   const [tiktokLoading, setTiktokLoading] = useState(false);
+  const [savingMediaKind, setSavingMediaKind] = useState("");
   const [tiktokError, setTiktokError] = useState("");
   const [tiktokResult, setTiktokResult] = useState(null);
   const [downloadHistory, setDownloadHistory] = useState([]);
@@ -884,8 +885,7 @@ export default function App() {
   const neu = NEU_THEMES[theme];
   const t = UI_TEXT[language] || UI_TEXT["Bahasa Indonesia"];
 
-  const isInActiveChatRoom =
-    isAuthenticated && activeSection === "chat" && Boolean(activeChatId);
+  const lockOuterScroll = isAuthenticated && activeSection === "chat";
 
   useEffect(() => {
     const qUsers = query(collection(db, "users"));
@@ -926,7 +926,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!isAuthenticated || isInActiveChatRoom) return;
+    if (!isAuthenticated || lockOuterScroll) return;
 
     const lenis = new Lenis({
       duration: 1.15,
@@ -985,7 +985,7 @@ export default function App() {
       ctx.revert();
       lenis.destroy();
     };
-  }, [isAuthenticated, isInActiveChatRoom]);
+  }, [isAuthenticated, lockOuterScroll]);
 
   useEffect(() => {
     if (!isAuthenticated || !mainRef.current) return;
@@ -1538,6 +1538,36 @@ export default function App() {
     setDownloadHistory((prev) => [item, ...prev]);
   };
 
+  const handleDownloadMedia = async (label, fileUrl, filename) => {
+    if (!fileUrl || savingMediaKind) return;
+    setSavingMediaKind(label);
+    setTiktokError("");
+
+    try {
+      const response = await fetch(fileUrl);
+      if (!response.ok) {
+        throw new Error("Gagal mengambil file media.");
+      }
+      const blob = await response.blob();
+      const blobUrl = URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+      handleRecordDownload(label, fileUrl);
+    } catch (_) {
+      window.open(fileUrl, "_blank", "noopener,noreferrer");
+      handleRecordDownload(label, fileUrl);
+    } finally {
+      setSavingMediaKind("");
+    }
+  };
+
   const handleTiktokSubmit = async (e) => {
     e.preventDefault();
     const cleanUrl = tiktokUrl.trim();
@@ -1604,7 +1634,7 @@ export default function App() {
       ref={rootRef}
       onMouseMove={handleMouseMoveParallax}
       className={`relative w-full transition-colors duration-300 ${neu.pageBg} ${
-        isInActiveChatRoom
+        lockOuterScroll
           ? "h-[100dvh] overflow-hidden"
           : "min-h-[100dvh] overflow-x-hidden"
       }`}
@@ -1878,8 +1908,8 @@ export default function App() {
 
       <div
         className={`relative z-10 mx-auto flex max-w-6xl flex-col p-3 md:p-5 ${
-          isInActiveChatRoom
-            ? "h-full overflow-hidden gap-3"
+          lockOuterScroll
+            ? "h-full min-h-0 overflow-hidden gap-3"
             : "min-h-[100dvh] gap-4"
         }`}
       >
@@ -1924,20 +1954,16 @@ export default function App() {
         <main
           ref={mainRef}
           className={`flex flex-1 flex-col ${
-            isInActiveChatRoom ? "min-h-0 overflow-hidden" : ""
+            lockOuterScroll ? "min-h-0 overflow-hidden" : ""
           }`}
         >
           {activeSection === "chat" && (
-            <div
-              className={`section-animate flex flex-1 flex-col ${
-                isInActiveChatRoom ? "min-h-0 h-full overflow-hidden" : ""
-              }`}
-            >
+            <div className="section-animate flex h-full min-h-0 flex-1 flex-col overflow-hidden">
               {!activeChat ? (
                 <section
-                  className={`flex flex-1 flex-col rounded-3xl p-4 ${neu.neuRaised}`}
+                  className={`flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-3xl p-4 ${neu.neuRaised}`}
                 >
-                  <div className="mb-3 flex items-center justify-between gap-2 px-2 pt-1">
+                  <div className="mb-3 flex shrink-0 items-center justify-between gap-2 px-2 pt-1">
                     <div>
                       <h2 className="text-base font-bold">{t.chat}</h2>
                       <p className={`text-xs ${neu.muted}`}>{t.chatSubtitle}</p>
@@ -1946,7 +1972,7 @@ export default function App() {
 
                   {chatFeedback && (
                     <div
-                      className={`mb-3 rounded-xl px-3.5 py-2 text-xs font-medium ${neu.neuInset}`}
+                      className={`mb-3 shrink-0 rounded-xl px-3.5 py-2 text-xs font-medium ${neu.neuInset}`}
                     >
                       {chatFeedback}
                     </div>
@@ -1954,7 +1980,7 @@ export default function App() {
 
                   {visibleChats.length === 0 ? (
                     <div
-                      className={`flex min-h-[calc(100dvh-210px)] flex-1 flex-col items-center justify-center rounded-2xl p-6 text-center ${neu.neuSolidEmpty}`}
+                      className={`flex min-h-0 flex-1 flex-col items-center justify-center rounded-2xl p-6 text-center ${neu.neuSolidEmpty}`}
                     >
                       <div className="text-sm font-semibold">{t.noChatTitle}</div>
                       <p className={`mt-1 max-w-sm text-xs ${neu.muted}`}>
@@ -1962,7 +1988,7 @@ export default function App() {
                       </p>
                     </div>
                   ) : (
-                    <div className="space-y-2.5 p-1">
+                    <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain p-1">
                       {visibleChats.map((chat) => {
                         const lastMsg = chat.messages[chat.messages.length - 1];
                         const hasReplied = chat.messages.some(
@@ -2627,54 +2653,60 @@ export default function App() {
 
                   <div className="space-y-2 pt-1">
                     {tiktokResult.noWatermarkUrl && (
-                      <a
-                        href={tiktokResult.noWatermarkUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        download
+                      <button
+                        type="button"
+                        disabled={Boolean(savingMediaKind)}
                         onClick={() =>
-                          handleRecordDownload(
+                          handleDownloadMedia(
                             "Tanpa tanda air",
-                            tiktokResult.noWatermarkUrl
+                            tiktokResult.noWatermarkUrl,
+                            `tiktok-${tiktokResult.videoId}-nowm.mp4`
                           )
                         }
-                        className={`flex h-11 w-full items-center justify-center rounded-xl text-xs font-semibold ${neu.btnPrimary}`}
+                        className={`flex h-11 w-full items-center justify-center rounded-xl text-xs font-semibold disabled:opacity-50 ${neu.btnPrimary}`}
                       >
-                        Tanpa tanda air
-                      </a>
+                        {savingMediaKind === "Tanpa tanda air"
+                          ? "Menyimpan..."
+                          : "Tanpa tanda air"}
+                      </button>
                     )}
 
                     {tiktokResult.hdUrl && (
-                      <a
-                        href={tiktokResult.hdUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        download
+                      <button
+                        type="button"
+                        disabled={Boolean(savingMediaKind)}
                         onClick={() =>
-                          handleRecordDownload("Versi HD", tiktokResult.hdUrl)
+                          handleDownloadMedia(
+                            "Versi HD",
+                            tiktokResult.hdUrl,
+                            `tiktok-${tiktokResult.videoId}-hd.mp4`
+                          )
                         }
-                        className={`flex h-11 w-full items-center justify-center rounded-xl text-xs font-semibold ${neu.btnSubtle}`}
+                        className={`flex h-11 w-full items-center justify-center rounded-xl text-xs font-semibold disabled:opacity-50 ${neu.btnSubtle}`}
                       >
-                        Versi HD
-                      </a>
+                        {savingMediaKind === "Versi HD"
+                          ? "Menyimpan..."
+                          : "Versi HD"}
+                      </button>
                     )}
 
                     {tiktokResult.audioUrl && (
-                      <a
-                        href={tiktokResult.audioUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        download
+                      <button
+                        type="button"
+                        disabled={Boolean(savingMediaKind)}
                         onClick={() =>
-                          handleRecordDownload(
+                          handleDownloadMedia(
                             "Audio MP3",
-                            tiktokResult.audioUrl
+                            tiktokResult.audioUrl,
+                            `tiktok-${tiktokResult.videoId}-audio.mp3`
                           )
                         }
-                        className={`flex h-11 w-full items-center justify-center rounded-xl text-xs font-semibold ${neu.btnSubtle}`}
+                        className={`flex h-11 w-full items-center justify-center rounded-xl text-xs font-semibold disabled:opacity-50 ${neu.btnSubtle}`}
                       >
-                        Audio MP3
-                      </a>
+                        {savingMediaKind === "Audio MP3"
+                          ? "Menyimpan..."
+                          : "Audio MP3"}
+                      </button>
                     )}
                   </div>
                 </div>
