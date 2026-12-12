@@ -129,7 +129,6 @@ const UI_TEXT = {
     searchMessage: "Search messeage",
     chatSubtitle:
       "Kosong saat akun baru; muncul saat ada chat masuk atau dikirim",
-    findUserBtn: "+ Cari User",
     noChatTitle: "Belum ada percakapan",
     noChatDesc:
       "Halaman chat masih kosong. Gunakan Search user untuk mulai mengirim pesan atau tunggu pesan masuk dari pengguna lain.",
@@ -160,6 +159,11 @@ const UI_TEXT = {
     appearanceDesc: "Pilih tampilan Neumorphism Hitam Putih:",
     searchMsgPlaceholder: "Cari kata kunci di dalam pesan...",
     noMsgMatch: "Tidak ada pesan yang cocok.",
+    changeAvatarBtn: "Pilih Foto dari Galeri",
+    savingAvatarBtn: "Menyimpan foto...",
+    avatarUpdatedMsg: "Foto profil berhasil diperbarui.",
+    avatarFailedMsg:
+      "Foto profil tampil di perangkat ini, tapi gagal tersimpan ke database.",
   },
   English: {
     openSidebarHint: "Click logo to open sidebar",
@@ -182,7 +186,6 @@ const UI_TEXT = {
     searchMessage: "Search message",
     chatSubtitle:
       "Empty on a new account; appears when a chat arrives or is sent",
-    findUserBtn: "+ Find User",
     noChatTitle: "No conversations yet",
     noChatDesc:
       "Your chat list is still empty. Use Search user to start sending a message or wait for incoming messages.",
@@ -212,6 +215,11 @@ const UI_TEXT = {
     appearanceDesc: "Choose Monochrome Neumorphism theme:",
     searchMsgPlaceholder: "Search keywords inside messages...",
     noMsgMatch: "No matching messages found.",
+    changeAvatarBtn: "Choose Photo from Gallery",
+    savingAvatarBtn: "Saving photo...",
+    avatarUpdatedMsg: "Profile photo updated.",
+    avatarFailedMsg:
+      "Profile photo shown on this device, but failed to save to database.",
   },
   Jawa: {
     openSidebarHint: "Klik logo kanggo mbukak sidebar",
@@ -234,7 +242,6 @@ const UI_TEXT = {
     searchMessage: "Golek pesen",
     chatSubtitle:
       "Kosong nalika akun anyar; katon yen ana pesen mlebu utawa dikirim",
-    findUserBtn: "+ Golek User",
     noChatTitle: "Durung ana obrolan",
     noChatDesc:
       "Kaca obrolan isih kosong. Gunakna Search user kanggo ngirim pesen utawa enteni pesen mlebu.",
@@ -265,6 +272,11 @@ const UI_TEXT = {
     appearanceDesc: "Pilih tampilan Neumorphism Ireng Putih:",
     searchMsgPlaceholder: "Golek tembung ing njero pesen...",
     noMsgMatch: "Ora ana pesen sing cocog.",
+    changeAvatarBtn: "Pilih Foto saka Galeri",
+    savingAvatarBtn: "Nyimpen foto...",
+    avatarUpdatedMsg: "Foto profil kasil dianyari.",
+    avatarFailedMsg:
+      "Foto profil katon ing piranti iki, nanging gagal kesimpen menyang database.",
   },
 };
 
@@ -273,6 +285,34 @@ function makePairRoomId(a, b) {
     .map((s) => s.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "_"))
     .sort()
     .join("__");
+}
+
+function compressImageToDataUrl(file, maxSize = 360, quality = 0.78) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Gagal membaca file gambar"));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Format gambar tidak valid"));
+      img.onload = () => {
+        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(String(reader.result || ""));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 function InteractivePanda({ isPasswordFocused, lookOffset = 0 }) {
@@ -420,7 +460,9 @@ function LoginScreen({ usersDb, onRegisterNewAccount, onLoginSuccess }) {
 
         onLoginSuccess(matchedUser);
       } catch (err) {
-        setErrorMsg("Gagal memeriksa akun: " + (err?.message || "database error"));
+        setErrorMsg(
+          "Gagal memeriksa akun: " + (err?.message || "database error")
+        );
       } finally {
         setSubmitting(false);
       }
@@ -734,6 +776,10 @@ export default function App() {
   const mediaInputRef = useRef(null);
   const messagesEndRef = useRef(null);
 
+  const avatarInputRef = useRef(null);
+  const [updatingAvatar, setUpdatingAvatar] = useState(false);
+  const [avatarFeedback, setAvatarFeedback] = useState("");
+
   const [stories, setStories] = useState([]);
   const [storyText, setStoryText] = useState("");
   const [storyMedia, setStoryMedia] = useState(null);
@@ -755,6 +801,9 @@ export default function App() {
 
   const neu = NEU_THEMES[theme];
   const t = UI_TEXT[language] || UI_TEXT["Bahasa Indonesia"];
+
+  const isInActiveChatRoom =
+    isAuthenticated && activeSection === "chat" && Boolean(activeChatId);
 
   useEffect(() => {
     const qUsers = query(collection(db, "users"));
@@ -795,7 +844,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || isInActiveChatRoom) return;
 
     const lenis = new Lenis({
       duration: 1.15,
@@ -854,7 +903,7 @@ export default function App() {
       ctx.revert();
       lenis.destroy();
     };
-  }, [isAuthenticated]);
+  }, [isAuthenticated, isInActiveChatRoom]);
 
   useEffect(() => {
     if (!isAuthenticated || !mainRef.current) return;
@@ -1010,6 +1059,50 @@ export default function App() {
     setIsAuthenticated(true);
   };
 
+  const handlePickAvatarFromGallery = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !file.type.startsWith("image/")) return;
+
+    setUpdatingAvatar(true);
+    setAvatarFeedback("");
+
+    try {
+      const compressedDataUrl = await compressImageToDataUrl(file);
+      const userDocId = String(
+        account.uid || account.username || ""
+      )
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]/g, "_");
+
+      setAccount((prev) => ({ ...prev, avatar: compressedDataUrl }));
+      setUsersDb((prev) =>
+        prev.map((u) =>
+          u.uid === account.uid ||
+          (u.username || "").toLowerCase() ===
+            (account.username || "").toLowerCase()
+            ? { ...u, avatar: compressedDataUrl }
+            : u
+        )
+      );
+
+      if (userDocId) {
+        await setDoc(
+          doc(db, "users", userDocId),
+          { avatar: compressedDataUrl, updatedAt: serverTimestamp() },
+          { merge: true }
+        );
+      }
+
+      setAvatarFeedback(t.avatarUpdatedMsg);
+    } catch (_) {
+      setAvatarFeedback(t.avatarFailedMsg);
+    } finally {
+      setUpdatingAvatar(false);
+    }
+  };
+
   if (!isAuthenticated) {
     return (
       <LoginScreen
@@ -1027,6 +1120,7 @@ export default function App() {
   const selectSection = (sec) => {
     setActiveSection(sec);
     setChatFeedback("");
+    setAvatarFeedback("");
     if (sec !== "chat") {
       setActiveChatId(null);
     }
@@ -1112,7 +1206,6 @@ export default function App() {
     const previewLabel =
       pendingMedia?.caption || trimmed || pendingMedia?.name || "[Media]";
 
-    // Update lokal langsung supaya pesan tetap kelihatan walau rules Firestore belum terbuka
     setRemoteRooms((prev) => {
       const exists = prev.some(
         (r) =>
@@ -1131,7 +1224,10 @@ export default function App() {
           if (!isMatch) return r;
           return {
             ...r,
-            messages: [...(Array.isArray(r.messages) ? r.messages : []), ...newMessages],
+            messages: [
+              ...(Array.isArray(r.messages) ? r.messages : []),
+              ...newMessages,
+            ],
             lastMessage: previewLabel,
           };
         });
@@ -1243,7 +1339,11 @@ export default function App() {
     <div
       ref={rootRef}
       onMouseMove={handleMouseMoveParallax}
-      className={`relative min-h-screen w-full overflow-x-hidden transition-colors duration-300 ${neu.pageBg}`}
+      className={`relative w-full transition-colors duration-300 ${neu.pageBg} ${
+        isInActiveChatRoom
+          ? "h-[100dvh] overflow-hidden"
+          : "min-h-[100dvh] overflow-x-hidden"
+      }`}
     >
       <div
         aria-hidden="true"
@@ -1512,9 +1612,15 @@ export default function App() {
         </div>
       </aside>
 
-      <div className="relative z-10 mx-auto flex min-h-screen max-w-6xl flex-col p-3 md:p-5">
+      <div
+        className={`relative z-10 mx-auto flex max-w-6xl flex-col p-3 md:p-5 ${
+          isInActiveChatRoom
+            ? "h-full overflow-hidden gap-3"
+            : "min-h-[100dvh] gap-4"
+        }`}
+      >
         <header
-          className={`mb-4 flex items-center justify-between rounded-2xl px-4 py-2.5 ${neu.neuRaised}`}
+          className={`flex shrink-0 items-center justify-between rounded-2xl px-4 py-2.5 ${neu.neuRaised}`}
         >
           <button
             type="button"
@@ -1551,26 +1657,27 @@ export default function App() {
           </div>
         </header>
 
-        <main ref={mainRef} className="flex flex-1 flex-col">
+        <main
+          ref={mainRef}
+          className={`flex flex-1 flex-col ${
+            isInActiveChatRoom ? "min-h-0 overflow-hidden" : ""
+          }`}
+        >
           {activeSection === "chat" && (
-            <div className="section-animate flex flex-1 flex-col">
+            <div
+              className={`section-animate flex flex-1 flex-col ${
+                isInActiveChatRoom ? "min-h-0 h-full overflow-hidden" : ""
+              }`}
+            >
               {!activeChat ? (
                 <section
                   className={`flex flex-1 flex-col rounded-3xl p-4 ${neu.neuRaised}`}
                 >
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-2 pt-1">
+                  <div className="mb-3 flex items-center justify-between gap-2 px-2 pt-1">
                     <div>
                       <h2 className="text-base font-bold">{t.chat}</h2>
                       <p className={`text-xs ${neu.muted}`}>{t.chatSubtitle}</p>
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={() => selectSection("search-user")}
-                      className={`rounded-xl px-3 py-1.5 text-xs font-medium ${neu.btnSubtle}`}
-                    >
-                      {t.findUserBtn}
-                    </button>
                   </div>
 
                   {chatFeedback && (
@@ -1583,7 +1690,7 @@ export default function App() {
 
                   {visibleChats.length === 0 ? (
                     <div
-                      className={`flex min-h-[calc(100vh-195px)] flex-1 flex-col items-center justify-center rounded-2xl p-6 text-center ${neu.neuSolidEmpty}`}
+                      className={`flex min-h-[calc(100dvh-210px)] flex-1 flex-col items-center justify-center rounded-2xl p-6 text-center ${neu.neuSolidEmpty}`}
                     >
                       <div className="text-sm font-semibold">{t.noChatTitle}</div>
                       <p className={`mt-1 max-w-sm text-xs ${neu.muted}`}>
@@ -1643,9 +1750,9 @@ export default function App() {
                 </section>
               ) : (
                 <section
-                  className={`flex h-[calc(100vh-118px)] min-h-[520px] flex-col rounded-3xl ${neu.neuRaised}`}
+                  className={`flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-3xl ${neu.neuRaised}`}
                 >
-                  <div className="flex items-center justify-between border-b border-current/10 px-4 py-3">
+                  <div className="flex shrink-0 items-center justify-between border-b border-current/10 px-4 py-3">
                     <div className="flex items-center gap-3">
                       <button
                         type="button"
@@ -1670,13 +1777,13 @@ export default function App() {
 
                   {chatFeedback && (
                     <div
-                      className={`mx-4 mt-3 rounded-xl px-3.5 py-2 text-xs font-medium ${neu.neuInset}`}
+                      className={`mx-4 mt-3 shrink-0 rounded-xl px-3.5 py-2 text-xs font-medium ${neu.neuInset}`}
                     >
                       {chatFeedback}
                     </div>
                   )}
 
-                  <div className="flex-1 space-y-3 overflow-y-auto p-4">
+                  <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4">
                     {activeChat.messages.map((msg) => {
                       const isMe = msg.sender === "me";
                       return (
@@ -1725,7 +1832,7 @@ export default function App() {
 
                   {pendingMedia && (
                     <div
-                      className={`mx-4 mb-2 flex items-center justify-between gap-3 rounded-2xl p-2.5 ${neu.neuInset}`}
+                      className={`mx-4 mb-2 flex shrink-0 items-center justify-between gap-3 rounded-2xl p-2.5 ${neu.neuInset}`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         {pendingMedia.type === "image" ? (
@@ -1761,7 +1868,7 @@ export default function App() {
 
                   <form
                     onSubmit={handleSendMessage}
-                    className="flex items-center gap-2 border-t border-current/10 p-3"
+                    className="flex shrink-0 items-center gap-2 border-t border-current/10 p-3"
                   >
                     <input
                       ref={mediaInputRef}
@@ -1981,14 +2088,40 @@ export default function App() {
               className={`section-animate flex-1 rounded-3xl p-6 ${neu.neuRaised}`}
             >
               <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
-                <img
-                  src={account.avatar}
-                  alt={account.username}
-                  className={`h-24 w-24 rounded-full object-cover grayscale p-1 ${neu.neuCard}`}
-                />
+                <div className="flex flex-col items-center gap-2.5">
+                  <img
+                    src={account.avatar}
+                    alt={account.username}
+                    className={`h-24 w-24 rounded-full object-cover grayscale p-1 ${neu.neuCard}`}
+                  />
+                  <input
+                    ref={avatarInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePickAvatarFromGallery}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    disabled={updatingAvatar}
+                    onClick={() => avatarInputRef.current?.click()}
+                    className={`rounded-xl px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${neu.btnSubtle}`}
+                  >
+                    {updatingAvatar ? t.savingAvatarBtn : t.changeAvatarBtn}
+                  </button>
+                </div>
+
                 <div className="flex-1 text-center sm:text-left">
                   <h2 className="text-xl font-bold">{account.username}</h2>
                   <p className={`mt-1 text-sm ${neu.muted}`}>{account.bio}</p>
+
+                  {avatarFeedback && (
+                    <div
+                      className={`mt-3 inline-block rounded-xl px-3 py-1.5 text-xs font-medium ${neu.neuInset}`}
+                    >
+                      {avatarFeedback}
+                    </div>
+                  )}
 
                   <div className="mt-4 flex justify-center gap-4 sm:justify-start">
                     <div className={`rounded-2xl px-4 py-2 ${neu.neuInset}`}>
@@ -2188,7 +2321,7 @@ export default function App() {
           {activeSection === "search" && (
             <section
               className={`section-animate flex-1 space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}
-           >
+            >
               <h2 className="text-lg font-bold">{t.searchMessage}</h2>
               <input
                 type="text"
