@@ -38,79 +38,13 @@ const INITIAL_USERS_DB = [
     username: "ryschat_user",
     email: "user@ryschat.app",
     password: "RysChatSecret#2026",
-    bio: "RysChat member • Neumorphism",
+    bio: "RysChat member",
     avatar:
       "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80",
     followers: 0,
     following: 0,
   },
 ];
-
-const NEU_THEMES = {
-  light: {
-    pageBg: "bg-[#e5e7eb] text-neutral-900",
-    backdropFill: "bg-[#e5e7eb]",
-    neuRaised:
-      "bg-[#e5e7eb] shadow-[8px_8px_16px_#c5c8ce,-8px_-8px_16px_#ffffff] border border-white/60",
-    neuCard:
-      "bg-[#e5e7eb] shadow-[6px_6px_12px_#c5c8ce,-6px_-6px_12px_#ffffff] hover:shadow-[inset_3px_3px_7px_#c5c8ce,inset_-3px_-3px_7px_#ffffff] border border-white/60 transition-all",
-    neuInset:
-      "bg-[#e5e7eb] shadow-[inset_5px_5px_10px_#c5c8ce,inset_-5px_-5px_10px_#ffffff] border border-neutral-900/5",
-    neuSolidEmpty:
-      "bg-[#e5e7eb] shadow-[inset_6px_6px_14px_#c2c5cb,inset_-6px_-6px_14px_#ffffff] border border-white/70",
-    btnSubtle:
-      "bg-[#e5e7eb] text-neutral-900 shadow-[5px_5px_10px_#c5c8ce,-5px_-5px_10px_#ffffff] active:shadow-[inset_4px_4px_8px_#c5c8ce,inset_-4px_-4px_8px_#ffffff] border border-white/60 transition-all",
-    btnPrimary:
-      "bg-neutral-900 text-white shadow-[5px_5px_12px_rgba(0,0,0,0.22),-3px_-3px_8px_#ffffff] active:shadow-[inset_3px_3px_7px_rgba(0,0,0,0.5)] border border-neutral-800 transition-all",
-    muted: "text-neutral-500",
-    bubbleThem:
-      "bg-[#eceef2] text-neutral-900 shadow-[5px_5px_10px_#c5c8ce,-5px_-5px_10px_#ffffff] border border-white/60",
-    bubbleMe:
-      "bg-neutral-900 text-white shadow-[5px_5px_12px_rgba(0,0,0,0.25)] border border-neutral-800",
-  },
-  sunset: {
-    pageBg: "bg-[#1c1d21] text-neutral-100",
-    backdropFill: "bg-[#1c1d21]",
-    neuRaised:
-      "bg-[#1c1d21] shadow-[8px_8px_16px_#111215,-8px_-8px_16px_#27282d] border border-white/[0.05]",
-    neuCard:
-      "bg-[#1c1d21] shadow-[6px_6px_12px_#111215,-6px_-6px_12px_#27282d] active:shadow-[inset_4px_4px_8px_#111215,inset_-4px_-4px_8px_#27282d] border border-white/[0.05] transition-all",
-    neuInset:
-      "bg-[#1c1d21] shadow-[inset_5px_5px_10px_#111215,inset_-5px_-5px_10px_#27282d] border border-white/[0.04]",
-    neuSolidEmpty:
-      "bg-[#18191d] shadow-[inset_6px_6px_14px_#0e0f12,inset_-6px_-6px_14px_#222328] border border-white/[0.05]",
-    btnSubtle:
-      "bg-[#1c1d21] text-neutral-100 shadow-[5px_5px_10px_#111215,-5px_-5px_10px_#27282d] active:shadow-[inset_4px_4px_8px_#111215,inset_-4px_-4px_8px_#27282d] border border-white/[0.05] transition-all",
-    btnPrimary:
-      "bg-white text-neutral-950 shadow-[5px_5px_12px_#0e0f12,-3px_-3px_8px_#2b2c32] active:shadow-[inset_3px_3px_6px_rgba(0,0,0,0.3)] border border-white transition-all",
-    muted: "text-neutral-400",
-    bubbleThem:
-      "bg-[#212227] text-neutral-100 shadow-[5px_5px_10px_#111215,-4px_-4px_8px_#2b2c32] border border-white/[0.05]",
-    bubbleMe:
-      "bg-white text-neutral-950 shadow-[5px_5px_12px_#0e0f12] border border-white",
-  },
-  dark: {
-    pageBg: "bg-[#131417] text-neutral-100",
-    backdropFill: "bg-[#131417]",
-    neuRaised:
-      "bg-[#131417] shadow-[8px_8px_16px_#090a0c,-8px_-8px_16px_#1d1e22] border border-white/[0.04]",
-    neuCard:
-      "bg-[#131417] shadow-[6px_6px_12px_#090a0c,-6px_-6px_12px_#1d1e22] active:shadow-[inset_4px_4px_8px_#090a0c,inset_-4px_-4px_8px_#1d1e22] border border-white/[0.04] transition-all",
-    neuInset:
-      "bg-[#131417] shadow-[inset_5px_5px_10px_#090a0c,inset_-5px_-5px_10px_#1d1e22] border border-white/[0.03]",
-    neuSolidEmpty:
-      "bg-[#101114] shadow-[inset_6px_6px_14px_#07080a,inset_-6px_-6px_14px_#191a1e] border border-white/[0.04]",
-    btnSubtle:
-      "bg-[#131417] text-neutral-100 shadow-[5px_5px_10px_#090a0c,-5px_-5px_10px_#1d1e22] active:shadow-[inset_4px_4px_8px_#090a0c,inset_-4px_-4px_8px_#1d1e22] border border-white/[0.04] transition-all",
-    btnPrimary:
-      "bg-white text-neutral-950 shadow-[5px_5px_12px_#07080a,-3px_-3px_8px_#212227] active:shadow-[inset_3px_3px_6px_rgba(0,0,0,0.3)] border border-white transition-all",
-    muted: "text-neutral-400",
-    bubbleThem:
-      "bg-[#17181c] text-neutral-100 shadow-[5px_5px_10px_#090a0c,-4px_-4px_8px_#202126] border border-white/[0.04]",
-    bubbleMe:
-      "bg-white text-neutral-950 shadow-[5px_5px_12px_#07080a] border border-white",
-  },
-};
 
 const UI_TEXT = {
   "Bahasa Indonesia": {
@@ -161,7 +95,7 @@ const UI_TEXT = {
     privPublicProfile: "Izinkan orang lain melihat foto profil & bio",
     languageTitle: "Settings • Bahasa",
     appearanceTitle: "Settings • Tampilan",
-    appearanceDesc: "Pilih tampilan Neumorphism Hitam Putih:",
+    appearanceDesc: "Atur suasana warna dan gaya permukaan UI:",
     searchMsgPlaceholder: "Cari kata kunci di dalam pesan...",
     noMsgMatch: "Tidak ada pesan yang cocok.",
     changeAvatarBtn: "Pilih Foto dari Galeri",
@@ -217,7 +151,7 @@ const UI_TEXT = {
     privPublicProfile: "Allow others to view profile photo & bio",
     languageTitle: "Settings • Language",
     appearanceTitle: "Settings • Appearance",
-    appearanceDesc: "Choose Monochrome Neumorphism theme:",
+    appearanceDesc: "Adjust color mode and UI surface style:",
     searchMsgPlaceholder: "Search keywords inside messages...",
     noMsgMatch: "No matching messages found.",
     changeAvatarBtn: "Choose Photo from Gallery",
@@ -274,7 +208,7 @@ const UI_TEXT = {
     privPublicProfile: "Idini wong liya ndeleng foto profil & bio",
     languageTitle: "Setelan • Basa",
     appearanceTitle: "Setelan • Tampilan",
-    appearanceDesc: "Pilih tampilan Neumorphism Ireng Putih:",
+    appearanceDesc: "Atur mode warna lan gaya permukaan UI:",
     searchMsgPlaceholder: "Golek tembung ing njero pesen...",
     noMsgMatch: "Ora ana pesen sing cocog.",
     changeAvatarBtn: "Pilih Foto saka Galeri",
@@ -331,7 +265,7 @@ const UI_TEXT = {
     privPublicProfile: "Idinan batur ningali poto profil & bio",
     languageTitle: "Setélan • Basa",
     appearanceTitle: "Setélan • Tampilan",
-    appearanceDesc: "Pilih tampilan Neumorphism Hideung Bodas:",
+    appearanceDesc: "Atur mode warna jeung gaya permukaan UI:",
     searchMsgPlaceholder: "Téangan kecap dina jero pesen...",
     noMsgMatch: "Euweuh pesen nu cocog.",
     changeAvatarBtn: "Pilih Poto ti Galéri",
@@ -341,6 +275,208 @@ const UI_TEXT = {
       "Poto profil katingali dina alat ieu, tapi gagal kasimpen ka database.",
   },
 };
+
+function buildUiTheme(themeMode, styleMode) {
+  const isLight = themeMode === "light";
+  const isSunset = themeMode === "sunset";
+
+  const pageBg = isLight
+    ? "bg-[#e5e7eb] text-neutral-900"
+    : isSunset
+    ? "bg-[#1c1d21] text-neutral-100"
+    : "bg-[#131417] text-neutral-100";
+
+  const backdropFill = isLight
+    ? "bg-[#e5e7eb]"
+    : isSunset
+    ? "bg-[#1c1d21]"
+    : "bg-[#131417]";
+
+  const muted = isLight ? "text-neutral-500" : "text-neutral-400";
+
+  if (styleMode === "liquidGlass") {
+    const glassPanel = isLight
+      ? "bg-white/65 backdrop-blur-xl border border-white/80 shadow-[0_8px_24px_rgba(15,23,42,0.06)]"
+      : "bg-white/[0.06] backdrop-blur-xl border border-white/[0.12] shadow-[0_10px_28px_rgba(0,0,0,0.28)]";
+
+    const glassCard = isLight
+      ? "bg-white/60 hover:bg-white/80 backdrop-blur-lg border border-white/80 shadow-[0_6px_18px_rgba(15,23,42,0.05)] transition-all"
+      : "bg-white/[0.05] hover:bg-white/[0.09] backdrop-blur-lg border border-white/[0.11] shadow-[0_8px_20px_rgba(0,0,0,0.24)] transition-all";
+
+    const glassInset = isLight
+      ? "bg-neutral-900/[0.04] backdrop-blur-md border border-white/75"
+      : "bg-black/25 backdrop-blur-md border border-white/[0.08]";
+
+    const glassEmpty = isLight
+      ? "bg-white/45 backdrop-blur-md border border-white/75"
+      : "bg-black/20 backdrop-blur-md border border-white/[0.08]";
+
+    const btnSubtle = isLight
+      ? "bg-white/70 hover:bg-white/90 text-neutral-900 backdrop-blur-md border border-white/80 shadow-[0_4px_12px_rgba(15,23,42,0.05)] active:scale-[0.99] transition-all"
+      : "bg-white/[0.07] hover:bg-white/[0.12] text-neutral-100 backdrop-blur-md border border-white/[0.12] shadow-[0_4px_14px_rgba(0,0,0,0.22)] active:scale-[0.99] transition-all";
+
+    const btnPrimary = isLight
+      ? "bg-neutral-900/90 hover:bg-neutral-900 text-white backdrop-blur-md border border-neutral-800 shadow-[0_6px_16px_rgba(0,0,0,0.14)] active:scale-[0.99] transition-all"
+      : "bg-white/90 hover:bg-white text-neutral-950 backdrop-blur-md border border-white shadow-[0_6px_18px_rgba(0,0,0,0.32)] active:scale-[0.99] transition-all";
+
+    const bubbleThem = isLight
+      ? "bg-white/75 text-neutral-900 backdrop-blur-lg border border-white/85 shadow-[0_4px_14px_rgba(15,23,42,0.05)]"
+      : "bg-white/[0.08] text-neutral-100 backdrop-blur-lg border border-white/[0.12] shadow-[0_6px_16px_rgba(0,0,0,0.22)]";
+
+    const bubbleMe = isLight
+      ? "bg-neutral-900/90 text-white backdrop-blur-md border border-neutral-800 shadow-[0_6px_16px_rgba(0,0,0,0.14)]"
+      : "bg-white/90 text-neutral-950 backdrop-blur-md border border-white shadow-[0_6px_16px_rgba(0,0,0,0.3)]";
+
+    return {
+      pageBg,
+      backdropFill,
+      neuRaised: glassPanel,
+      neuCard: glassCard,
+      neuInset: glassInset,
+      neuSolidEmpty: glassEmpty,
+      btnSubtle,
+      btnPrimary,
+      muted,
+      bubbleThem,
+      bubbleMe,
+    };
+  }
+
+  if (styleMode === "neumorphism") {
+    if (isLight) {
+      return {
+        pageBg,
+        backdropFill,
+        neuRaised:
+          "bg-[#e5e7eb] shadow-[8px_8px_16px_#c5c8ce,-8px_-8px_16px_#ffffff] border border-white/60",
+        neuCard:
+          "bg-[#e5e7eb] shadow-[6px_6px_12px_#c5c8ce,-6px_-6px_12px_#ffffff] hover:shadow-[inset_3px_3px_7px_#c5c8ce,inset_-3px_-3px_7px_#ffffff] border border-white/60 transition-all",
+        neuInset:
+          "bg-[#e5e7eb] shadow-[inset_5px_5px_10px_#c5c8ce,inset_-5px_-5px_10px_#ffffff] border border-neutral-900/5",
+        neuSolidEmpty:
+          "bg-[#e5e7eb] shadow-[inset_6px_6px_14px_#c2c5cb,inset_-6px_-6px_14px_#ffffff] border border-white/70",
+        btnSubtle:
+          "bg-[#e5e7eb] text-neutral-900 shadow-[5px_5px_10px_#c5c8ce,-5px_-5px_10px_#ffffff] active:shadow-[inset_4px_4px_8px_#c5c8ce,inset_-4px_-4px_8px_#ffffff] border border-white/60 transition-all",
+        btnPrimary:
+          "bg-neutral-900 text-white shadow-[5px_5px_12px_rgba(0,0,0,0.22),-3px_-3px_8px_#ffffff] active:shadow-[inset_3px_3px_7px_rgba(0,0,0,0.5)] border border-neutral-800 transition-all",
+        muted,
+        bubbleThem:
+          "bg-[#eceef2] text-neutral-900 shadow-[5px_5px_10px_#c5c8ce,-5px_-5px_10px_#ffffff] border border-white/60",
+        bubbleMe:
+          "bg-neutral-900 text-white shadow-[5px_5px_12px_rgba(0,0,0,0.25)] border border-neutral-800",
+      };
+    }
+
+    if (isSunset) {
+      return {
+        pageBg,
+        backdropFill,
+        neuRaised:
+          "bg-[#1c1d21] shadow-[8px_8px_16px_#111215,-8px_-8px_16px_#27282d] border border-white/[0.05]",
+        neuCard:
+          "bg-[#1c1d21] shadow-[6px_6px_12px_#111215,-6px_-6px_12px_#27282d] active:shadow-[inset_4px_4px_8px_#111215,inset_-4px_-4px_8px_#27282d] border border-white/[0.05] transition-all",
+        neuInset:
+          "bg-[#1c1d21] shadow-[inset_5px_5px_10px_#111215,inset_-5px_-5px_10px_#27282d] border border-white/[0.04]",
+        neuSolidEmpty:
+          "bg-[#18191d] shadow-[inset_6px_6px_14px_#0e0f12,inset_-6px_-6px_14px_#222328] border border-white/[0.05]",
+        btnSubtle:
+          "bg-[#1c1d21] text-neutral-100 shadow-[5px_5px_10px_#111215,-5px_-5px_10px_#27282d] active:shadow-[inset_4px_4px_8px_#111215,inset_-4px_-4px_8px_#27282d] border border-white/[0.05] transition-all",
+        btnPrimary:
+          "bg-white text-neutral-950 shadow-[5px_5px_12px_#0e0f12,-3px_-3px_8px_#2b2c32] active:shadow-[inset_3px_3px_6px_rgba(0,0,0,0.3)] border border-white transition-all",
+        muted,
+        bubbleThem:
+          "bg-[#212227] text-neutral-100 shadow-[5px_5px_10px_#111215,-4px_-4px_8px_#2b2c32] border border-white/[0.05]",
+        bubbleMe:
+          "bg-white text-neutral-950 shadow-[5px_5px_12px_#0e0f12] border border-white",
+      };
+    }
+
+    return {
+      pageBg,
+      backdropFill,
+      neuRaised:
+        "bg-[#131417] shadow-[8px_8px_16px_#090a0c,-8px_-8px_16px_#1d1e22] border border-white/[0.04]",
+      neuCard:
+        "bg-[#131417] shadow-[6px_6px_12px_#090a0c,-6px_-6px_12px_#1d1e22] active:shadow-[inset_4px_4px_8px_#090a0c,inset_-4px_-4px_8px_#1d1e22] border border-white/[0.04] transition-all",
+      neuInset:
+        "bg-[#131417] shadow-[inset_5px_5px_10px_#090a0c,inset_-5px_-5px_10px_#1d1e22] border border-white/[0.03]",
+      neuSolidEmpty:
+        "bg-[#101114] shadow-[inset_6px_6px_14px_#07080a,inset_-6px_-6px_14px_#191a1e] border border-white/[0.04]",
+      btnSubtle:
+        "bg-[#131417] text-neutral-100 shadow-[5px_5px_10px_#090a0c,-5px_-5px_10px_#1d1e22] active:shadow-[inset_4px_4px_8px_#090a0c,inset_-4px_-4px_8px_#1d1e22] border border-white/[0.04] transition-all",
+      btnPrimary:
+        "bg-white text-neutral-950 shadow-[5px_5px_12px_#07080a,-3px_-3px_8px_#212227] active:shadow-[inset_3px_3px_6px_rgba(0,0,0,0.3)] border border-white transition-all",
+      muted,
+      bubbleThem:
+        "bg-[#17181c] text-neutral-100 shadow-[5px_5px_10px_#090a0c,-4px_-4px_8px_#202126] border border-white/[0.04]",
+      bubbleMe:
+        "bg-white text-neutral-950 shadow-[5px_5px_12px_#07080a] border border-white",
+    };
+  }
+
+  // Gaya dasar rata (saat Neumorphism & Liquid Glass sama-sama OFF)
+  return {
+    pageBg,
+    backdropFill,
+    neuRaised: isLight
+      ? "bg-white border border-neutral-300/80"
+      : "bg-white/[0.04] border border-white/[0.1]",
+    neuCard: isLight
+      ? "bg-white hover:bg-neutral-50 border border-neutral-300/80 transition-all"
+      : "bg-white/[0.04] hover:bg-white/[0.07] border border-white/[0.1] transition-all",
+    neuInset: isLight
+      ? "bg-neutral-200/70 border border-neutral-300"
+      : "bg-black/25 border border-white/[0.08]",
+    neuSolidEmpty: isLight
+      ? "bg-neutral-100 border border-neutral-300/80"
+      : "bg-black/20 border border-white/[0.08]",
+    btnSubtle: isLight
+      ? "bg-white hover:bg-neutral-100 text-neutral-900 border border-neutral-300 transition-all"
+      : "bg-white/[0.06] hover:bg-white/[0.11] text-neutral-100 border border-white/[0.12] transition-all",
+    btnPrimary: isLight
+      ? "bg-neutral-900 hover:bg-neutral-800 text-white border border-neutral-900 transition-all"
+      : "bg-white hover:bg-neutral-200 text-neutral-950 border border-white transition-all",
+    muted,
+    bubbleThem: isLight
+      ? "bg-white text-neutral-900 border border-neutral-300/80"
+      : "bg-white/[0.07] text-neutral-100 border border-white/[0.12]",
+    bubbleMe: isLight
+      ? "bg-neutral-900 text-white border border-neutral-900"
+      : "bg-white text-neutral-950 border border-white",
+  };
+}
+
+function StyleOnOffSwitch({ checked, onToggle, isLight }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={onToggle}
+      className={`relative h-7 w-12 shrink-0 rounded-full p-1 transition-colors ${
+        checked
+          ? isLight
+            ? "bg-neutral-900"
+            : "bg-white"
+          : isLight
+          ? "bg-neutral-300"
+          : "bg-white/20"
+      }`}
+    >
+      <span
+        className={`block h-5 w-5 rounded-full transition-transform ${
+          checked
+            ? isLight
+              ? "translate-x-5 bg-white"
+              : "translate-x-5 bg-neutral-950"
+            : isLight
+            ? "translate-x-0 bg-white"
+            : "translate-x-0 bg-neutral-300"
+        }`}
+      />
+    </button>
+  );
+}
 
 function readSavedSession() {
   try {
@@ -594,7 +730,7 @@ function LoginScreen({ usersDb, onRegisterNewAccount, onLoginSuccess }) {
           username: cleanUser,
           email: cleanEmail,
           password: cleanPass,
-          bio: "RysChat member • Neumorphism",
+          bio: "RysChat member",
           avatar:
             "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80",
           followers: 0,
@@ -785,7 +921,7 @@ function LoginScreen({ usersDb, onRegisterNewAccount, onLoginSuccess }) {
         </div>
 
         <div className="mt-4 text-center text-[10px] font-semibold tracking-[0.22em] text-neutral-500 uppercase">
-          RYSCHAT • NEUMORPHISM
+          RYSCHAT
         </div>
       </div>
     </div>
@@ -812,7 +948,7 @@ function ThreeWayThemeToggle({ theme, onChange, neu }) {
 
         {[
           { id: "light", label: "Light" },
-          { id: "sunset", label: "Slate" },
+          { id: "sunset", label: "Sunset" },
           { id: "dark", label: "Dark" },
         ].map((item) => {
           const active = theme === item.id;
@@ -851,6 +987,7 @@ export default function App() {
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [theme, setTheme] = useState("dark");
+  const [uiStyle, setUiStyle] = useState("neumorphism"); // "neumorphism" | "liquidGlass" | "flat"
   const [accountOpen, setAccountOpen] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -868,7 +1005,6 @@ export default function App() {
   const [chatFeedback, setChatFeedback] = useState("");
   const [sendingMsg, setSendingMsg] = useState(false);
 
-  // State Grup Chat Realtime
   const [remoteGroups, setRemoteGroups] = useState([]);
   const [activeGroupId, setActiveGroupId] = useState(null);
   const [groupInfoOpen, setGroupInfoOpen] = useState(false);
@@ -926,7 +1062,7 @@ export default function App() {
   const rootRef = useRef(null);
   const mainRef = useRef(null);
 
-  const neu = NEU_THEMES[theme];
+  const neu = useMemo(() => buildUiTheme(theme, uiStyle), [theme, uiStyle]);
   const t = UI_TEXT[language] || UI_TEXT["Bahasa Indonesia"];
 
   const myCleanUsername = String(account?.username || "")
@@ -1253,6 +1389,10 @@ export default function App() {
     }
     return results;
   }, [visibleChats, searchQuery]);
+
+  const handleToggleUiStyle = (targetStyle) => {
+    setUiStyle((prev) => (prev === targetStyle ? "flat" : targetStyle));
+  };
 
   const handleRegisterNewAccount = async (newUser) => {
     setAccount(newUser);
@@ -1989,6 +2129,8 @@ export default function App() {
     }
   };
 
+  const isLightMode = theme === "light";
+
   return (
     <div
       ref={rootRef}
@@ -2002,7 +2144,7 @@ export default function App() {
       <div
         aria-hidden="true"
         className={`parallax-bg-layer parallax-pointer-deep pointer-events-none fixed -inset-12 z-0 bg-cover bg-center grayscale contrast-125 scale-110 will-change-transform ${
-          theme === "light" ? "opacity-0" : "opacity-[0.06]"
+          isLightMode ? "opacity-0" : "opacity-[0.06]"
         }`}
         style={{ backgroundImage: "url('/ryschat-parallax.jpg')" }}
       />
@@ -2195,7 +2337,11 @@ export default function App() {
               <div>
                 <div className="text-sm font-bold tracking-tight">RysChat</div>
                 <div className={`text-[10px] ${neu.muted}`}>
-                  Neumorphism UI
+                  {uiStyle === "liquidGlass"
+                    ? "Liquid Glass"
+                    : uiStyle === "neumorphism"
+                    ? "Neumorphism"
+                    : "Standard UI"}
                 </div>
               </div>
             </button>
@@ -3443,9 +3589,59 @@ export default function App() {
             <section
               className={`section-animate max-w-md flex-1 space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}
             >
-              <h2 className="text-lg font-bold">{t.appearanceTitle}</h2>
-              <p className={`text-xs ${neu.muted}`}>{t.appearanceDesc}</p>
-              <ThreeWayThemeToggle theme={theme} onChange={setTheme} neu={neu} />
+              <div>
+                <h2 className="text-lg font-bold">{t.appearanceTitle}</h2>
+                <p className={`text-xs ${neu.muted}`}>{t.appearanceDesc}</p>
+              </div>
+
+              <div className="space-y-2">
+                <div className={`text-xs font-semibold ${neu.muted}`}>
+                  Mode Warna
+                </div>
+                <ThreeWayThemeToggle
+                  theme={theme}
+                  onChange={setTheme}
+                  neu={neu}
+                />
+              </div>
+
+              <div className="space-y-3 pt-1">
+                <div className={`text-xs font-semibold ${neu.muted}`}>
+                  Gaya Permukaan UI
+                </div>
+
+                <div
+                  className={`flex items-center justify-between gap-3 rounded-2xl p-3.5 ${neu.neuInset}`}
+                >
+                  <div>
+                    <div className="text-sm font-semibold">Neumorphism</div>
+                    <div className={`text-xs ${neu.muted}`}>
+                      Permukaan timbul dan cekung lembut
+                    </div>
+                  </div>
+                  <StyleOnOffSwitch
+                    checked={uiStyle === "neumorphism"}
+                    onToggle={() => handleToggleUiStyle("neumorphism")}
+                    isLight={isLightMode}
+                  />
+                </div>
+
+                <div
+                  className={`flex items-center justify-between gap-3 rounded-2xl p-3.5 ${neu.neuInset}`}
+                >
+                  <div>
+                    <div className="text-sm font-semibold">Liquid Glass</div>
+                    <div className={`text-xs ${neu.muted}`}>
+                      Permukaan kaca transparan dengan blur halus
+                    </div>
+                  </div>
+                  <StyleOnOffSwitch
+                    checked={uiStyle === "liquidGlass"}
+                    onToggle={() => handleToggleUiStyle("liquidGlass")}
+                    isLight={isLightMode}
+                  />
+                </div>
+              </div>
             </section>
           )}
 
