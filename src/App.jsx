@@ -1,3277 +1,2186 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import {
-  MessageSquare,
-  Compass,
-  Phone,
-  Settings,
-  Camera,
-  Mic,
-  Search,
-  PhoneCall,
-  Video,
-  PhoneOff,
-  MicOff,
-  Volume2,
-  Pause,
-  Grid,
-  Send,
-  Sparkles,
-  LogOut,
-  ArrowLeft,
-  ChevronRight,
-  CheckCheck,
-  Smile,
-  Users,
-  X,
-  Clock,
-  Shield,
-  Palette,
-  RotateCw,
-  User,
-  Info,
-  Image as ImageIcon
-} from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import Lenis from "lenis";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   collection,
   doc,
+  getDoc,
+  onSnapshot,
+  query,
+  serverTimestamp,
   setDoc,
   updateDoc,
   arrayUnion,
-  deleteDoc,
-  getDocs,
-  onSnapshot,
-  query,
-  orderBy,
-  where
-} from 'firebase/firestore';
-import {
-  signInWithPopup,
-  signInWithRedirect,
-  getRedirectResult,
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  updateProfile,
-  signOut
-} from 'firebase/auth';
-import { db, auth, googleProvider } from './firebase';
+} from "firebase/firestore";
+import { db } from "./firebase";
 
-const IOS_EMOJI_LIST = [
-  '🤍', '🖤', '✨', '📸', '🎥', '🔥', '🫶', '🫡', '🌙', '⚡',
-  '🥹', '😭', '😂', '🥰', '😍', '🤩', '🥳', '😎', '🙄', '😴',
-  '🤯', '🫶🏻', '👍🏻', '🙏🏻', '👏🏻', '💯', '❤️', '🦋', '🌸',
-  '☕️', '🎧', '📱', '💻', '🌟', '🎉', '✅', '💬', '📞', '🔒'
+gsap.registerPlugin(ScrollTrigger);
+
+const WHATSAPP_CONTACTS = [
+  {
+    label: "Whatsapp Bussines",
+    number: "0851-7736-1099",
+    raw: "6285177361099",
+  },
+  {
+    label: "Whatsapp",
+    number: "0851-4331-0582",
+    raw: "6285143310582",
+  },
 ];
 
-const SCATTER_EMOJI_POSITIONS = [
-  { top: '16%', left: '12%', rot: -14, size: 'text-base' },
-  { top: '22%', left: '78%', rot: 18, size: 'text-lg' },
-  { top: '36%', left: '24%', rot: -9, size: 'text-sm' },
-  { top: '44%', left: '84%', rot: 12, size: 'text-base' },
-  { top: '58%', left: '14%', rot: 22, size: 'text-lg' },
-  { top: '68%', left: '74%', rot: -16, size: 'text-sm' },
-  { top: '79%', left: '28%', rot: 10, size: 'text-base' },
-  { top: '84%', left: '66%', rot: -12, size: 'text-lg' }
+const INITIAL_USERS_DB = [
+  {
+    uid: "ryschat_user",
+    username: "ryschat_user",
+    email: "user@ryschat.app",
+    password: "RysChatSecret#2026",
+    bio: "Ngobrol santai bareng circle RysChat • Neumorphism UI",
+    avatar:
+      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80",
+    followers: 128,
+    following: 94,
+  },
 ];
 
-const BUBBLE_COLORS = [
+const DIRECTORY_USERS = [
   {
-    id: 'mono-dark',
-    label: 'Hitam Transparan',
-    mine: 'bg-white/15 text-white border border-white/25 backdrop-blur-md',
-    theirs: 'bg-zinc-900/80 text-zinc-100 border border-white/10 backdrop-blur-md'
+    id: "u1",
+    name: "ZkaaDev",
+    username: "@zkaadev",
+    bio: "Solo Developer RysChat • UI & Realtime Chat",
+    avatar:
+      "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=80",
+    online: true,
   },
   {
-    id: 'mono-light',
-    label: 'Putih Bersih',
-    mine: 'bg-white text-black border border-white',
-    theirs: 'bg-zinc-900/80 text-white border border-white/10 backdrop-blur-md'
+    id: "u2",
+    name: "Nadia Putri",
+    username: "@nadiaptr",
+    bio: "Sunset hunter & photography",
+    avatar:
+      "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&auto=format&fit=crop&q=80",
+    online: true,
   },
   {
-    id: 'red',
-    label: 'Merah',
-    mine: 'bg-red-600/85 text-white border border-red-400/40 backdrop-blur-md',
-    theirs: 'bg-zinc-900/80 text-zinc-100 border border-red-500/20 backdrop-blur-md'
+    id: "u3",
+    name: "Raka Pratama",
+    username: "@rakaprtm",
+    bio: "Frontend & mobile tinkerer",
+    avatar:
+      "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&auto=format&fit=crop&q=80",
+    online: false,
   },
   {
-    id: 'blue',
-    label: 'Biru',
-    mine: 'bg-blue-600/85 text-white border border-blue-400/40 backdrop-blur-md',
-    theirs: 'bg-zinc-900/80 text-zinc-100 border border-blue-500/20 backdrop-blur-md'
+    id: "u4",
+    name: "Salsa Kirana",
+    username: "@salsakir",
+    bio: "Ngopi & cerita malam",
+    avatar:
+      "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=200&auto=format&fit=crop&q=80",
+    online: true,
   },
-  {
-    id: 'emerald',
-    label: 'Hijau',
-    mine: 'bg-emerald-600/85 text-white border border-emerald-400/40 backdrop-blur-md',
-    theirs: 'bg-zinc-900/80 text-zinc-100 border border-emerald-500/20 backdrop-blur-md'
-  },
-  {
-    id: 'violet',
-    label: 'Ungu',
-    mine: 'bg-purple-600/85 text-white border border-purple-400/40 backdrop-blur-md',
-    theirs: 'bg-zinc-900/80 text-zinc-100 border border-purple-500/20 backdrop-blur-md'
-  },
-  {
-    id: 'amber',
-    label: 'Kuning / Amber',
-    mine: 'bg-amber-500/90 text-black border border-amber-300/50',
-    theirs: 'bg-zinc-900/80 text-white border border-amber-500/20 backdrop-blur-md'
-  },
-  {
-    id: 'slate',
-    label: 'Abu Slate',
-    mine: 'bg-zinc-700/80 text-white border border-white/20 backdrop-blur-md',
-    theirs: 'bg-zinc-950/85 text-zinc-200 border border-white/10 backdrop-blur-md'
-  }
 ];
 
-const TIMER_OPTIONS = [
-  { id: 'none', label: 'Tidak ada' },
-  { id: '24h', label: '24 jam' },
-  { id: '7d', label: '7 hari' },
-  { id: '30d', label: '1 bulan' }
+const INITIAL_STORIES = [
+  {
+    id: "s1",
+    author: "Kamu (ryschat_user)",
+    isMine: true,
+    type: "text",
+    content: "RysChat pakai Neumorphism + Login Panda interaktif!",
+    bg: "from-[#2c1f44] via-[#4c2a6a] to-[#7c3aed]",
+    time: "Baru saja",
+  },
+  {
+    id: "s2",
+    author: "Nadia Putri",
+    isMine: false,
+    type: "image",
+    mediaUrl:
+      "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=800&auto=format&fit=crop&q=80",
+    content: "Golden hour hari ini ✨",
+    time: "25 menit lalu",
+  },
+  {
+    id: "s3",
+    author: "ZkaaDev",
+    isMine: false,
+    type: "video",
+    mediaUrl:
+      "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+    content: "Cuplikan test kirim video di RysChat",
+    time: "1 jam lalu",
+  },
 ];
 
-const LANGUAGES = [
-  { id: 'id', label: 'Indonesia' },
-  { id: 'en', label: 'English' },
-  { id: 'ms', label: 'Malaysia' },
-  { id: 'fil', label: 'Philipine' },
-  { id: 'th', label: 'Thailand' }
-];
-
-const TRANSLATIONS = {
-  id: {
-    chats: 'Obrolan',
-    updates: 'Pembaruan',
-    calls: 'Panggilan',
-    settings: 'Setelan',
-    searchPlaceholder: 'Cari username atau email...',
-    noUsers: 'Belum ada pengguna lain. Cari username atau email di atas.',
-    userNotFound: 'User tidak ditemukan',
-    groups: 'Grup',
-    createGroup: 'Buat Grup Baru',
-    groupNamePlaceholder: 'Nama grup...',
-    saveGroup: 'Simpan Grup',
-    storyHeader: 'Status & Story',
-    storySub: 'Ambil dari kamera atau galeri lalu tambahkan caption',
-    createStory: 'Buat Story',
-    storyByUser: 'Story per Username',
-    noStories: 'Belum ada story. Ketuk "Buat Story" untuk membuat story baru.',
-    captionPlaceholder: 'Tulis caption...',
-    fromGallery: 'Galeri',
-    postStory: 'Kirim Story',
-    backToSettings: 'Kembali ke Setelan',
-    privacy: 'Privasi',
-    privacySub: 'Timer pesan & heningkan panggilan tak dikenal',
-    account: 'Akun',
-    accountSub: 'Profil, username, multi-akun & keluar sesi',
-    appearance: 'Tampilan',
-    appearanceSub: 'Warna bubble chat & efek parallax',
-    speech: 'Ucapan',
-    speechSub: 'Gaya emoji iOS/Android & taburan emoji latar',
-    language: 'Bahasa',
-    languageSub: 'Indonesia, English, Malaysia, Philipine, Thailand',
-    about: 'Tentang RysChat',
-    aboutSub: 'Versi aplikasi, fitur & pengembang',
-    logout: 'Keluar dari Akun',
-    typeMessage: 'Ketik pesan...',
-    deletedMsg: 'Pesan ini telah dihapus',
-    deleteMsg: 'Hapus pesan'
+const NEU_THEMES = {
+  light: {
+    pageBg: "bg-[#e4e8ef] text-slate-800",
+    neuRaised:
+      "bg-[#e4e8ef]/90 shadow-[8px_8px_16px_#c5cad3,-8px_-8px_16px_#ffffff] border border-white/60",
+    neuInset:
+      "bg-[#e4e8ef] shadow-[inset_5px_5px_10px_#c5cad3,inset_-5px_-5px_10px_#ffffff] border border-white/40",
+    neuBtn:
+      "bg-[#e4e8ef] shadow-[5px_5px_10px_#c5cad3,-5px_-5px_10px_#ffffff] active:shadow-[inset_4px_4px_8px_#c5cad3,inset_-4px_-4px_8px_#ffffff] border border-white/60",
+    muted: "text-slate-500",
+    bubbleThem:
+      "bg-[#edf0f5] text-slate-800 shadow-[5px_5px_10px_#c5cad3,-5px_-5px_10px_#ffffff]",
+    bubbleMe:
+      "bg-gradient-to-r from-[#5b3df5] to-[#7c3aed] text-white shadow-[5px_5px_12px_rgba(91,61,245,0.3)]",
   },
-  en: {
-    chats: 'Chats',
-    updates: 'Updates',
-    calls: 'Calls',
-    settings: 'Settings',
-    searchPlaceholder: 'Search username or email...',
-    noUsers: 'No other users yet. Search a username or email above.',
-    userNotFound: 'User not found',
-    groups: 'Groups',
-    createGroup: 'Create New Group',
-    groupNamePlaceholder: 'Group name...',
-    saveGroup: 'Save Group',
-    storyHeader: 'Status & Story',
-    storySub: 'Capture from camera or pick from gallery with caption',
-    createStory: 'New Story',
-    storyByUser: 'Stories per Username',
-    noStories: 'No stories yet. Tap "New Story" to share one.',
-    captionPlaceholder: 'Write a caption...',
-    fromGallery: 'Gallery',
-    postStory: 'Post Story',
-    backToSettings: 'Back to Settings',
-    privacy: 'Privacy',
-    privacySub: 'Message timer & silence unknown callers',
-    account: 'Account',
-    accountSub: 'Profile, username, multi-account & sign out',
-    appearance: 'Appearance',
-    appearanceSub: 'Bubble color & parallax effect',
-    speech: 'Speech',
-    speechSub: 'iOS/Android emoji style & background emojis',
-    language: 'Language',
-    languageSub: 'Indonesia, English, Malaysia, Philipine, Thailand',
-    about: 'About RysChat',
-    aboutSub: 'App version, features & developer',
-    logout: 'Sign Out',
-    typeMessage: 'Type a message...',
-    deletedMsg: 'This message was deleted',
-    deleteMsg: 'Delete message'
+  sunset: {
+    pageBg:
+      "bg-gradient-to-br from-[#2d1836] via-[#4a2040] to-[#6e2c36] text-amber-50",
+    neuRaised:
+      "bg-[#2b1734]/90 shadow-[8px_8px_18px_rgba(18,7,24,0.65),-6px_-6px_14px_rgba(122,56,98,0.22)] border border-amber-200/15",
+    neuInset:
+      "bg-[#211128]/95 shadow-[inset_5px_5px_10px_rgba(15,6,20,0.75),inset_-4px_-4px_9px_rgba(130,62,104,0.18)] border border-amber-200/10",
+    neuBtn:
+      "bg-[#321b3c] shadow-[5px_5px_10px_rgba(16,6,21,0.65),-4px_-4px_9px_rgba(135,65,108,0.22)] active:shadow-[inset_4px_4px_8px_rgba(15,6,20,0.75)] border border-amber-200/15",
+    muted: "text-amber-100/70",
+    bubbleThem:
+      "bg-[#341c3e] text-amber-50 shadow-[5px_5px_10px_rgba(16,6,21,0.6),-3px_-3px_8px_rgba(135,65,108,0.18)]",
+    bubbleMe:
+      "bg-gradient-to-r from-orange-500 via-rose-500 to-purple-600 text-white shadow-[5px_5px_12px_rgba(244,63,94,0.3)]",
   },
-  ms: {
-    chats: 'Perbualan',
-    updates: 'Kemas Kini',
-    calls: 'Panggilan',
-    settings: 'Tetapan',
-    searchPlaceholder: 'Cari nama pengguna atau e-mel...',
-    noUsers: 'Belum ada pengguna lain. Cari nama pengguna atau e-mel di atas.',
-    userNotFound: 'Pengguna tidak ditemui',
-    groups: 'Kumpulan',
-    createGroup: 'Bina Kumpulan Baru',
-    groupNamePlaceholder: 'Nama kumpulan...',
-    saveGroup: 'Simpan Kumpulan',
-    storyHeader: 'Status & Cerita',
-    storySub: 'Ambil dari kamera atau galeri serta tambah kapsyen',
-    createStory: 'Bina Cerita',
-    storyByUser: 'Cerita Ikut Nama Pengguna',
-    noStories: 'Belum ada cerita. Tekan "Bina Cerita" untuk bermula.',
-    captionPlaceholder: 'Tulis kapsyen...',
-    fromGallery: 'Galeri',
-    postStory: 'Hantar Cerita',
-    backToSettings: 'Kembali ke Tetapan',
-    privacy: 'Privasi',
-    privacySub: 'Pemasa mesej & senyapkan pemanggil tidak dikenali',
-    account: 'Akaun',
-    accountSub: 'Profil, nama pengguna, multi-akaun & log keluar',
-    appearance: 'Paparan',
-    appearanceSub: 'Warna gelembung & kesan paraks',
-    speech: 'Pertuturan',
-    speechSub: 'Gaya emoji iOS/Android & taburan emoji latar',
-    language: 'Bahasa',
-    languageSub: 'Indonesia, English, Malaysia, Philipine, Thailand',
-    about: 'Tentang RysChat',
-    aboutSub: 'Versi aplikasi, ciri & pembangun',
-    logout: 'Log Keluar',
-    typeMessage: 'Taip mesej...',
-    deletedMsg: 'Mesej ini telah dipadamkan',
-    deleteMsg: 'Padam mesej'
+  dark: {
+    pageBg: "bg-[#191a1f] text-zinc-100",
+    neuRaised:
+      "bg-[#191a1f]/90 shadow-[8px_8px_16px_#101114,-8px_-8px_16px_#22232a] border border-white/[0.04]",
+    neuInset:
+      "bg-[#191a1f] shadow-[inset_5px_5px_10px_#101114,inset_-5px_-5px_10px_#22232a] border border-white/[0.03]",
+    neuBtn:
+      "bg-[#191a1f] shadow-[5px_5px_10px_#101114,-5px_-5px_10px_#22232a] active:shadow-[inset_4px_4px_8px_#101114,inset_-4px_-4px_8px_#22232a] border border-white/[0.04]",
+    muted: "text-zinc-400",
+    bubbleThem:
+      "bg-[#1e1f26] text-zinc-100 shadow-[5px_5px_10px_#101114,-4px_-4px_8px_#262830]",
+    bubbleMe:
+      "bg-gradient-to-r from-[#4f378b] to-[#6d4aff] text-white shadow-[5px_5px_12px_rgba(16,17,20,0.7)]",
   },
-  fil: {
-    chats: 'Mga Chat',
-    updates: 'Mga Update',
-    calls: 'Mga Tawag',
-    settings: 'Mga Setting',
-    searchPlaceholder: 'Maghanap ng username o email...',
-    noUsers: 'Wala pang ibang user. Maghanap ng username o email sa itaas.',
-    userNotFound: 'Hindi nahanap ang user',
-    groups: 'Mga Grupo',
-    createGroup: 'Gumawa ng Bagong Grupo',
-    groupNamePlaceholder: 'Pangalan ng grupo...',
-    saveGroup: 'I-save ang Grupo',
-    storyHeader: 'Status at Story',
-    storySub: 'Kumuha sa camera o gallery at lagyan ng caption',
-    createStory: 'Gumawa ng Story',
-    storyByUser: 'Story Bawat Username',
-    noStories: 'Wala pang story. Pindutin ang "Gumawa ng Story" para magsimula.',
-    captionPlaceholder: 'Sumulat ng caption...',
-    fromGallery: 'Gallery',
-    postStory: 'I-post ang Story',
-    backToSettings: 'Bumalik sa Mga Setting',
-    privacy: 'Privacy',
-    privacySub: 'Message timer & patahimikin ang hindi kilalang tumatawag',
-    account: 'Account',
-    accountSub: 'Profile, username, multi-account & mag-logout',
-    appearance: 'Hitsura',
-    appearanceSub: 'Kulay ng bubble & parallax effect',
-    speech: 'Pananalita',
-    speechSub: 'Istilo ng iOS/Android emoji & nagkalat na emoji',
-    language: 'Wika',
-    languageSub: 'Indonesia, English, Malaysia, Philipine, Thailand',
-    about: 'Tungkol sa RysChat',
-    aboutSub: 'Bersyon ng app, features & developer',
-    logout: 'Mag-logout',
-    typeMessage: 'Mag-type ng mensahe...',
-    deletedMsg: 'Nabura na ang mensaheng ito',
-    deleteMsg: 'Burahin ang mensahe'
-  },
-  th: {
-    chats: 'แชท',
-    updates: 'อัปเดต',
-    calls: 'การโทร',
-    settings: 'การตั้งค่า',
-    searchPlaceholder: 'ค้นหาชื่อผู้ใช้หรืออีเมล...',
-    noUsers: 'ยังไม่มีผู้ใช้อื่น ค้นหาชื่อผู้ใช้หรืออีเมลด้านบน',
-    userNotFound: 'ไม่พบผู้ใช้',
-    groups: 'กลุ่ม',
-    createGroup: 'สร้างกลุ่มใหม่',
-    groupNamePlaceholder: 'ชื่อกลุ่ม...',
-    saveGroup: 'บันทึกกลุ่ม',
-    storyHeader: 'สถานะและสตอรี่',
-    storySub: 'ถ่ายจากกล้องหรือเลือกจากแกลเลอรีพร้อมแคปชัน',
-    createStory: 'สร้างสตอรี่',
-    storyByUser: 'สตอรี่แยกตามชื่อผู้ใช้',
-    noStories: 'ยังไม่มีสตอรี่ แตะ "สร้างสตอรี่" เพื่อเริ่มต้น',
-    captionPlaceholder: 'เขียนแคปชัน...',
-    fromGallery: 'แกลเลอรี',
-    postStory: 'โพสต์สตอรี่',
-    backToSettings: 'กลับไปที่การตั้งค่า',
-    privacy: 'ความเป็นส่วนตัว',
-    privacySub: 'ตัวจับเวลาข้อความ & ปิดเสียงสายที่ไม่รู้จัก',
-    account: 'บัญชี',
-    accountSub: 'โปรไฟล์ ชื่อผู้ใช้ หลายบัญชี & ออกจากระบบ',
-    appearance: 'รูปลักษณ์',
-    appearanceSub: 'สีกรอบข้อความ & เอฟเฟกต์พารัลแลกซ์',
-    speech: 'การออกเสียง',
-    speechSub: 'สไตล์อิโมจิ iOS/Android & อิโมจิพื้นหลัง',
-    language: 'ภาษา',
-    languageSub: 'Indonesia, English, Malaysia, Philipine, Thailand',
-    about: 'เกี่ยวกับ RysChat',
-    aboutSub: 'เวอร์ชันแอป ฟีเจอร์ และผู้พัฒนา',
-    logout: 'ออกจากระบบ',
-    typeMessage: 'พิมพ์ข้อความ...',
-    deletedMsg: 'ข้อความนี้ถูกลบแล้ว',
-    deleteMsg: 'ลบข้อความ'
-  }
 };
 
-class ErrorBoundary extends React.Component {
-  constructor(props) {
-    super(props);
-    this.state = { hasError: false, errorMessage: '' };
-  }
-
-  static getDerivedStateFromError(error) {
-    return {
-      hasError: true,
-      errorMessage: (error && error.message) || 'Terjadi kesalahan tampilan'
-    };
-  }
-
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div className="min-h-screen bg-black text-white flex flex-col items-center justify-center p-6 text-center space-y-3">
-          <p className="text-sm font-bold">Pemulihan Tampilan RysChat</p>
-          <p className="text-xs text-zinc-400 max-w-sm">{this.state.errorMessage}</p>
-          <button
-            type="button"
-            onClick={() => this.setState({ hasError: false, errorMessage: '' })}
-            className="px-4 py-2 rounded-full bg-white text-black text-xs font-semibold"
-          >
-            Muat Ulang
-          </button>
-        </div>
-      );
-    }
-    return this.props.children;
-  }
+function makePairRoomId(a, b) {
+  return [String(a || ""), String(b || "")]
+    .map((s) => s.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "_"))
+    .sort()
+    .join("__");
 }
 
-function getChatRoomId(userA, userB) {
-  const cleanA = String(userA || '').replace(/^@/, '').toLowerCase();
-  const cleanB = String(userB || '').replace(/^@/, '').toLowerCase();
-  return [cleanA, cleanB].sort().join('__');
-}
-
-function buildHandleFromEmail(email, fallbackName = 'user') {
-  const prefix = String(email || fallbackName)
-    .split('@')[0]
-    .toLowerCase()
-    .replace(/[^a-z0-9_]/g, '');
-  const safeBase = prefix || 'user';
-  return `@${safeBase.slice(0, 18)}`;
-}
-
-function normalizeUsername(rawUsername, fallbackEmail = '', fallbackName = 'user') {
-  const cleaned = String(rawUsername || '')
-    .trim()
-    .toLowerCase()
-    .replace(/^@+/, '')
-    .replace(/[^a-z0-9_]/g, '');
-  if (cleaned) {
-    return `@${cleaned.slice(0, 20)}`;
-  }
-  return buildHandleFromEmail(fallbackEmail, fallbackName);
-}
-
-function generateUniqueUsername(baseHandle, takenHandles, uidSuffix = 'user') {
-  const normalizedBase = normalizeUsername(baseHandle);
-  if (!takenHandles.has(normalizedBase.toLowerCase())) {
-    return normalizedBase;
-  }
-
-  const rawCore = normalizedBase.replace(/^@/, '').slice(0, 12) || 'user';
-  const cleanSuffix =
-    String(uidSuffix || 'user')
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, '')
-      .slice(0, 5) || 'id';
-
-  const firstCandidate = `@${rawCore}_${cleanSuffix}`.slice(0, 21);
-  if (!takenHandles.has(firstCandidate.toLowerCase())) {
-    return firstCandidate;
-  }
-
-  let counter = 2;
-  while (counter < 1000) {
-    const numSuffix = `_${cleanSuffix}${counter}`;
-    const trimmedCore = rawCore.slice(0, Math.max(1, 21 - numSuffix.length));
-    const candidate = `@${trimmedCore}${numSuffix}`;
-    if (!takenHandles.has(candidate.toLowerCase())) {
-      return candidate;
-    }
-    counter += 1;
-  }
-
-  return `@user_${Date.now().toString(36)}`;
-}
-
-function formatAuthError(err, fallback = 'Terjadi kesalahan autentikasi.') {
-  const code = err?.code || '';
-  if (!code) return err?.message || fallback;
-  switch (code) {
-    case 'auth/popup-closed-by-user':
-      return 'Jendela Google ditutup sebelum selesai.';
-    case 'auth/cancelled-popup-request':
-      return 'Permintaan popup dibatalkan.';
-    case 'auth/popup-blocked':
-      return 'Popup diblokir browser. Mencoba mode redirect...';
-    case 'auth/unauthorized-domain':
-      return 'Domain belum diotorisasi di Firebase (auth/unauthorized-domain).';
-    case 'auth/operation-not-allowed':
-      return 'Login Google belum diaktifkan di Firebase (auth/operation-not-allowed).';
-    case 'auth/account-exists-with-different-credential':
-      return 'Email sudah terdaftar dengan metode login berbeda.';
-    case 'auth/network-request-failed':
-      return 'Koneksi jaringan bermasalah (auth/network-request-failed).';
-    default:
-      return `${fallback} (${code})`;
-  }
-}
-
-function ParallaxWireframeBackground({ offset, scrollY, emojiScatter, emojis }) {
-  const safeX = Number.isFinite(offset?.x) ? offset.x : 0;
-  const safeY = Number.isFinite(offset?.y) ? offset.y : 0;
-  const driftX = safeX * 0.34;
-  const driftY = safeY * 0.34 - scrollY * 0.025;
-
+function InteractivePanda({ isPasswordFocused, lookOffset = 0 }) {
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none bg-black"
-    >
+    <div className="relative mx-auto flex h-28 w-44 items-end justify-center select-none">
       <div
-        className="absolute -inset-[5%] will-change-transform"
-        style={{
-          transform: `translate3d(${driftX}px, ${driftY}px, 0) scale(1.08)`,
-          transition: 'none'
-        }}
-      >
-        <img
-          src="/ryschat-parallax.jpg"
-          alt=""
-          draggable="false"
-          className="w-full h-full object-cover opacity-75"
+        aria-hidden="true"
+        className="absolute top-2 left-5 h-12 w-12 rounded-full bg-[#2c1f44] transition-transform duration-300"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute top-2 right-5 h-12 w-12 rounded-full bg-[#2c1f44] transition-transform duration-300"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute top-5 left-9 h-7 w-8 rounded-full bg-[#2c1f44]"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute top-5 right-9 h-7 w-8 rounded-full bg-[#2c1f44]"
+      />
+
+      <div className="relative z-10 flex h-24 w-32 flex-col items-center justify-center rounded-[46px] bg-white shadow-[0_8px_20px_rgba(0,0,0,0.45)]">
+        <div
+          style={{ transform: `translateX(${lookOffset}px)` }}
+          className="flex items-center justify-center gap-4 transition-transform duration-200"
+        >
+          <div className="relative flex h-9 w-8 items-center justify-center rounded-full bg-[#2c1f44]">
+            <span className="h-3.5 w-3.5 rounded-full bg-white translate-x-0.5 -translate-y-0.5" />
+          </div>
+          <div className="relative flex h-9 w-8 items-center justify-center rounded-full bg-[#2c1f44]">
+            <span className="h-3.5 w-3.5 rounded-full bg-white -translate-x-0.5 -translate-y-0.5" />
+          </div>
+        </div>
+
+        <div className="mt-1 flex w-full items-center justify-between px-3">
+          <span className="h-2.5 w-4 rounded-full bg-[#f472b6]/80" />
+          <div className="flex flex-col items-center">
+            <span className="h-2.5 w-3.5 rounded-b-full bg-[#2c1f44]" />
+            <div className="flex -mt-0.5">
+              <span className="h-2 w-2.5 rounded-bl-full border-b-2 border-l-2 border-[#2c1f44]" />
+              <span className="h-2 w-2.5 rounded-br-full border-b-2 border-r-2 border-[#2c1f44]" />
+            </div>
+          </div>
+          <span className="h-2.5 w-4 rounded-full bg-[#f472b6]/80" />
+        </div>
+
+        <div
+          aria-hidden="true"
+          className={`absolute left-2 h-8 w-9 rounded-full bg-[#2c1f44] border-2 border-[#47336e] transition-all duration-300 ease-out ${
+            isPasswordFocused
+              ? "top-5 translate-x-4 rotate-12 scale-105"
+              : "top-[74px] -translate-x-2 rotate-0"
+          }`}
+        />
+        <div
+          aria-hidden="true"
+          className={`absolute right-2 h-8 w-9 rounded-full bg-[#2c1f44] border-2 border-[#47336e] transition-all duration-300 ease-out ${
+            isPasswordFocused
+              ? "top-5 -translate-x-4 -rotate-12 scale-105"
+              : "top-[74px] translate-x-2 rotate-0"
+          }`}
         />
       </div>
-      <div className="absolute inset-0 bg-black/35" />
-      {emojiScatter && emojis.length > 0 && (
-        <div className="absolute inset-0">
-          {SCATTER_EMOJI_POSITIONS.map((pos, idx) => {
-            const em = emojis[idx % emojis.length];
-            const ox = safeX * (0.5 + (idx % 3) * 0.3);
-            const oy = safeY * (0.5 + (idx % 3) * 0.3) - scrollY * 0.03;
-            return (
-              <span
-                key={idx}
-                style={{
-                  top: pos.top,
-                  left: pos.left,
-                  opacity: 0.18,
-                  transform: `translate3d(${ox}px, ${oy}px, 0) rotate(${pos.rot + safeX * 0.2}deg)`
-                }}
-                className={`absolute ${pos.size} ios-emoji will-change-transform`}
-              >
-                {em}
-              </span>
-            );
-          })}
-        </div>
-      )}
     </div>
   );
 }
 
-const CLOUDINARY_CLOUD_NAME = 'eeyvi5be';
-const CLOUDINARY_UPLOAD_PRESET = 'ryschat_media';
-const MAX_MEDIA_BYTES = 25 * 1024 * 1024;
-const TURN_URLS = String(import.meta.env.VITE_TURN_URLS || '').split(',').map((v) => v.trim()).filter(Boolean);
-const CALL_ICE_SERVERS = [
-  { urls: 'stun:stun.l.google.com:19302' },
-  ...(TURN_URLS.length ? [{ urls: TURN_URLS, username: import.meta.env.VITE_TURN_USERNAME || '', credential: import.meta.env.VITE_TURN_CREDENTIAL || '' }] : [])
-];
+function LoginScreen({ usersDb, onRegisterNewAccount, onLoginSuccess }) {
+  const [mode, setMode] = useState("login");
+  const [identifier, setIdentifier] = useState("");
+  const [usernameInput, setUsernameInput] = useState("");
+  const [emailInput, setEmailInput] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPass, setShowPass] = useState(false);
+  const [isPasswordFocused, setIsPasswordFocused] = useState(false);
+  const [lookOffset, setLookOffset] = useState(0);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const cardRef = useRef(null);
 
-async function uploadRysChatMedia(file) {
-  if (!file) throw new Error('File media tidak ditemukan.');
-  if (file.size > MAX_MEDIA_BYTES) throw new Error('Ukuran media maksimal 25 MB.');
-  const allowed = /^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm|quicktime)|audio\/(webm|ogg|mp4|mpeg|wav|x-wav|aac))$/i;
-  if (!allowed.test(file.type || '')) {
-    throw new Error('Format yang didukung: JPG, PNG, WEBP, GIF, MP4, WEBM, MOV, dan audio WEBM/OGG/MP3/WAV.');
-  }
-  const body = new FormData();
-  body.append('file', file);
-  body.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
-  body.append('folder', 'ryschat');
-  const response = await fetch(
-    `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`,
-    { method: 'POST', body }
-  );
-  const result = await response.json();
-  if (!response.ok || !result.secure_url) {
-    throw new Error(result?.error?.message || 'Upload media ke Cloudinary gagal.');
-  }
-  return { url: result.secure_url, type: file.type.startsWith('video/') ? 'video' : file.type.startsWith('audio/') ? 'audio' : 'image' };
-}
-
-function dataUrlToFile(dataUrl, filename = 'ryschat-photo.jpg') {
-  const [meta, content] = dataUrl.split(',');
-  const mime = (meta.match(/data:(.*?);base64/) || [])[1] || 'image/jpeg';
-  const binary = atob(content);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-  return new File([bytes], filename, { type: mime });
-}
-
-function RysChatApp() {
-  const [currentUser, setCurrentUser] = useState(null);
-  const [authMessage, setAuthMessage] = useState('');
-  const [authBusy, setAuthBusy] = useState(false);
-  const [authMethod, setAuthMethod] = useState('google');
-  const [emailMode, setEmailMode] = useState('login');
-  const [emailInput, setEmailInput] = useState('');
-  const [passwordInput, setPasswordInput] = useState('');
-  const [regUsernameInput, setRegUsernameInput] = useState('');
-
-  const [activeTab, setActiveTab] = useState('chats');
-  const [settingsSection, setSettingsSection] = useState(null);
-  const [language, setLanguage] = useState('id');
-  const [bubbleColorId, setBubbleColorId] = useState('mono-dark');
-  const [timerSetting, setTimerSetting] = useState('none');
-  const [silenceUnknown, setSilenceUnknown] = useState(false);
-  const [emojiStyle, setEmojiStyle] = useState('ios');
-  const [emojiScatter, setEmojiScatter] = useState(false);
-
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState([]);
-  const [searchingUsers, setSearchingUsers] = useState(false);
-
-  const [contacts, setContacts] = useState([]);
-  const [groups, setGroups] = useState([]);
-  const [activePeer, setActivePeer] = useState(null);
-  const [messages, setMessages] = useState([]);
-  const [messageText, setMessageText] = useState('');
-  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
-  const [isRecordingVoice, setIsRecordingVoice] = useState(false);
-  const [voiceSeconds, setVoiceSeconds] = useState(0);
-  const mediaRecorderRef = useRef(null);
-  const voiceChunksRef = useRef([]);
-  const voiceTimerRef = useRef(null);
-
-  const [showCreateGroup, setShowCreateGroup] = useState(false);
-  const [newGroupName, setNewGroupName] = useState('');
-
-  const [showCameraModal, setShowCameraModal] = useState(false);
-  const [cameraTarget, setCameraTarget] = useState('story');
-  const [cameraFacing, setCameraFacing] = useState('environment');
-  const [cameraError, setCameraError] = useState('');
-  const [capturedPhoto, setCapturedPhoto] = useState('');
-  const [selectedMediaFile, setSelectedMediaFile] = useState(null);
-  const [isUploadingMedia, setIsUploadingMedia] = useState(false);
-  const [mediaCaption, setMediaCaption] = useState('');
-
-  const [stories, setStories] = useState([]);
-  const [viewingUserStories, setViewingUserStories] = useState(null);
-  const [activeMessageMenuId, setActiveMessageMenuId] = useState(null);
-
-  const [activeCall, setActiveCall] = useState(null);
-  const [incomingCall, setIncomingCall] = useState(null);
-  const [callHistory, setCallHistory] = useState([]);
-  const [ringCountdown, setRingCountdown] = useState(60);
-  const [isMuted, setIsMuted] = useState(false);
-  const [isSpeakerOn, setIsSpeakerOn] = useState(true);
-  const [isOnHold, setIsOnHold] = useState(false);
-  const [showKeypad, setShowKeypad] = useState(false);
-  const peerConnectionRef = useRef(null);
-  const localStreamRef = useRef(null);
-  const remoteStreamRef = useRef(null);
-  const remoteVideoRef = useRef(null);
-  const remoteAudioRef = useRef(null);
-  const localVideoRef = useRef(null);
-  const seenIceRef = useRef(new Set());
-
-  const [parallaxOffset, setParallaxOffset] = useState({ x: 0, y: 0 });
-  const [scrollY, setScrollY] = useState(0);
-  const [toast, setToast] = useState('');
-  const [savedAccounts, setSavedAccounts] = useState([]);
-  const [showAddAccountModal, setShowAddAccountModal] = useState(false);
-  const [addAccountMessage, setAddAccountMessage] = useState('');
-  const [addAccountBusy, setAddAccountBusy] = useState(false);
-  const [addAccountMethod, setAddAccountMethod] = useState('google');
-  const [addEmailMode, setAddEmailMode] = useState('login');
-  const [addEmailInput, setAddEmailInput] = useState('');
-  const [addPasswordInput, setAddPasswordInput] = useState('');
-  const [addUsernameInput, setAddUsernameInput] = useState('');
-  const bottomRef = useRef(null);
-  const videoRef = useRef(null);
-  const streamRef = useRef(null);
-  const galleryInputRef = useRef(null);
-  const toastTimerRef = useRef(null);
-  const lastTouchRef = useRef(null);
-  const swipeStartRef = useRef({ x: 0, y: 0 });
-  const viewContainerRef = useRef(null);
-  const targetParallaxRef = useRef({ x: 0, y: 0 });
-  const currentParallaxRef = useRef({ x: 0, y: 0 });
-
-  const tText = TRANSLATIONS[language] || TRANSLATIONS.id;
-
-  useEffect(() => () => { if (voiceTimerRef.current) window.clearInterval(voiceTimerRef.current); if (mediaRecorderRef.current?.state === 'recording') mediaRecorderRef.current.stop(); }, []);
-
-  const notify = useCallback((msg) => {
-    setToast(msg);
-    if (toastTimerRef.current) {
-      window.clearTimeout(toastTimerRef.current);
-    }
-    toastTimerRef.current = window.setTimeout(() => setToast(''), 2600);
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      gsap.from(".panda-login-card", {
+        y: 26,
+        opacity: 0,
+        duration: 0.65,
+        ease: "power3.out",
+      });
+    }, cardRef);
+    return () => ctx.revert();
   }, []);
 
-  const persistAccountToDevice = useCallback((account) => {
-    if (!account || !account.username) return;
-    setSavedAccounts((prev) => {
-      const filtered = prev.filter(
-        (item) => (item.username || '').toLowerCase() !== account.username.toLowerCase()
-      );
-      const next = [account, ...filtered].slice(0, 6);
-      try {
-        window.localStorage.setItem('ryschat_saved_accounts', JSON.stringify(next));
-      } catch (_) {}
-      return next;
+  const handlePointerParallax = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    gsap.to(".login-parallax-layer", {
+      x: nx * -24,
+      y: ny * -24,
+      duration: 0.45,
+      ease: "power2.out",
     });
-  }, []);
+  };
 
-  const upsertUserProfile = useCallback(
-    async ({
-      uid = '',
-      email = '',
-      displayName = '',
-      customUsername = '',
-      provider = 'email'
-    }) => {
-      const cleanEmail = String(email || '').trim().toLowerCase();
-      const fallbackName = cleanEmail ? cleanEmail.split('@')[0] : 'Pengguna RysChat';
-      const finalName = String(displayName || '').trim() || fallbackName;
-      const uidSuffix = String(uid || finalName || 'user')
-        .slice(0, 6)
-        .toLowerCase();
+  const handleTextChange = (val, setter) => {
+    setter(val);
+    if (errorMsg) setErrorMsg("");
+    const clamped = Math.max(-5, Math.min(5, (val.length % 11) - 5));
+    setLookOffset(clamped);
+  };
 
-      const snap = await getDocs(collection(db, 'users')).catch(() => null);
-      let existingUser = null;
-      const takenHandles = new Set();
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setErrorMsg("");
 
-      if (snap) {
-        snap.forEach((item) => {
-          const u = item.data();
-          if (u.username) {
-            takenHandles.add(String(u.username).trim().toLowerCase());
-          }
-          if (
-            (uid && u.uid === uid) ||
-            (cleanEmail && String(u.email || '').toLowerCase() === cleanEmail)
-          ) {
-            existingUser = u;
-          }
-        });
+    if (mode === "login") {
+      const cleanId = identifier.trim().toLowerCase();
+      const cleanPass = password;
+
+      if (!cleanId || !cleanPass.trim()) {
+        setErrorMsg("Username/Email dan Password wajib diisi!");
+        return;
       }
 
-      if (existingUser) {
-        const currentHandle = normalizeUsername(
-          customUsername.trim() || existingUser.username,
-          cleanEmail || existingUser.email || '',
-          existingUser.name || finalName
-        );
-        const otherTakenHandles = new Set(takenHandles);
-        otherTakenHandles.delete(currentHandle.toLowerCase());
-
-        const uniqueExistingHandle = generateUniqueUsername(
-          currentHandle,
-          otherTakenHandles,
-          uidSuffix
+      setSubmitting(true);
+      try {
+        let matchedUser = usersDb.find(
+          (u) =>
+            (u.username || "").toLowerCase() === cleanId ||
+            (u.email || "").toLowerCase() === cleanId
         );
 
-        const updatedUser = {
-          ...existingUser,
-          uid: uid || existingUser.uid,
-          email: cleanEmail || existingUser.email || '',
-          name: finalName || existingUser.name,
-          username: uniqueExistingHandle,
-          provider: provider || existingUser.provider || 'email',
-          verified: true,
-          updatedAt: Date.now()
+        if (!matchedUser) {
+          const docById = await getDoc(doc(db, "users", cleanId));
+          if (docById.exists()) {
+            matchedUser = { uid: docById.id, ...docById.data() };
+          }
+        }
+
+        if (!matchedUser || matchedUser.password !== cleanPass) {
+          setErrorMsg("Username/Email atau Password salah!");
+          return;
+        }
+
+        onLoginSuccess(matchedUser);
+      } catch (err) {
+        setErrorMsg("Gagal memeriksa akun ke database. Coba lagi.");
+      } finally {
+        setSubmitting(false);
+      }
+    } else {
+      const cleanUser = usernameInput.trim();
+      const cleanEmail = emailInput.trim().toLowerCase();
+      const cleanPass = password;
+
+      if (!cleanUser || !cleanEmail || !cleanPass.trim()) {
+        setErrorMsg("Username, Email, dan Password wajib diisi!");
+        return;
+      }
+      if (!cleanEmail.includes("@")) {
+        setErrorMsg("Format email tidak valid!");
+        return;
+      }
+      if (cleanPass.length < 6) {
+        setErrorMsg("Password minimal 6 karakter!");
+        return;
+      }
+
+      const duplicate = usersDb.some(
+        (u) =>
+          (u.username || "").toLowerCase() === cleanUser.toLowerCase() ||
+          (u.email || "").toLowerCase() === cleanEmail
+      );
+      if (duplicate) {
+        setErrorMsg("Username atau Email sudah terdaftar!");
+        return;
+      }
+
+      setSubmitting(true);
+      try {
+        const docId = cleanUser.toLowerCase().replace(/[^a-z0-9_-]/g, "_");
+        const newUser = {
+          uid: docId,
+          username: cleanUser,
+          email: cleanEmail,
+          password: cleanPass,
+          bio: "Anggota baru di RysChat",
+          avatar:
+            "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80",
+          followers: 0,
+          following: 0,
         };
-        const docId = uniqueExistingHandle.replace(/^@/, '') || uidSuffix;
-        await setDoc(doc(db, 'users', docId), updatedUser, { merge: true }).catch(() => {});
-        return updatedUser;
-      }
 
-      const baseHandle = customUsername.trim()
-        ? normalizeUsername(customUsername, cleanEmail, finalName)
-        : buildHandleFromEmail(cleanEmail, finalName);
-      const uniqueHandle = generateUniqueUsername(baseHandle, takenHandles, uidSuffix);
-      const docId = uniqueHandle.replace(/^@/, '') || uidSuffix;
-      const newUser = {
-        uid: uid || `user_${uidSuffix}_${Date.now().toString(36)}`,
-        name: finalName,
-        username: uniqueHandle,
-        email: cleanEmail,
-        provider,
-        verified: true,
-        updatedAt: Date.now()
-      };
-      await setDoc(doc(db, 'users', docId), newUser).catch(() => {});
-      return newUser;
-    },
-    []
-  );
-
-  useEffect(() => {
-    try {
-      const rawAccounts = window.localStorage.getItem('ryschat_saved_accounts');
-      if (rawAccounts) {
-        const parsedList = JSON.parse(rawAccounts);
-        if (Array.isArray(parsedList)) {
-          setSavedAccounts(parsedList);
-        }
-      }
-      const savedSession = window.localStorage.getItem('ryschat_session_user');
-      if (savedSession) {
-        const parsedSession = JSON.parse(savedSession);
-        if (parsedSession && parsedSession.username) {
-          setCurrentUser(parsedSession);
-        }
-      }
-    } catch (_) {}
-
-    let isMounted = true;
-    getRedirectResult(auth)
-      .then(async (result) => {
-        if (!isMounted || !result || !result.user) return;
-        const gUser = result.user;
-        const userObj = await upsertUserProfile({
-          uid: gUser.uid,
-          email: gUser.email || '',
-          displayName: gUser.displayName || '',
-          provider: 'google'
-        });
-        if (!isMounted) return;
-        persistAccountToDevice(userObj);
-        try {
-          window.localStorage.setItem('ryschat_session_user', JSON.stringify(userObj));
-        } catch (_) {}
-        setCurrentUser(userObj);
-        setShowAddAccountModal(false);
-      })
-      .catch((err) => {
-        if (!isMounted || !err?.code) return;
-        setAuthMessage(formatAuthError(err, 'Gagal memproses hasil login Google.'));
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [persistAccountToDevice, upsertUserProfile]);
-
-  useEffect(() => {
-    const onScroll = () => setScrollY(window.scrollY || 0);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  useEffect(() => {
-    let rafId = null;
-    const tick = () => {
-      currentParallaxRef.current.x +=
-        (targetParallaxRef.current.x - currentParallaxRef.current.x) * 0.12;
-      currentParallaxRef.current.y +=
-        (targetParallaxRef.current.y - currentParallaxRef.current.y) * 0.12;
-
-      const nx = Number(currentParallaxRef.current.x.toFixed(2));
-      const ny = Number(currentParallaxRef.current.y.toFixed(2));
-      setParallaxOffset((prev) =>
-        Math.abs(prev.x - nx) > 0.05 || Math.abs(prev.y - ny) > 0.05 ? { x: nx, y: ny } : prev
-      );
-      rafId = window.requestAnimationFrame(tick);
-    };
-    rafId = window.requestAnimationFrame(tick);
-    return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
-    };
-  }, []);
-
-  useEffect(() => {
-    const onMouseMove = (e) => {
-      const w = Math.max(window.innerWidth, 1);
-      const h = Math.max(window.innerHeight, 1);
-      targetParallaxRef.current = {
-        x: (e.clientX / w - 0.5) * 44,
-        y: (e.clientY / h - 0.5) * 40
-      };
-    };
-    window.addEventListener('mousemove', onMouseMove, { passive: true });
-    return () => window.removeEventListener('mousemove', onMouseMove);
-  }, []);
-
-  useEffect(() => {
-    if (!currentUser && !showAddAccountModal) return;
-    const unsub = onSnapshot(
-      collection(db, 'users'),
-      (snap) => {
-        const list = [];
-        snap.forEach((d) => list.push(d.data()));
-        setContacts(list);
-      },
-      () => {}
-    );
-    return () => unsub();
-  }, [currentUser, showAddAccountModal]);
-
-  useEffect(() => {
-    if (!currentUser) return;
-    const unsub = onSnapshot(
-      collection(db, 'groups'),
-      (snap) => {
-        const list = [];
-        snap.forEach((d) => list.push(d.data()));
-        setGroups(list);
-      },
-      () => {}
-    );
-    return () => unsub();
-  }, [currentUser]);
-
-  useEffect(() => {
-    if (!currentUser?.uid) return;
-    let ownStories = [];
-    let sharedStories = [];
-    const publish = () => {
-      const now = Date.now();
-      const merged = [...ownStories, ...sharedStories].filter((item) => now < Number(item.expiresAt || (Number(item.createdAt || 0) + 24 * 60 * 60 * 1000)));
-      const unique = Array.from(new Map(merged.map((item) => [item.id, item])).values());
-      unique.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
-      setStories(unique);
-    };
-    const stopOwn = onSnapshot(query(collection(db, 'stories'), where('authorUid', '==', currentUser.uid)), (snap) => {
-      ownStories = snap.docs.map((d) => ({ id: d.id, ...d.data() })); publish();
-    }, () => {});
-    const stopShared = onSnapshot(query(collection(db, 'stories'), where('allowedViewerUids', 'array-contains', currentUser.uid)), (snap) => {
-      sharedStories = snap.docs.map((d) => ({ id: d.id, ...d.data() })); publish();
-    }, () => {});
-    return () => { stopOwn(); stopShared(); };
-  }, [currentUser?.uid]);
-
-  useEffect(() => {
-    if (!currentUser || !activePeer) {
-      setMessages([]);
-      return;
-    }
-    const roomId = activePeer.isGroup
-      ? `group_${activePeer.id}`
-      : getChatRoomId(currentUser.username, activePeer.username);
-    const qMsgs = query(collection(db, 'chats', roomId, 'messages'), orderBy('createdAt', 'asc'));
-    const unsub = onSnapshot(
-      qMsgs,
-      (snap) => {
-        const items = [];
-        snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
-        setMessages(items);
-      },
-      () => {}
-    );
-    return () => unsub();
-  }, [currentUser, activePeer]);
-
-  useEffect(() => {
-    if (bottomRef.current) {
-      bottomRef.current.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [messages.length]);
-
-  useEffect(() => {
-    if (!currentUser) return;
-    const savedLang = window.localStorage.getItem(`ryschat_lang_${currentUser.username}`);
-    if (savedLang && TRANSLATIONS[savedLang]) {
-      setLanguage(savedLang);
-    }
-  }, [currentUser]);
-
-  useEffect(() => {
-    if (!currentUser?.uid) return;
-    let placed = [];
-    let received = [];
-    const publish = () => {
-      const merged = [...placed, ...received];
-      const unique = Array.from(new Map(merged.map((item) => [item.id, item])).values());
-      unique.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
-      setCallHistory(unique.slice(0, 30));
-    };
-    const stopPlaced = onSnapshot(query(collection(db, 'calls'), where('callerUid', '==', currentUser.uid)), (snap) => {
-      placed = snap.docs.map((d) => ({ id: d.id, ...d.data() })); publish();
-    }, () => {});
-    const stopReceived = onSnapshot(query(collection(db, 'calls'), where('receiverUid', '==', currentUser.uid)), (snap) => {
-      received = snap.docs.map((d) => ({ id: d.id, ...d.data() })); publish();
-    }, () => {});
-    return () => { stopPlaced(); stopReceived(); };
-  }, [currentUser?.uid]);
-
-  useEffect(() => {
-    if (!currentUser) return;
-    const myHandle = currentUser.username.toLowerCase();
-    const unsub = onSnapshot(
-      query(collection(db, 'calls'), where('receiverUid', '==', currentUser.uid)),
-      (snap) => {
-        snap.forEach((d) => {
-          const data = d.data();
-          if (
-            data.receiverUsername &&
-            data.receiverUsername.toLowerCase() === myHandle &&
-            data.status === 'memanggil'
-          ) {
-            if (silenceUnknown) {
-              setDoc(doc(db, 'calls', d.id), { status: 'diheningkan' }, { merge: true }).catch(
-                () => {}
-              );
-              return;
-            }
-            setIncomingCall({ id: d.id, ...data });
-            setDoc(doc(db, 'calls', d.id), { status: 'berdering' }, { merge: true }).catch(
-              () => {}
-            );
-          }
-        });
-      },
-      () => {}
-    );
-    return () => unsub();
-  }, [currentUser, silenceUnknown]);
-
-  useEffect(() => {
-    if (!activeCall?.id) return;
-    const unsub = onSnapshot(doc(db, 'calls', activeCall.id), async (snap) => {
-      if (!snap.exists()) return;
-      const data = snap.data();
-      if (['selesai', 'ditolak', 'tidak_dijawab', 'diheningkan'].includes(data.status)) {
-        setActiveCall(null);
-        peerConnectionRef.current?.close();
-        peerConnectionRef.current = null;
-        localStreamRef.current?.getTracks().forEach((track) => track.stop());
-        remoteStreamRef.current?.getTracks().forEach((track) => track.stop());
-        localStreamRef.current = null;
-        remoteStreamRef.current = null;
-        return;
-      }
-      setActiveCall((prev) => (prev ? { ...prev, ...data, id: activeCall.id } : null));
-      const pc = peerConnectionRef.current;
-      if (!pc) return;
-      try {
-        if (activeCall.isCaller && data.answer && !pc.currentRemoteDescription) {
-          await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
-        }
-        const remoteCandidates = activeCall.isCaller ? (data.receiverCandidates || []) : (data.callerCandidates || []);
-        for (const candidate of remoteCandidates) {
-          const key = JSON.stringify(candidate);
-          if (!seenIceRef.current.has(key) && pc.remoteDescription) {
-            await pc.addIceCandidate(new RTCIceCandidate(candidate));
-            seenIceRef.current.add(key);
-          }
-        }
-      } catch (err) { console.warn('WebRTC signaling:', err); }
-    }, () => {});
-    return () => unsub();
-  }, [activeCall?.id, activeCall?.isCaller]);
-
-  useEffect(() => {
-    const remoteEl = remoteVideoRef.current;
-    if (remoteEl && remoteStreamRef.current) remoteEl.srcObject = remoteStreamRef.current;
-    if (remoteAudioRef.current && remoteStreamRef.current) remoteAudioRef.current.srcObject = remoteStreamRef.current;
-    const localEl = localVideoRef.current;
-    if (localEl && localStreamRef.current) localEl.srcObject = localStreamRef.current;
-  }, [activeCall?.id, activeCall?.status]);
-
-  useEffect(() => {
-    if (!activeCall || activeCall.status === 'terhubung' || activeCall.status === 'selesai') {
-      setRingCountdown(60);
-      return;
-    }
-    setRingCountdown(60);
-    const interval = setInterval(() => {
-      setRingCountdown((prev) => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          if (activeCall.id) {
-            setDoc(
-              doc(db, 'calls', activeCall.id),
-              { status: 'tidak_dijawab' },
-              { merge: true }
-            ).catch(() => {});
-          }
-          setActiveCall(null);
-          peerConnectionRef.current?.close();
-          peerConnectionRef.current = null;
-          localStreamRef.current?.getTracks().forEach((track) => track.stop());
-          remoteStreamRef.current?.getTracks().forEach((track) => track.stop());
-          localStreamRef.current = null;
-          remoteStreamRef.current = null;
-          notify('Panggilan berakhir otomatis setelah 1 menit');
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [activeCall, notify]);
-
-  useEffect(() => {
-    if (!showCameraModal) {
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((tr) => tr.stop());
-        streamRef.current = null;
-      }
-      return;
-    }
-
-    let cancelled = false;
-    setCameraError('');
-    setCapturedPhoto('');
-    setSelectedMediaFile(null);
-
-    const startCamera = async () => {
-      try {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          if (!cancelled) {
-            setCameraError('Kamera browser tidak didukung. Pilih foto dari galeri.');
-          }
-          return;
-        }
-        if (streamRef.current) {
-          streamRef.current.getTracks().forEach((tr) => tr.stop());
-          streamRef.current = null;
-        }
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: cameraFacing },
-          audio: false
-        });
-        if (cancelled) {
-          stream.getTracks().forEach((tr) => tr.stop());
-          return;
-        }
-        streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-        }
-      } catch (_) {
-        if (!cancelled) {
-          setCameraError('Izin kamera belum aktif. Kamu tetap bisa unggah foto dari galeri.');
-        }
-      }
-    };
-
-    startCamera();
-
-    return () => {
-      cancelled = true;
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((tr) => tr.stop());
-        streamRef.current = null;
-      }
-    };
-  }, [showCameraModal, cameraFacing]);
-
-  const authenticateWithGoogle = async () => {
-    googleProvider.setCustomParameters({ prompt: 'select_account' });
-
-    try {
-      const result = await signInWithPopup(auth, googleProvider);
-      const gUser = result.user;
-      const userObj = await upsertUserProfile({
-        uid: gUser.uid,
-        email: gUser.email || '',
-        displayName: gUser.displayName || '',
-        provider: 'google'
-      });
-      return { user: userObj };
-    } catch (err) {
-      if (err?.code === 'auth/popup-blocked') {
-        await signInWithRedirect(auth, googleProvider);
-        return { redirected: true };
-      }
-      throw err;
-    }
-  };
-
-  const authenticateWithEmail = async ({
-    mode = 'login',
-    rawEmail = '',
-    rawPassword = '',
-    rawUsername = ''
-  }) => {
-    const cleanEmail = String(rawEmail || '').trim().toLowerCase();
-    const cleanPassword = String(rawPassword || '');
-
-    if (!cleanEmail || !cleanEmail.includes('@')) {
-      return { error: 'Masukkan alamat email yang valid.' };
-    }
-    if (cleanPassword.length < 6) {
-      return { error: 'Sandi minimal 6 karakter.' };
-    }
-
-    if (mode === 'register' && rawUsername.trim()) {
-      const snap = await getDocs(collection(db, 'users')).catch(() => null);
-      const desiredHandle = normalizeUsername(rawUsername, cleanEmail);
-      let handleTaken = false;
-      if (snap) {
-        snap.forEach((item) => {
-          const u = item.data();
-          if (
-            String(u.username || '').toLowerCase() === desiredHandle.toLowerCase() &&
-            String(u.email || '').toLowerCase() !== cleanEmail
-          ) {
-            handleTaken = true;
-          }
-        });
-      }
-      if (handleTaken) {
-        return { error: `Username ${desiredHandle} sudah digunakan.` };
-      }
-    }
-
-    try {
-      const credential =
-        mode === 'register'
-          ? await createUserWithEmailAndPassword(auth, cleanEmail, cleanPassword)
-          : await signInWithEmailAndPassword(auth, cleanEmail, cleanPassword);
-
-      const authUser = credential.user;
-      const fallbackHandle =
-        mode === 'register' && rawUsername.trim()
-          ? normalizeUsername(rawUsername, cleanEmail)
-          : '';
-      const displayLabel = fallbackHandle ? fallbackHandle.replace(/^@/, '') : '';
-
-      if (mode === 'register' && displayLabel && authUser && !authUser.displayName) {
-        await updateProfile(authUser, { displayName: displayLabel }).catch(() => {});
-      }
-
-      const userObj = await upsertUserProfile({
-        uid: authUser?.uid || '',
-        email: authUser?.email || cleanEmail,
-        displayName: authUser?.displayName || displayLabel,
-        customUsername: fallbackHandle,
-        provider: 'email'
-      });
-      return { user: userObj };
-    } catch (err) {
-      if (err?.code === 'auth/email-already-in-use') {
-        return { error: 'Email sudah terdaftar. Silakan pilih tab Masuk.' };
-      }
-      if (
-        err?.code === 'auth/invalid-credential' ||
-        err?.code === 'auth/user-not-found' ||
-        err?.code === 'auth/wrong-password'
-      ) {
-        return { error: 'Email atau sandi tidak sesuai.' };
-      }
-      if (err?.code === 'auth/weak-password') {
-        return { error: 'Sandi terlalu lemah, gunakan minimal 6 karakter.' };
-      }
-      return { error: formatAuthError(err, 'Gagal memproses email dan sandi.') };
-    }
-  };
-
-  const handleGoogleLogin = async () => {
-    setAuthBusy(true);
-    setAuthMessage('');
-    try {
-      const outcome = await authenticateWithGoogle();
-      if (outcome?.redirected) return;
-      const userObj = outcome?.user;
-      if (userObj) {
-        persistAccountToDevice(userObj);
-        window.localStorage.setItem('ryschat_session_user', JSON.stringify(userObj));
-        setCurrentUser(userObj);
-      }
-    } catch (err) {
-      setAuthMessage(formatAuthError(err, 'Gagal login dengan Google.'));
-    }
-    setAuthBusy(false);
-  };
-
-  const handleEmailAuthSubmit = async (e) => {
-    e.preventDefault();
-    setAuthBusy(true);
-    setAuthMessage('');
-    const result = await authenticateWithEmail({
-      mode: emailMode,
-      rawEmail: emailInput,
-      rawPassword: passwordInput,
-      rawUsername: regUsernameInput
-    });
-    setAuthBusy(false);
-    if (result.error) {
-      setAuthMessage(result.error);
-      return;
-    }
-    persistAccountToDevice(result.user);
-    window.localStorage.setItem('ryschat_session_user', JSON.stringify(result.user));
-    setCurrentUser(result.user);
-    setPasswordInput('');
-    setAuthMessage('');
-  };
-
-  const handleAddAccountWithGoogle = async () => {
-    setAddAccountBusy(true);
-    setAddAccountMessage('');
-    try {
-      const outcome = await authenticateWithGoogle();
-      if (outcome?.redirected) return;
-      const userObj = outcome?.user;
-      if (userObj) {
-        persistAccountToDevice(userObj);
-        window.localStorage.setItem('ryschat_session_user', JSON.stringify(userObj));
-        setCurrentUser(userObj);
-        setShowAddAccountModal(false);
-        notify(`Akun ${userObj.username} ditambahkan`);
-      }
-    } catch (err) {
-      setAddAccountMessage(formatAuthError(err, 'Gagal menambahkan akun Google.'));
-    }
-    setAddAccountBusy(false);
-  };
-
-  const handleAddAccountWithEmail = async (e) => {
-    e.preventDefault();
-    setAddAccountBusy(true);
-    setAddAccountMessage('');
-    const result = await authenticateWithEmail({
-      mode: addEmailMode,
-      rawEmail: addEmailInput,
-      rawPassword: addPasswordInput,
-      rawUsername: addUsernameInput
-    });
-    setAddAccountBusy(false);
-    if (result.error) {
-      setAddAccountMessage(result.error);
-      return;
-    }
-    persistAccountToDevice(result.user);
-    window.localStorage.setItem('ryschat_session_user', JSON.stringify(result.user));
-    setCurrentUser(result.user);
-    setShowAddAccountModal(false);
-    setAddEmailInput('');
-    setAddPasswordInput('');
-    setAddUsernameInput('');
-    notify(`Akun ${result.user.username} ditambahkan`);
-  };
-
-  const handleSwitchAccount = (account) => {
-    if (!account || !account.username) return;
-    persistAccountToDevice(account);
-    window.localStorage.setItem('ryschat_session_user', JSON.stringify(account));
-    setCurrentUser(account);
-    setActivePeer(null);
-    setSettingsSection(null);
-    notify(`Beralih ke ${account.username}`);
-  };
-
-  const handleLogout = async () => {
-    try {
-      await signOut(auth);
-    } catch (_) {}
-    try {
-      window.localStorage.removeItem('ryschat_session_user');
-    } catch (_) {}
-    setCurrentUser(null);
-    setActivePeer(null);
-    setSettingsSection(null);
-    setPasswordInput('');
-    setSearchQuery('');
-    setSearchResults([]);
-  };
-
-  const handleSelectLanguage = (langId) => {
-    if (!TRANSLATIONS[langId]) return;
-    setLanguage(langId);
-    if (currentUser?.username) {
-      window.localStorage.setItem(`ryschat_lang_${currentUser.username}`, langId);
-    }
-    const chosen = LANGUAGES.find((l) => l.id === langId);
-    notify(chosen ? chosen.label : langId);
-  };
-
-  const handleSearchUsers = async (val) => {
-    setSearchQuery(val);
-    const q = val.trim().toLowerCase();
-    if (!q) {
-      setSearchResults([]);
-      return;
-    }
-    setSearchingUsers(true);
-    const snap = await getDocs(collection(db, 'users')).catch(() => null);
-    const list = [];
-    if (snap) {
-      snap.forEach((d) => {
-        const u = d.data();
-        const uname = (u.username || '').toLowerCase();
-        const email = (u.email || '').toLowerCase();
-        const name = (u.name || '').toLowerCase();
-        if (
-          uname !== currentUser?.username?.toLowerCase() &&
-          (uname.includes(q) || email.includes(q) || name.includes(q))
-        ) {
-          list.push(u);
-        }
-      });
-    }
-    setSearchResults(list);
-    setSearchingUsers(false);
-  };
-
-  const getProfileDocId = (username) => String(username || '').replace(/^@/, '').toLowerCase();
-
-  const handleSaveContact = async (peer) => {
-    if (!currentUser || !peer?.username || peer.isGroup) return;
-    const myId = getProfileDocId(currentUser.username);
-    const mySaved = currentUser.savedContacts || [];
-    try {
-      const nextSaved = [...new Set([...mySaved, peer.username])];
-      await setDoc(doc(db, 'users', myId), { savedContacts: nextSaved }, { merge: true });
-      const updated = { ...currentUser, savedContacts: nextSaved };
-      setCurrentUser(updated);
-      window.localStorage.setItem('ryschat_session_user', JSON.stringify(updated));
-      const peerHasSavedMe = (peer.savedContacts || []).map((v) => String(v).toLowerCase()).includes(String(currentUser.username).toLowerCase());
-      if (peerHasSavedMe && peer.uid && currentUser.uid) {
-        const [myStories, peerStories] = await Promise.all([
-          getDocs(query(collection(db, 'stories'), where('authorUid', '==', currentUser.uid))),
-          getDocs(query(collection(db, 'stories'), where('authorUid', '==', peer.uid)))
-        ]);
-        await Promise.all([
-          ...myStories.docs.map((story) => updateDoc(story.ref, { allowedViewerUids: arrayUnion(peer.uid) })),
-          ...peerStories.docs.map((story) => updateDoc(story.ref, { allowedViewerUids: arrayUnion(currentUser.uid) }))
-        ]);
-      }
-      notify(peerHasSavedMe ? 'Kontak saling tersimpan. Story sekarang bisa terlihat.' : 'Kontak lu tersimpan. Story baru terlihat setelah dia juga menyimpan lu.');
-    } catch (err) { notify(err?.message || 'Gagal menyimpan kontak.'); }
-  };
-
-  const startVoiceRecording = async () => {
-    if (!activePeer || activePeer.isGroup && !activePeer.id) return;
-    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { notify('Perekam suara tidak didukung browser ini.'); return; }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const preferred = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].find((t) => MediaRecorder.isTypeSupported?.(t));
-      const recorder = new MediaRecorder(stream, preferred ? { mimeType: preferred } : undefined);
-      voiceChunksRef.current = [];
-      recorder.ondataavailable = (event) => { if (event.data?.size) voiceChunksRef.current.push(event.data); };
-      recorder.onstop = async () => {
-        try {
-          const blob = new Blob(voiceChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
-          if (!blob.size) return;
-          const ext = blob.type.includes('ogg') ? 'ogg' : 'webm';
-          const file = new File([blob], `voice-${Date.now()}.${ext}`, { type: blob.type || 'audio/webm' });
-          const uploaded = await uploadRysChatMedia(file);
-          const roomId = activePeer.isGroup ? `group_${activePeer.id}` : getChatRoomId(currentUser.username, activePeer.username);
-          const now = new Date();
-          await setDoc(doc(db, 'chats', roomId, 'messages', `voice_${Date.now()}`), {
-            senderUsername: currentUser.username, senderName: currentUser.name,
-            receiverUsername: activePeer.username || activePeer.id,
-            text: 'Voice note', mediaUrl: uploaded.url, mediaType: 'audio',
-            time: `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`,
-            createdAt: Date.now(), deleted: false
-          });
-          await rememberChatPeer(activePeer);
-          notify('Voice note terkirim.');
-        } catch (err) { notify(err?.message || 'Voice note gagal dikirim.'); }
-        stream.getTracks().forEach((track) => track.stop());
-      };
-      mediaRecorderRef.current = recorder;
-      recorder.start();
-      setVoiceSeconds(0);
-      setIsRecordingVoice(true);
-      voiceTimerRef.current = window.setInterval(() => setVoiceSeconds((v) => v + 1), 1000);
-    } catch (err) { notify('Izin mikrofon ditolak atau tidak tersedia.'); }
-  };
-
-  const stopVoiceRecording = () => {
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') mediaRecorderRef.current.stop();
-    if (voiceTimerRef.current) window.clearInterval(voiceTimerRef.current);
-    setIsRecordingVoice(false);
-    setVoiceSeconds(0);
-  };
-
-  const rememberChatPeer = async (peer) => {
-    if (!currentUser || !peer?.username || peer.isGroup) return;
-    const peers = [...new Set([...(currentUser.chatPeers || []), peer.username])];
-    const updated = { ...currentUser, chatPeers: peers };
-    setCurrentUser(updated);
-    window.localStorage.setItem('ryschat_session_user', JSON.stringify(updated));
-    await Promise.all([
-      setDoc(doc(db, 'users', getProfileDocId(currentUser.username)), { chatPeers: arrayUnion(peer.username) }, { merge: true }),
-      setDoc(doc(db, 'users', getProfileDocId(peer.username)), { chatPeers: arrayUnion(currentUser.username) }, { merge: true })
-    ]).catch(() => {});
-  };
-
-  const handleSendMessage = async (e) => {
-    e.preventDefault();
-    const clean = messageText.trim();
-    if (!clean || !currentUser || !activePeer) return;
-    const now = new Date();
-    const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(
-      now.getMinutes()
-    ).padStart(2, '0')}`;
-    const roomId = activePeer.isGroup
-      ? `group_${activePeer.id}`
-      : getChatRoomId(currentUser.username, activePeer.username);
-    const msgId = `msg_${Date.now()}`;
-    await setDoc(doc(db, 'chats', roomId, 'messages', msgId), {
-      senderUsername: currentUser.username,
-      senderName: currentUser.name,
-      receiverUsername: activePeer.username || activePeer.id,
-      text: clean,
-      time: timeStr,
-      deleted: false,
-      createdAt: Date.now()
-    });
-    await rememberChatPeer(activePeer);
-    setMessageText('');
-    setShowEmojiPicker(false);
-  };
-
-  const handleDeleteMessage = async (msgId) => {
-    if (!currentUser || !activePeer || !msgId) return;
-    const roomId = activePeer.isGroup
-      ? `group_${activePeer.id}`
-      : getChatRoomId(currentUser.username, activePeer.username);
-    await deleteDoc(doc(db, 'chats', roomId, 'messages', msgId)).catch(() => {});
-    setActiveMessageMenuId(null);
-  };
-
-  const handleCreateGroup = async (e) => {
-    e.preventDefault();
-    const clean = newGroupName.trim();
-    if (!clean || !currentUser) return;
-    const groupId = `grp_${Date.now()}`;
-    await setDoc(doc(db, 'groups', groupId), {
-      id: groupId,
-      name: clean,
-      username: `@${clean.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`,
-      createdBy: currentUser.username,
-      isGroup: true,
-      createdAt: Date.now()
-    });
-    setNewGroupName('');
-    setShowCreateGroup(false);
-    notify(`${tText.groups}: ${clean}`);
-  };
-
-  const handleSnapPhoto = () => {
-    if (videoRef.current && videoRef.current.videoWidth > 0) {
-      const canvas = document.createElement('canvas');
-      canvas.width = videoRef.current.videoWidth;
-      canvas.height = videoRef.current.videoHeight;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(videoRef.current, 0, 0);
-      setCapturedPhoto(canvas.toDataURL('image/jpeg', 0.88));
-      setSelectedMediaFile(null);
-    }
-  };
-
-  const handleGalleryFileChange = (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    const allowed = /^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm|quicktime))$/i;
-    if (!allowed.test(file.type || '')) {
-      notify('Format file tidak didukung.');
-      e.target.value = '';
-      return;
-    }
-    if (file.size > MAX_MEDIA_BYTES) {
-      notify('Ukuran media maksimal 25 MB.');
-      e.target.value = '';
-      return;
-    }
-    setSelectedMediaFile(file);
-    setCapturedPhoto(URL.createObjectURL(file));
-    e.target.value = '';
-  };
-
-  const handlePublishMedia = async () => {
-    if (!capturedPhoto || !currentUser || isUploadingMedia) return;
-    setIsUploadingMedia(true);
-    try {
-      const file = selectedMediaFile || dataUrlToFile(capturedPhoto);
-      const uploaded = await uploadRysChatMedia(file);
-      const now = new Date();
-      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(
-        now.getMinutes()
-      ).padStart(2, '0')}`;
-      const cleanCaption = mediaCaption.trim();
-      const mediaPayload = {
-        mediaUrl: uploaded.url,
-        mediaType: uploaded.type,
-        caption: cleanCaption,
-      };
-
-      if (cameraTarget === 'story') {
-        const storyId = `story_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-        await setDoc(doc(db, 'stories', storyId), {
-          authorUsername: currentUser.username,
-          authorName: currentUser.name,
-          authorUid: currentUser.uid,
-          allowedViewerUids: contacts.filter((u) => (currentUser.savedContacts || []).map((v) => String(v).toLowerCase()).includes(String(u.username || '').toLowerCase()) && (u.savedContacts || []).map((v) => String(v).toLowerCase()).includes(String(currentUser.username || '').toLowerCase())).map((u) => u.uid).filter(Boolean),
-          ...mediaPayload,
-          caption: cleanCaption || currentUser.username,
-          time: timeStr,
-          expiresAt: Date.now() + 24 * 60 * 60 * 1000,
-          createdAt: Date.now()
-        });
-        setCapturedPhoto('');
-        setSelectedMediaFile(null);
-        setMediaCaption('');
-        setShowCameraModal(false);
-        notify(`${tText.postStory} (${currentUser.username})`);
-        return;
-      }
-
-      if (!activePeer) {
-        setShowCameraModal(false);
-        return;
-      }
-
-      const roomId = activePeer.isGroup
-        ? `group_${activePeer.id}`
-        : getChatRoomId(currentUser.username, activePeer.username);
-      const msgId = `msg_${Date.now()}`;
-      await setDoc(doc(db, 'chats', roomId, 'messages', msgId), {
-        senderUsername: currentUser.username,
-        senderName: currentUser.name,
-        receiverUsername: activePeer.username || activePeer.id,
-        text: cleanCaption || (uploaded.type === 'video' ? '🎥 Video' : '📷 Foto'),
-        ...mediaPayload,
-        time: timeStr,
-        deleted: false,
-        createdAt: Date.now()
-      });
-      await rememberChatPeer(activePeer);
-      setCapturedPhoto('');
-      setSelectedMediaFile(null);
-      setMediaCaption('');
-      setShowCameraModal(false);
-    } catch (error) {
-      notify(error?.message || 'Gagal mengunggah media.');
-    } finally {
-      setIsUploadingMedia(false);
-    }
-  };
-
-  const createCallPeerConnection = (callId, side) => {
-    const pc = new RTCPeerConnection({ iceServers: CALL_ICE_SERVERS });
-    peerConnectionRef.current = pc;
-    remoteStreamRef.current = new MediaStream();
-    pc.ontrack = (event) => {
-      event.streams[0]?.getTracks().forEach((track) => remoteStreamRef.current.addTrack(track));
-      if (remoteVideoRef.current) remoteVideoRef.current.srcObject = remoteStreamRef.current;
-    };
-    pc.onicecandidate = (event) => {
-      if (event.candidate) updateDoc(doc(db, 'calls', callId), {
-        [side === 'caller' ? 'callerCandidates' : 'receiverCandidates']: arrayUnion(event.candidate.toJSON())
-      }).catch(() => {});
-    };
-    pc.onconnectionstatechange = () => {
-      if (pc.connectionState === 'connected') setActiveCall((prev) => prev ? { ...prev, status: 'terhubung' } : prev);
-    };
-    return pc;
-  };
-
-  const handleStartCall = async (peer, callType) => {
-    if (!currentUser || !peer || peer.isGroup) return;
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: callType === 'video' });
-      localStreamRef.current = stream;
-      const callId = `call_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-      const pc = createCallPeerConnection(callId, 'caller');
-      stream.getTracks().forEach((track) => pc.addTrack(track, stream));
-      const offer = await pc.createOffer();
-      const payload = {
-        id: callId, callerUsername: currentUser.username, callerName: currentUser.name,
-        receiverUsername: peer.username, receiverName: peer.name, callerUid: auth.currentUser?.uid || currentUser.uid, receiverUid: contacts.find((u) => u.username === peer.username)?.uid || '', callType,
-        status: 'memanggil', offer: { type: offer.type, sdp: offer.sdp },
-        callerCandidates: [], receiverCandidates: [], createdAt: Date.now()
-      };
-      await setDoc(doc(db, 'calls', callId), payload);
-      await pc.setLocalDescription(offer);
-      setActiveCall({ ...payload, isCaller: true });
-    } catch (err) {
-      localStreamRef.current?.getTracks().forEach((track) => track.stop());
-      localStreamRef.current = null;
-      notify(err?.message || 'Tidak bisa memulai panggilan. Periksa izin mikrofon/kamera dan gunakan HTTPS.');
-    }
-  };
-
-  const handleAcceptCall = async () => {
-    if (!incomingCall) return;
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: incomingCall.callType === 'video' });
-      localStreamRef.current = stream;
-      const pc = createCallPeerConnection(incomingCall.id, 'receiver');
-      stream.getTracks().forEach((track) => pc.addTrack(track, stream));
-      if (!incomingCall.offer) throw new Error('Data panggilan tidak lengkap. Minta penelepon menghubungi ulang.');
-      await pc.setRemoteDescription(new RTCSessionDescription(incomingCall.offer));
-      for (const candidate of (incomingCall.callerCandidates || [])) {
-        await pc.addIceCandidate(new RTCIceCandidate(candidate));
-        seenIceRef.current.add(JSON.stringify(candidate));
-      }
-      const answer = await pc.createAnswer();
-      await pc.setLocalDescription(answer);
-      await updateDoc(doc(db, 'calls', incomingCall.id), {
-        answer: { type: answer.type, sdp: answer.sdp }, status: 'terhubung'
-      });
-      setActiveCall({ ...incomingCall, status: 'terhubung', isCaller: false });
-      setIncomingCall(null);
-    } catch (err) {
-      localStreamRef.current?.getTracks().forEach((track) => track.stop());
-      localStreamRef.current = null;
-      notify(err?.message || 'Gagal menerima panggilan.');
-    }
-  };
-
-  const handleEndCall = async () => {
-    if (incomingCall?.id) {
-      await setDoc(doc(db, 'calls', incomingCall.id), { status: 'ditolak' }, { merge: true }).catch(() => {});
-      setIncomingCall(null);
-    }
-    if (activeCall?.id) {
-      await setDoc(doc(db, 'calls', activeCall.id), { status: 'selesai', endedAt: Date.now() }, { merge: true }).catch(() => {});
-      setActiveCall(null);
-    }
-    peerConnectionRef.current?.close();
-    peerConnectionRef.current = null;
-    localStreamRef.current?.getTracks().forEach((track) => track.stop());
-    remoteStreamRef.current?.getTracks().forEach((track) => track.stop());
-    localStreamRef.current = null;
-    remoteStreamRef.current = null;
-    seenIceRef.current.clear();
-    setShowKeypad(false);
-    setIsOnHold(false);
-    setIsMuted(false);
-    setIsSpeakerOn(true);
-  };
-
-  const tabOrder = ['chats', 'updates', 'calls', 'settings'];
-  const handleTouchStart = (e) => {
-    if (e.touches && e.touches[0]) {
-      const t = e.touches[0];
-      swipeStartRef.current = { x: t.clientX, y: t.clientY };
-      lastTouchRef.current = { x: t.clientX, y: t.clientY };
-      const nx = (t.clientX / Math.max(window.innerWidth, 1) - 0.5) * 44;
-      const ny = (t.clientY / Math.max(window.innerHeight, 1) - 0.5) * 40;
-      targetParallaxRef.current = { x: nx, y: ny };
-    }
-  };
-
-  const handleTouchEnd = (e) => {
-    lastTouchRef.current = null;
-    targetParallaxRef.current = {
-      x: targetParallaxRef.current.x * 0.55,
-      y: targetParallaxRef.current.y * 0.55
-    };
-
-    if (
-      !currentUser ||
-      activePeer ||
-      settingsSection ||
-      showCameraModal ||
-      showCreateGroup ||
-      showAddAccountModal ||
-      viewingUserStories ||
-      activeCall ||
-      incomingCall
-    ) {
-      return;
-    }
-
-    if (e.changedTouches && e.changedTouches[0]) {
-      const endX = e.changedTouches[0].clientX;
-      const endY = e.changedTouches[0].clientY;
-      const dx = endX - swipeStartRef.current.x;
-      const dy = endY - swipeStartRef.current.y;
-
-      if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.45) {
-        const currentIdx = tabOrder.indexOf(activeTab);
-        if (dx < 0 && currentIdx < tabOrder.length - 1) {
-          setActiveTab(tabOrder[currentIdx + 1]);
-        } else if (dx > 0 && currentIdx > 0) {
-          setActiveTab(tabOrder[currentIdx - 1]);
-        }
+        await setDoc(
+          doc(db, "users", docId),
+          { ...newUser, createdAt: serverTimestamp() },
+          { merge: true }
+        );
+        onRegisterNewAccount(newUser);
+      } catch (err) {
+        setErrorMsg("Gagal mendaftarkan akun baru.");
+      } finally {
+        setSubmitting(false);
       }
     }
   };
-
-  const activeBubble = BUBBLE_COLORS.find((b) => b.id === bubbleColorId) || BUBBLE_COLORS[0];
-  const activeTabIndex = Math.max(0, tabOrder.indexOf(activeTab));
-
-  const mySavedContacts = (currentUser?.savedContacts || []).map((v) => String(v).toLowerCase());
-  const groupedStoriesByUser = Object.values(
-    stories.reduce((acc, item) => {
-      const author = String(item.authorUsername || '').toLowerCase();
-      const isMine = author === String(currentUser?.username || '').toLowerCase();
-      const authorProfile = contacts.find((c) => String(c.username || '').toLowerCase() === author);
-      const authorSaved = (authorProfile?.savedContacts || []).map((v) => String(v).toLowerCase());
-      const mutual = mySavedContacts.includes(author) && authorSaved.includes(String(currentUser?.username || '').toLowerCase());
-      if (!isMine && !mutual) return acc;
-      const key = author || 'unknown';
-      if (!acc[key]) acc[key] = { username: item.authorUsername || '@user', name: item.authorName || item.authorUsername || 'Pengguna', items: [] };
-      acc[key].items.push(item);
-      return acc;
-    }, {})
-  );
-
-  if (!currentUser) {
-    return (
-      <div
-        ref={viewContainerRef}
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
-        className="relative min-h-screen w-full bg-black text-white flex items-center justify-center p-4 sm:p-6"
-      >
-        <ParallaxWireframeBackground
-          offset={parallaxOffset}
-          scrollY={scrollY}
-          emojiScatter={emojiScatter}
-          emojis={IOS_EMOJI_LIST}
-        />
-        <div className="relative z-10 w-full max-w-sm sm:max-w-md rounded-3xl bg-zinc-950/75 backdrop-blur-xl border border-white/15 p-6 sm:p-7 space-y-5 shadow-2xl">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-white/10 border border-white/20 flex items-center justify-center">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div>
-              <h1 className="text-base sm:text-lg font-bold tracking-tight">RysChat</h1>
-              <p className="text-[11px] sm:text-xs text-zinc-400">
-                Masuk pakai Google atau email
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-zinc-900/80 border border-white/10 text-xs">
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMethod('google');
-                setAuthMessage('');
-              }}
-              className={`py-2 rounded-xl font-medium transition ${
-                authMethod === 'google'
-                  ? 'bg-white text-black font-semibold'
-                  : 'text-zinc-400 hover:text-white'
-              }`}
-            >
-              Google
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMethod('email');
-                setAuthMessage('');
-              }}
-              className={`py-2 rounded-xl font-medium transition ${
-                authMethod === 'email'
-                  ? 'bg-white text-black font-semibold'
-                  : 'text-zinc-400 hover:text-white'
-              }`}
-            >
-              Email
-            </button>
-          </div>
-
-          {authMethod === 'google' ? (
-            <div className="space-y-2.5 pt-1">
-              <button
-                type="button"
-                disabled={authBusy}
-                onClick={handleGoogleLogin}
-                className="w-full py-3 px-4 rounded-2xl bg-white text-black text-xs sm:text-sm font-semibold flex items-center justify-center gap-2.5 hover:bg-zinc-200 transition disabled:opacity-50"
-              >
-                <span className="w-5 h-5 rounded-full bg-black text-white text-xs font-bold flex items-center justify-center">
-                  G
-                </span>
-                <span>{authBusy ? 'Memproses...' : 'Lanjutkan dengan Google'}</span>
-              </button>
-            </div>
-          ) : (
-            <form onSubmit={handleEmailAuthSubmit} className="space-y-2.5 pt-1 text-xs sm:text-sm">
-              <div className="grid grid-cols-2 gap-1.5 pb-1 text-xs">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEmailMode('login');
-                    setAuthMessage('');
-                  }}
-                  className={`py-1.5 rounded-xl border transition ${
-                    emailMode === 'login'
-                      ? 'bg-white/15 border-white/30 text-white font-semibold'
-                      : 'bg-zinc-900/60 border-white/10 text-zinc-400 hover:text-white'
-                  }`}
-                >
-                  Masuk
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEmailMode('register');
-                    setAuthMessage('');
-                  }}
-                  className={`py-1.5 rounded-xl border transition ${
-                    emailMode === 'register'
-                      ? 'bg-white/15 border-white/30 text-white font-semibold'
-                      : 'bg-zinc-900/60 border-white/10 text-zinc-400 hover:text-white'
-                  }`}
-                >
-                  Daftar
-                </button>
-              </div>
-
-              <input
-                type="email"
-                value={emailInput}
-                onChange={(e) => setEmailInput(e.target.value)}
-                placeholder="Email"
-                className="w-full bg-zinc-900/75 border border-white/10 rounded-2xl px-4 py-2.5 text-white placeholder-zinc-500 focus:outline-none focus:border-white/30"
-              />
-              <input
-                type="password"
-                value={passwordInput}
-                onChange={(e) => setPasswordInput(e.target.value)}
-                placeholder="Sandi"
-                className="w-full bg-zinc-900/75 border border-white/10 rounded-2xl px-4 py-2.5 text-white placeholder-zinc-500 focus:outline-none focus:border-white/30"
-              />
-              {emailMode === 'register' && (
-                <input
-                  type="text"
-                  value={regUsernameInput}
-                  onChange={(e) => setRegUsernameInput(e.target.value)}
-                  placeholder="Username (opsional)"
-                  className="w-full bg-zinc-900/75 border border-white/10 rounded-2xl px-4 py-2.5 text-white placeholder-zinc-500 focus:outline-none focus:border-white/30"
-                />
-              )}
-              <button
-                type="submit"
-                disabled={authBusy}
-                className="w-full py-2.5 px-6 rounded-2xl bg-white text-black font-semibold hover:bg-zinc-200 transition disabled:opacity-50"
-              >
-                {authBusy
-                  ? 'Memproses...'
-                  : emailMode === 'register'
-                  ? 'Daftar dengan Email'
-                  : 'Masuk dengan Email'}
-              </button>
-            </form>
-          )}
-
-          {authMessage && <p className="text-zinc-300 text-xs text-center">{authMessage}</p>}
-        </div>
-      </div>
-    );
-  }
-
-  if (activePeer) {
-    return (
-      <div
-        ref={viewContainerRef}
-        className="relative min-h-screen w-full bg-black text-white flex flex-col"
-      >
-        <ParallaxWireframeBackground
-          offset={parallaxOffset}
-          scrollY={scrollY}
-          emojiScatter={emojiScatter}
-          emojis={IOS_EMOJI_LIST}
-        />
-        <header className="relative z-20 sticky top-0 flex items-center justify-between px-4 py-3 bg-zinc-950/75 backdrop-blur-xl border-b border-white/10">
-          <div className="w-full max-w-3xl mx-auto flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setActivePeer(null);
-                  setShowEmojiPicker(false);
-                }}
-                className="p-2 rounded-full bg-white/10 hover:bg-white/20"
-              >
-                <ArrowLeft className="w-4 h-4" />
-              </button>
-              <div>
-                <p className="text-sm sm:text-base font-bold">{activePeer.name}</p>
-                <p className="text-[11px] text-zinc-400">{activePeer.username || tText.groups}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              {!activePeer.isGroup && (
-                <button type="button" onClick={() => handleSaveContact(activePeer)} className="px-3 py-2 rounded-full bg-white/10 text-[10px] border border-white/10">
-                  {(currentUser.savedContacts || []).map((v) => String(v).toLowerCase()).includes(String(activePeer.username || '').toLowerCase()) ? 'Tersimpan' : 'Simpan kontak'}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setCameraTarget('chat');
-                  setCapturedPhoto('');
-                  setSelectedMediaFile(null);
-                  setMediaCaption('');
-                  setShowCameraModal(true);
-                }}
-                className="p-2.5 rounded-full bg-white/10 hover:bg-white/20"
-              >
-                <Camera className="w-4 h-4" />
-              </button>
-              {!activePeer.isGroup && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => handleStartCall(activePeer, 'voice')}
-                    className="p-2.5 rounded-full bg-white/10 hover:bg-white/20"
-                  >
-                    <PhoneCall className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleStartCall(activePeer, 'video')}
-                    className="p-2.5 rounded-full bg-white/10 hover:bg-white/20"
-                  >
-                    <Video className="w-4 h-4" />
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-        </header>
-
-        <main className="relative z-10 flex-1 w-full max-w-3xl mx-auto overflow-y-auto p-4 sm:p-6 space-y-2.5">
-          {messages.map((m) => {
-            const isMine = m.senderUsername === currentUser.username;
-            const isDeleted = Boolean(m.deleted);
-            const isMenuOpen = activeMessageMenuId === m.id && !isDeleted;
-            return (
-              <div key={m.id} className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}>
-                <div
-                  onClick={() => {
-                    if (isMine && !isDeleted) {
-                      setActiveMessageMenuId((prev) => (prev === m.id ? null : m.id));
-                    }
-                  }}
-                  className={`max-w-[82%] sm:max-w-[68%] rounded-2xl px-3.5 py-2 text-xs sm:text-sm transition ${
-                    isDeleted
-                      ? 'bg-zinc-900/60 text-zinc-400 border border-white/10 italic'
-                      : `${isMine ? 'cursor-pointer' : ''} ${
-                          isMine ? activeBubble.mine : activeBubble.theirs
-                        }`
-                  }`}
-                >
-                  {!isDeleted && m.mediaType === 'audio' && m.mediaUrl && (
-                    <audio controls src={m.mediaUrl} className="w-56 max-w-full mb-2" />
-                  )}
-                  {!isDeleted && (m.mediaUrl || m.imageData) && m.mediaType !== 'audio' && (m.mediaType === 'video' ? (
-                    <video
-                      src={m.mediaUrl}
-                      controls
-                      playsInline
-                      className="w-44 sm:w-56 max-h-64 object-contain rounded-xl mb-1.5 bg-black"
-                    />
-                  ) : (
-                    <img
-                      src={m.mediaUrl || m.imageData}
-                      alt="Kiriman"
-                      className="w-44 sm:w-56 h-44 sm:h-56 object-cover rounded-xl mb-1.5"
-                    />
-                  ))}
-                  <p className="break-words ios-emoji">{isDeleted ? tText.deletedMsg : m.text}</p>
-                  <div
-                    className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${
-                      !isDeleted &&
-                      (bubbleColorId === 'mono-light' || bubbleColorId === 'amber') &&
-                      isMine
-                        ? 'text-zinc-700'
-                        : 'text-zinc-400'
-                    }`}
-                  >
-                    <span>{m.time || ''}</span>
-                    {isMine && !isDeleted && <CheckCheck className="w-3 h-3" />}
-                  </div>
-                </div>
-                {isMine && isMenuOpen && (
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteMessage(m.id)}
-                    className="mt-1 px-3 py-1 rounded-full bg-zinc-900/90 border border-white/15 text-[11px] text-zinc-200 hover:bg-zinc-800"
-                  >
-                    {tText.deleteMsg}
-                  </button>
-                )}
-              </div>
-            );
-          })}
-          <div ref={bottomRef} />
-        </main>
-
-        {showEmojiPicker && (
-          <div className="relative z-20 w-full max-w-3xl mx-auto px-3 py-2.5 bg-zinc-950/90 backdrop-blur-xl border-t border-white/10 grid grid-cols-8 sm:grid-cols-10 gap-2">
-            {IOS_EMOJI_LIST.map((em, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => setMessageText((prev) => prev + em)}
-                className="text-lg ios-emoji py-1 rounded-lg hover:bg-white/10"
-              >
-                {em}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <form
-          onSubmit={handleSendMessage}
-          className="relative z-20 sticky bottom-0 w-full bg-zinc-950/80 backdrop-blur-xl border-t border-white/10"
-        >
-          <div className="max-w-3xl mx-auto flex items-center gap-2 p-3">
-            <button
-              type="button"
-              onClick={() => setShowEmojiPicker((v) => !v)}
-              className="p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-zinc-200"
-            >
-              <Smile className="w-4 h-4" />
-            </button>
-            <input
-              type="text"
-              value={messageText}
-              onChange={(e) => setMessageText(e.target.value)}
-              placeholder={tText.typeMessage}
-              className="flex-1 bg-zinc-900/80 border border-white/15 rounded-full px-4 py-2.5 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none ios-emoji"
-            />
-            <button
-              type="button"
-              onClick={isRecordingVoice ? stopVoiceRecording : startVoiceRecording}
-              className={`p-2.5 rounded-full border ${isRecordingVoice ? 'bg-red-600 border-red-400' : 'bg-white/10 border-white/10'}`}
-              title={isRecordingVoice ? 'Hentikan rekaman' : 'Rekam voice note'}
-            >
-              <Mic className="w-4 h-4" />
-            </button>
-            {isRecordingVoice && <span className="text-[10px] text-red-300 tabular-nums">REC {voiceSeconds}s</span>}
-            <button
-              type="submit"
-              className="p-2.5 rounded-full bg-white text-black hover:bg-zinc-200"
-            >
-              <Send className="w-4 h-4" />
-            </button>
-          </div>
-        </form>
-      </div>
-    );
-  }
 
   return (
     <div
-      ref={viewContainerRef}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
-      className="relative min-h-screen w-full bg-black text-white flex flex-col pb-24"
+      ref={cardRef}
+      onMouseMove={handlePointerParallax}
+      className="relative min-h-screen w-full overflow-hidden bg-[#0b0b0c] text-zinc-100 flex flex-col items-center justify-center px-4 py-8"
     >
-      <ParallaxWireframeBackground
-        offset={parallaxOffset}
-        scrollY={scrollY}
-        emojiScatter={emojiScatter}
-        emojis={IOS_EMOJI_LIST}
+      <div
+        aria-hidden="true"
+        className="login-parallax-layer pointer-events-none fixed -inset-8 bg-cover bg-center opacity-20 scale-110"
+        style={{ backgroundImage: "url('/ryschat-parallax.jpg')" }}
       />
 
-      <input
-        ref={galleryInputRef}
-        type="file"
-        accept="image/*,video/mp4,video/webm,video/quicktime"
-        onChange={handleGalleryFileChange}
-        className="hidden"
-      />
-
-      {toast && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-white text-black text-xs font-semibold shadow-lg ios-emoji">
-          {toast}
+      <div className="panda-login-card relative z-10 w-full max-w-md rounded-[28px] bg-[#161619]/95 backdrop-blur-xl border border-white/10 p-6 shadow-[0_25px_70px_rgba(0,0,0,0.85)]">
+        <div className="-mt-16 mb-2">
+          <InteractivePanda
+            isPasswordFocused={isPasswordFocused}
+            lookOffset={lookOffset}
+          />
         </div>
-      )}
 
-      {showCreateGroup && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-          <form
-            onSubmit={handleCreateGroup}
-            className="w-full max-w-xs sm:max-w-sm rounded-3xl bg-zinc-950/90 border border-white/15 p-5 space-y-3 text-xs sm:text-sm"
-          >
-            <div className="flex items-center justify-between">
-              <p className="font-bold text-sm">{tText.createGroup}</p>
-              <button type="button" onClick={() => setShowCreateGroup(false)}>
-                <X className="w-4 h-4 text-zinc-400" />
-              </button>
-            </div>
-            <input
-              type="text"
-              value={newGroupName}
-              onChange={(e) => setNewGroupName(e.target.value)}
-              placeholder={tText.groupNamePlaceholder}
-              className="w-full bg-zinc-900 border border-white/15 rounded-2xl px-3.5 py-2.5 text-white focus:outline-none"
-            />
-            <button
-              type="submit"
-              className="w-full py-2.5 rounded-2xl bg-white text-black font-bold"
-            >
-              {tText.saveGroup}
-            </button>
-          </form>
+        <div className="text-center">
+          <h1 className="text-2xl font-extrabold tracking-wide text-white leading-snug">
+            WELCOME
+            <br />
+            BACK!
+          </h1>
+          <p className="mt-1.5 text-xs text-zinc-400">
+            Masuk dengan Username/Email dan Password kamu.
+          </p>
         </div>
-      )}
 
-      {showAddAccountModal && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-xs sm:max-w-sm rounded-3xl bg-zinc-950/95 border border-white/15 p-5 space-y-4 text-xs sm:text-sm shadow-2xl">
-            <div className="flex items-center justify-between">
-              <p className="font-bold text-sm">Tambahkan Akun</p>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowAddAccountModal(false);
-                  setAddAccountMessage('');
-                }}
-              >
-                <X className="w-4 h-4 text-zinc-400" />
-              </button>
+        <div className="mt-6 rounded-2xl bg-[#1b1b1f] border border-white/[0.06] p-4">
+          <h2 className="text-base font-bold text-white">
+            {mode === "login" ? "Login Account" : "Create Account"}
+          </h2>
+          <p className="mt-0.5 text-xs text-zinc-400">
+            {mode === "login"
+              ? "Default: ryschat_user / RysChatSecret#2026"
+              : "Daftar akun baru — halaman chat akan dimulai kosong"}
+          </p>
+
+          {errorMsg && (
+            <div className="mt-3 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs font-medium text-rose-200">
+              {errorMsg}
             </div>
+          )}
 
-            <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-zinc-900 border border-white/10 text-xs">
-              <button
-                type="button"
-                onClick={() => {
-                  setAddAccountMethod('google');
-                  setAddAccountMessage('');
-                }}
-                className={`py-1.5 rounded-xl font-semibold transition ${
-                  addAccountMethod === 'google'
-                    ? 'bg-white text-black'
-                    : 'text-zinc-300 hover:text-white'
-                }`}
-              >
-                Google
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAddAccountMethod('email');
-                  setAddAccountMessage('');
-                }}
-                className={`py-1.5 rounded-xl font-semibold transition ${
-                  addAccountMethod === 'email'
-                    ? 'bg-white text-black'
-                    : 'text-zinc-300 hover:text-white'
-                }`}
-              >
-                Email
-              </button>
-            </div>
-
-            {addAccountMethod === 'google' ? (
-              <div className="space-y-3">
-                <p className="text-[11px] text-zinc-400">
-                  Pilih akun Google lain agar bisa berganti akun di perangkat ini.
-                </p>
-                <button
-                  type="button"
-                  disabled={addAccountBusy}
-                  onClick={handleAddAccountWithGoogle}
-                  className="w-full py-2.5 px-4 rounded-2xl bg-white text-black font-bold flex items-center justify-center gap-2 hover:bg-zinc-200 transition disabled:opacity-50"
-                >
-                  <span className="w-4 h-4 rounded-full bg-black text-white text-[11px] font-extrabold flex items-center justify-center">
-                    G
-                  </span>
-                  <span>{addAccountBusy ? 'Menyimpan...' : 'Masuk dengan Google'}</span>
-                </button>
+          <form onSubmit={handleSubmit} className="mt-4 space-y-3">
+            {mode === "login" ? (
+              <div className="flex items-center gap-2.5 rounded-xl bg-[#242429] border border-white/10 px-3.5 py-2.5 focus-within:border-[#7c3aed]/60">
+                <span className="text-sm text-zinc-400">👤</span>
+                <input
+                  type="text"
+                  value={identifier}
+                  onFocus={() => setIsPasswordFocused(false)}
+                  onChange={(e) => handleTextChange(e.target.value, setIdentifier)}
+                  placeholder="Username atau Email"
+                  className="w-full bg-transparent text-sm text-white placeholder:text-zinc-500 outline-none"
+                />
               </div>
             ) : (
-              <form onSubmit={handleAddAccountWithEmail} className="space-y-2.5">
-                <div className="grid grid-cols-2 gap-1.5 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAddEmailMode('login');
-                      setAddAccountMessage('');
-                    }}
-                    className={`py-1.5 rounded-xl border ${
-                      addEmailMode === 'login'
-                        ? 'bg-white/15 border-white/30 text-white font-semibold'
-                        : 'bg-zinc-900 border-white/10 text-zinc-400'
-                    }`}
-                  >
-                    Masuk
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAddEmailMode('register');
-                      setAddAccountMessage('');
-                    }}
-                    className={`py-1.5 rounded-xl border ${
-                      addEmailMode === 'register'
-                        ? 'bg-white/15 border-white/30 text-white font-semibold'
-                        : 'bg-zinc-900 border-white/10 text-zinc-400'
-                    }`}
-                  >
-                    Daftar
-                  </button>
-                </div>
-                <input
-                  type="email"
-                  value={addEmailInput}
-                  onChange={(e) => setAddEmailInput(e.target.value)}
-                  placeholder="Email"
-                  className="w-full bg-zinc-900 border border-white/15 rounded-2xl px-3.5 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none"
-                />
-                <input
-                  type="password"
-                  value={addPasswordInput}
-                  onChange={(e) => setAddPasswordInput(e.target.value)}
-                  placeholder="Sandi"
-                  className="w-full bg-zinc-900 border border-white/15 rounded-2xl px-3.5 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none"
-                />
-                {addEmailMode === 'register' && (
+              <>
+                <div className="flex items-center gap-2.5 rounded-xl bg-[#242429] border border-white/10 px-3.5 py-2.5 focus-within:border-[#7c3aed]/60">
+                  <span className="text-sm text-zinc-400">👤</span>
                   <input
                     type="text"
-                    value={addUsernameInput}
-                    onChange={(e) => setAddUsernameInput(e.target.value)}
-                    placeholder="Username (opsional)"
-                    className="w-full bg-zinc-900 border border-white/15 rounded-2xl px-3.5 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none"
+                    value={usernameInput}
+                    onFocus={() => setIsPasswordFocused(false)}
+                    onChange={(e) =>
+                      handleTextChange(e.target.value, setUsernameInput)
+                    }
+                    placeholder="Username"
+                    className="w-full bg-transparent text-sm text-white placeholder:text-zinc-500 outline-none"
                   />
-                )}
-                <button
-                  type="submit"
-                  disabled={addAccountBusy}
-                  className="w-full py-2.5 px-4 rounded-2xl bg-white text-black text-xs font-bold hover:bg-zinc-200 transition disabled:opacity-50"
-                >
-                  {addAccountBusy
-                    ? 'Menyimpan...'
-                    : addEmailMode === 'register'
-                    ? 'Daftar & Tambahkan Akun'
-                    : 'Masuk & Tambahkan Akun'}
-                </button>
-              </form>
-            )}
+                </div>
 
-            {addAccountMessage && <p className="text-xs text-zinc-300">{addAccountMessage}</p>}
-          </div>
-        </div>
-      )}
-
-      {viewingUserStories && (
-        <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex flex-col justify-between p-4 sm:p-6">
-          <div className="w-full max-w-lg mx-auto flex items-center justify-between">
-            <div>
-              <p className="text-sm font-bold">{viewingUserStories.username}</p>
-              <p className="text-[11px] text-zinc-400">{viewingUserStories.name}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setViewingUserStories(null)}
-              className="p-2.5 rounded-full bg-white/10 hover:bg-white/20"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-
-          <div className="w-full max-w-lg mx-auto my-auto space-y-4 overflow-y-auto max-h-[75vh] pr-1">
-            {viewingUserStories.items.map((st) => (
-              <div
-                key={st.id}
-                className="rounded-3xl bg-zinc-950/90 border border-white/15 overflow-hidden p-3 space-y-2.5"
-              >
-                {(st.mediaUrl || st.imageData) && (st.mediaType === 'video' ? (
-                  <video
-                    src={st.mediaUrl}
-                    controls
-                    playsInline
-                    className="w-full max-h-[70vh] object-contain rounded-2xl bg-black"
+                <div className="flex items-center gap-2.5 rounded-xl bg-[#242429] border border-white/10 px-3.5 py-2.5 focus-within:border-[#7c3aed]/60">
+                  <span className="text-sm text-zinc-400">✉️</span>
+                  <input
+                    type="email"
+                    value={emailInput}
+                    onFocus={() => setIsPasswordFocused(false)}
+                    onChange={(e) =>
+                      handleTextChange(e.target.value, setEmailInput)
+                    }
+                    placeholder="Work Email"
+                    className="w-full bg-transparent text-sm text-white placeholder:text-zinc-500 outline-none"
                   />
-                ) : (
-                  <img
-                    src={st.mediaUrl || st.imageData}
-                    alt={st.caption || st.authorUsername}
-                    className="w-full max-h-96 object-cover rounded-2xl"
-                  />
-                ))}
-                <div className="flex items-center justify-between px-1">
-                  <p className="text-xs sm:text-sm text-white ios-emoji">{st.caption || ''}</p>
-                  <span className="text-[11px] text-zinc-400">{st.time || ''}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="w-full max-w-lg mx-auto text-center">
-            <button
-              type="button"
-              onClick={() => setViewingUserStories(null)}
-              className="px-5 py-2 rounded-full bg-white text-black text-xs font-bold"
-            >
-              {tText.updates}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {showCameraModal && (
-        <div className="fixed inset-0 z-50 bg-black flex flex-col justify-between p-3 sm:p-5">
-          <div className="flex items-center justify-between max-w-2xl w-full mx-auto z-10">
-            <button
-              type="button"
-              onClick={() => {
-                setShowCameraModal(false);
-                setCapturedPhoto('');
-                setSelectedMediaFile(null);
-                setMediaCaption('');
-              }}
-              className="p-2.5 rounded-full bg-zinc-900/85 border border-white/15 backdrop-blur-md"
-            >
-              <X className="w-5 h-5" />
-            </button>
-            <span className="text-xs font-semibold text-zinc-200 px-3 py-1 rounded-full bg-zinc-900/75 border border-white/10 backdrop-blur-md">
-              {cameraTarget === 'story'
-                ? `${tText.createStory} (${currentUser.username})`
-                : 'Kamera'}
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                setCameraFacing((prev) => (prev === 'environment' ? 'user' : 'environment'))
-              }
-              className="p-2.5 rounded-full bg-zinc-900/85 border border-white/15 backdrop-blur-md"
-            >
-              <RotateCw className="w-5 h-5" />
-            </button>
-          </div>
-
-          <div className="relative flex-1 my-3 flex flex-col items-center justify-center w-full max-w-md mx-auto min-h-0">
-            {capturedPhoto ? (
-              selectedMediaFile?.type?.startsWith('audio/') ? (
-                <audio src={capturedPhoto} controls className="w-full max-w-sm" />
-              ) : selectedMediaFile?.type?.startsWith('video/') ? (
-                <video
-                  src={capturedPhoto}
-                  controls
-                  playsInline
-                  className="w-full h-full max-h-[62vh] object-contain rounded-3xl border border-white/15 bg-black"
-                />
-              ) : (
-                <img
-                  src={capturedPhoto}
-                  alt="Preview"
-                  className="w-full h-full max-h-[62vh] object-cover rounded-3xl border border-white/15"
-                />
-              )
-            ) : cameraError ? (
-              <div className="w-full h-full max-h-[62vh] rounded-3xl bg-zinc-950/90 border border-white/15 flex flex-col items-center justify-center p-5 text-center space-y-3">
-                <p className="text-xs text-zinc-400 max-w-xs">{cameraError}</p>
-                <button
-                  type="button"
-                  onClick={() => galleryInputRef.current && galleryInputRef.current.click()}
-                  className="px-4 py-2 rounded-full bg-white text-black text-xs font-bold inline-flex items-center gap-1.5"
-                >
-                  <ImageIcon className="w-4 h-4" />
-                  <span>{tText.fromGallery}</span>
-                </button>
-              </div>
-            ) : (
-              <video
-                ref={videoRef}
-                autoPlay
-                playsInline
-                muted
-                className={`w-full h-full max-h-[62vh] object-cover rounded-3xl border border-white/15 ${
-                  cameraFacing === 'user' ? '-scale-x-100' : ''
-                }`}
-              />
-            )}
-          </div>
-
-          <div className="w-full max-w-md mx-auto space-y-3 pb-2 z-10">
-            <input
-              type="text"
-              value={mediaCaption}
-              onChange={(e) => setMediaCaption(e.target.value)}
-              placeholder={tText.captionPlaceholder}
-              className="w-full bg-zinc-900/90 border border-white/15 rounded-2xl px-4 py-2.5 text-xs sm:text-sm text-white placeholder-zinc-400 focus:outline-none focus:border-white/35 ios-emoji"
-            />
-
-            <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => galleryInputRef.current && galleryInputRef.current.click()}
-                className="px-4 py-2.5 rounded-full bg-zinc-900/90 border border-white/15 text-xs font-semibold inline-flex items-center gap-1.5"
-              >
-                <ImageIcon className="w-4 h-4" />
-                <span>{tText.fromGallery}</span>
-              </button>
-
-              {capturedPhoto ? (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => { setCapturedPhoto(''); setSelectedMediaFile(null); }}
-                    className="px-4 py-2.5 rounded-full bg-zinc-900/90 border border-white/15 text-xs font-semibold"
-                  >
-                    Ulang
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isUploadingMedia}
-                    onClick={handlePublishMedia}
-                    className="px-5 py-2.5 rounded-full bg-white text-black text-xs font-bold disabled:opacity-50"
-                  >
-                    {isUploadingMedia ? 'Mengunggah...' : cameraTarget === 'story' ? tText.postStory : 'Kirim'}
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleSnapPhoto}
-                  aria-label="Ambil foto"
-                  className="w-16 h-16 rounded-full border-4 border-white bg-white/20 active:scale-95 transition"
-                />
-              )}
-
-              <div className="w-20 hidden sm:block" />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {incomingCall && (
-        <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center space-y-6">
-          <div className="space-y-1">
-            <p className="text-xs uppercase tracking-widest text-zinc-400">{tText.calls}</p>
-            <h2 className="text-2xl font-bold">
-              {incomingCall.callerName || incomingCall.callerUsername}
-            </h2>
-            <p className="text-xs text-zinc-400">{incomingCall.callerUsername}</p>
-          </div>
-          <div className="flex items-center gap-6">
-            <button
-              type="button"
-              onClick={handleEndCall}
-              className="w-14 h-14 rounded-full bg-zinc-800 text-white flex items-center justify-center"
-            >
-              <PhoneOff className="w-6 h-6" />
-            </button>
-            <button
-              type="button"
-              onClick={handleAcceptCall}
-              className="w-14 h-14 rounded-full bg-white text-black flex items-center justify-center"
-            >
-              <PhoneCall className="w-6 h-6" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {activeCall && (
-        <div className="fixed inset-0 z-50 bg-black/95 flex flex-col justify-between p-6 text-center">
-          <div className="pt-4 space-y-1">
-            <p className="text-[11px] uppercase tracking-widest text-zinc-400">{tText.calls}</p>
-            <h2 className="text-2xl font-bold">
-              {activeCall.isCaller ? (activeCall.receiverName || activeCall.receiverUsername) : (activeCall.callerName || activeCall.callerUsername)}
-            </h2>
-            <p className="text-xs text-zinc-300">
-              {activeCall.status === 'berdering'
-                ? 'Berdering'
-                : activeCall.status === 'terhubung'
-                ? 'Terhubung'
-                : 'Memanggil'}{' '}
-              ({ringCountdown}d)
-            </p>
-          </div>
-
-          <div className="my-auto flex flex-col items-center gap-4 w-full">
-            {activeCall.callType === 'video' && (
-              <div className="relative w-full max-w-md aspect-video rounded-2xl overflow-hidden bg-zinc-900 border border-white/15">
-                <video ref={remoteVideoRef} autoPlay muted playsInline className="w-full h-full object-cover" />
-                <video ref={localVideoRef} autoPlay muted playsInline className="absolute bottom-3 right-3 w-24 aspect-video object-cover rounded-lg border border-white/30" />
-              </div>
-            )}
-            <audio ref={remoteAudioRef} autoPlay />
-            <div className="w-24 h-24 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-2xl font-bold">
-              {(activeCall.receiverName || activeCall.callerName || 'R').charAt(0).toUpperCase()}
-            </div>
-            {showKeypad && (
-              <div className="grid grid-cols-3 gap-2 w-48">
-                {['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'].map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    className="py-2 rounded-xl bg-white/10 text-xs font-bold"
-                  >
-                    {k}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="space-y-4 pb-4">
-            <div className="flex justify-center gap-4">
-              <button
-                type="button"
-                onClick={() => { const next = !isMuted; setIsMuted(next); localStreamRef.current?.getAudioTracks().forEach((track) => { track.enabled = !next; }); }}
-                className={`p-3 rounded-full border ${
-                  isMuted ? 'bg-white text-black' : 'bg-white/10 border-white/15'
-                }`}
-              >
-                {isMuted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => { const next = !isSpeakerOn; setIsSpeakerOn(next); if (remoteAudioRef.current) remoteAudioRef.current.muted = !next; if (remoteVideoRef.current) remoteVideoRef.current.muted = !next; }}
-                className={`p-3 rounded-full border ${
-                  isSpeakerOn ? 'bg-white text-black' : 'bg-white/10 border-white/15'
-                }`}
-              >
-                <Volume2 className="w-5 h-5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => { const next = !isOnHold; setIsOnHold(next); localStreamRef.current?.getAudioTracks().forEach((track) => { track.enabled = !(next || isMuted); }); if (remoteAudioRef.current) remoteAudioRef.current.muted = next || !isSpeakerOn; }}
-                className={`p-3 rounded-full border ${
-                  isOnHold ? 'bg-white text-black' : 'bg-white/10 border-white/15'
-                }`}
-              >
-                <Pause className="w-5 h-5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowKeypad((v) => !v)}
-                className={`p-3 rounded-full border ${
-                  showKeypad ? 'bg-white text-black' : 'bg-white/10 border-white/15'
-                }`}
-              >
-                <Grid className="w-5 h-5" />
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleEndCall}
-              className="mx-auto w-14 h-14 rounded-full bg-white text-black flex items-center justify-center"
-            >
-              <PhoneOff className="w-6 h-6" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      <header className="relative z-10 sticky top-0 px-4 sm:px-6 py-3 bg-zinc-950/75 backdrop-blur-xl border-b border-white/10">
-        <div className="max-w-3xl mx-auto flex items-center justify-between">
-          <div>
-            <h1 className="text-base sm:text-lg font-bold">RysChat</h1>
-            <p className="text-[11px] text-zinc-400">{currentUser.username}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            {activeTab === 'chats' && (
-              <button
-                type="button"
-                onClick={() => setShowCreateGroup(true)}
-                className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-zinc-200"
-                title={tText.createGroup}
-              >
-                <Users className="w-4 h-4" />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-zinc-300"
-              title={tText.logout}
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="relative z-10 flex-1 w-full max-w-3xl mx-auto p-4 sm:p-6 space-y-4">
-        {activeTab === 'chats' && (
-          <>
-            <div className="relative">
-              <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => handleSearchUsers(e.target.value)}
-                placeholder={tText.searchPlaceholder}
-                className="w-full bg-zinc-900/75 backdrop-blur-md border border-white/15 rounded-2xl pl-10 pr-4 py-2.5 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none"
-              />
-            </div>
-
-            {groups.length > 0 && !searchQuery.trim() && (
-              <div className="space-y-2">
-                <p className="text-[11px] uppercase tracking-wider text-zinc-400">{tText.groups}</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {groups.map((g) => (
-                    <button
-                      key={g.id}
-                      type="button"
-                      onClick={() => setActivePeer(g)}
-                      className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-zinc-900/70 backdrop-blur-md border border-white/10 text-left hover:bg-zinc-900/90"
-                    >
-                      <div>
-                        <p className="text-xs sm:text-sm font-bold">{g.name}</p>
-                        <p className="text-[11px] text-zinc-400">{tText.groups}</p>
-                      </div>
-                      <Users className="w-4 h-4 text-zinc-400" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {searchQuery.trim().length > 0 ? (
-              <div className="space-y-2">
-                {searchingUsers ? (
-                  <p className="text-xs text-zinc-400">{tText.searchPlaceholder}</p>
-                ) : searchResults.length > 0 ? (
-                  searchResults.map((u) => (
-                    <button
-                      key={u.username}
-                      type="button"
-                      onClick={() => setActivePeer(u)}
-                      className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-zinc-900/75 backdrop-blur-md border border-white/10 text-left hover:bg-zinc-900/90"
-                    >
-                      <div>
-                        <p className="text-xs sm:text-sm font-bold">{u.name}</p>
-                        <p className="text-[11px] text-zinc-400">
-                          {u.username}
-                          {u.email ? ` • ${u.email}` : ''}
-                        </p>
-                      </div>
-                      <span className="text-[11px] px-3 py-1 rounded-full bg-white text-black font-semibold">
-                        {tText.chats}
-                      </span>
-                    </button>
-                  ))
-                ) : (
-                  <p className="text-xs text-zinc-400 py-4 text-center">{tText.userNotFound}</p>
-                )}
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {contacts
-                  .filter((c) => c.username !== currentUser.username && (currentUser.chatPeers || []).map((v) => String(v).toLowerCase()).includes(String(c.username || '').toLowerCase()))
-                  .map((c) => (
-                    <button
-                      key={c.username}
-                      type="button"
-                      onClick={() => setActivePeer(c)}
-                      className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-zinc-900/70 backdrop-blur-md border border-white/10 text-left hover:bg-zinc-900/90"
-                    >
-                      <div>
-                        <p className="text-xs sm:text-sm font-bold">{c.name}</p>
-                        <p className="text-[11px] text-zinc-400">{c.username}</p>
-                      </div>
-                      <MessageSquare className="w-4 h-4 text-zinc-400" />
-                    </button>
-                  ))}
-                {contacts.filter((c) => c.username !== currentUser.username && (currentUser.chatPeers || []).map((v) => String(v).toLowerCase()).includes(String(c.username || '').toLowerCase())).length === 0 && (
-                  <p className="col-span-full text-xs text-zinc-400 text-center py-6">
-                    Belum ada percakapan. Cari username untuk mulai chat.
-                  </p>
-                )}
-              </div>
-            )}
-          </>
-        )}
-
-        {activeTab === 'updates' && (
-          <div className="space-y-4">
-            <div className="p-4 rounded-2xl bg-zinc-900/70 backdrop-blur-md border border-white/10 flex items-center justify-between gap-3">
-              <div>
-                <p className="text-xs sm:text-sm font-bold">
-                  {tText.storyHeader} ({currentUser.username})
-                </p>
-                <p className="text-[11px] text-zinc-400">Story 24 jam. Hanya terlihat oleh kontak yang saling menyimpan.</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setCameraTarget('story');
-                  setCapturedPhoto('');
-                  setSelectedMediaFile(null);
-                  setMediaCaption('');
-                  setShowCameraModal(true);
-                }}
-                className="px-3.5 py-2 rounded-full bg-white text-black text-xs font-bold flex items-center gap-1.5 shrink-0"
-              >
-                <Camera className="w-4 h-4" />
-                <span>{tText.createStory}</span>
-              </button>
-            </div>
-
-            <div className="space-y-2.5">
-              <p className="text-[11px] uppercase tracking-wider text-zinc-400">
-                {tText.storyByUser}
-              </p>
-              {groupedStoriesByUser.length > 0 ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                  {groupedStoriesByUser.map((group) => {
-                    const latest = group.items[0];
-                    return (
-                      <button
-                        key={group.username}
-                        type="button"
-                        onClick={() => setViewingUserStories(group)}
-                        className="p-3 rounded-2xl bg-zinc-900/75 backdrop-blur-md border border-white/15 text-left space-y-2 hover:bg-zinc-900/90"
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold truncate">{group.username}</span>
-                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-zinc-200">
-                            {group.items.length}
-                          </span>
-                        </div>
-                        {latest && (latest.mediaUrl || latest.imageData) ? (
-                          latest.mediaType === 'video' ? (
-                            <div className="relative w-full h-24 rounded-xl overflow-hidden border border-white/10 bg-black">
-                              <video src={latest.mediaUrl} muted playsInline className="w-full h-full object-cover" />
-                              <Video className="absolute bottom-2 right-2 w-4 h-4" />
-                            </div>
-                          ) : (
-                            <img
-                              src={latest.mediaUrl || latest.imageData}
-                              alt={group.username}
-                              className="w-full h-24 object-cover rounded-xl border border-white/10"
-                            />
-                          )
-                        ) : (
-                          <div className="w-full h-24 rounded-xl bg-zinc-950 border border-white/10 flex items-center justify-center text-[11px] text-zinc-400">
-                            {tText.updates}
-                          </div>
-                        )}
-                        <p className="text-[11px] text-zinc-200 truncate ios-emoji">
-                          {latest?.caption || ''}
-                        </p>
-                        <p className="text-[10px] text-zinc-400 truncate">{latest?.time || ''}</p>
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className="text-xs text-zinc-400 text-center py-6 rounded-2xl bg-zinc-900/50 backdrop-blur-md border border-white/10">
-                  {tText.noStories}
-                </p>
-              )}
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'calls' && (
-          <div className="space-y-4">
-            {callHistory.length > 0 && (
-              <section className="space-y-2">
-                <p className="text-[11px] uppercase tracking-wider text-zinc-400">Riwayat panggilan</p>
-                {callHistory.map((item) => {
-                  const isOutgoing = item.callerUid === currentUser.uid;
-                  const peerName = isOutgoing ? (item.receiverName || item.receiverUsername) : (item.callerName || item.callerUsername);
-                  return <div key={item.id} className="flex items-center justify-between p-3 rounded-2xl bg-zinc-900/70 border border-white/10">
-                    <div><p className="text-xs font-semibold">{peerName}</p><p className="text-[10px] text-zinc-400">{isOutgoing ? 'Keluar' : 'Masuk'} · {item.callType === 'video' ? 'Video' : 'Suara'} · {item.status || 'Selesai'}</p></div>
-                    <span className="text-[10px] text-zinc-500">{item.createdAt ? new Date(item.createdAt).toLocaleDateString() : ''}</span>
-                  </div>;
-                })}
-              </section>
-            )}
-            <p className="text-[11px] uppercase tracking-wider text-zinc-400">Mulai panggilan</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {contacts
-              .filter((c) => c.username !== currentUser.username)
-              .map((c) => (
-                <div
-                  key={c.username}
-                  className="flex items-center justify-between p-3.5 rounded-2xl bg-zinc-900/70 backdrop-blur-md border border-white/10"
-                >
-                  <div>
-                    <p className="text-xs sm:text-sm font-bold">{c.name}</p>
-                    <p className="text-[11px] text-zinc-400">{c.username}</p>
-                  </div>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleStartCall(c, 'voice')}
-                      className="p-2 rounded-full bg-white/10 hover:bg-white/20"
-                    >
-                      <PhoneCall className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleStartCall(c, 'video')}
-                      className="p-2 rounded-full bg-white/10 hover:bg-white/20"
-                    >
-                      <Video className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'settings' && (
-          <div className="space-y-3 text-xs sm:text-sm">
-            {!settingsSection ? (
-              <>
-                <div className="p-4 rounded-2xl bg-zinc-900/70 backdrop-blur-md border border-white/10 flex items-center justify-between">
-                  <div>
-                    <p className="font-bold text-sm sm:text-base">{currentUser.name}</p>
-                    <p className="text-[11px] text-zinc-400">
-                      {currentUser.username}
-                      {currentUser.email ? ` • ${currentUser.email}` : ''}
-                    </p>
-                  </div>
-                  <span className="text-[11px] px-3 py-1 rounded-full bg-white/10 border border-white/15 text-zinc-200">
-                    {tText.settings}
-                  </span>
-                </div>
-
-                <div className="rounded-2xl bg-zinc-900/70 backdrop-blur-md border border-white/10 divide-y divide-white/10 overflow-hidden">
-                  <button
-                    type="button"
-                    onClick={() => setSettingsSection('privacy')}
-                    className="w-full p-4 flex items-center justify-between text-left hover:bg-white/5 transition"
-                  >
-                    <div className="flex items-center gap-3">
-                      <Shield className="w-4 h-4 text-zinc-300" />
-                      <div>
-                        <p className="font-bold">{tText.privacy}</p>
-                        <p className="text-[11px] text-zinc-400">{tText.privacySub}</p>
-                      </div>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-zinc-400" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setSettingsSection('account')}
-                    className="w-full p-4 flex items-center justify-between text-left hover:bg-white/5 transition"
-                  >
-                    <div className="flex items-center gap-3">
-                      <User className="w-4 h-4 text-zinc-300" />
-                      <div>
-                        <p className="font-bold">{tText.account}</p>
-                        <p className="text-[11px] text-zinc-400">{tText.accountSub}</p>
-                      </div>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-zinc-400" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setSettingsSection('appearance')}
-                    className="w-full p-4 flex items-center justify-between text-left hover:bg-white/5 transition"
-                  >
-                    <div className="flex items-center gap-3">
-                      <Palette className="w-4 h-4 text-zinc-300" />
-                      <div>
-                        <p className="font-bold">{tText.appearance}</p>
-                        <p className="text-[11px] text-zinc-400">{tText.appearanceSub}</p>
-                      </div>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-zinc-400" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setSettingsSection('speech')}
-                    className="w-full p-4 flex items-center justify-between text-left hover:bg-white/5 transition"
-                  >
-                    <div className="flex items-center gap-3">
-                      <Smile className="w-4 h-4 text-zinc-300" />
-                      <div>
-                        <p className="font-bold">{tText.speech}</p>
-                        <p className="text-[11px] text-zinc-400">{tText.speechSub}</p>
-                      </div>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-zinc-400" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setSettingsSection('language')}
-                    className="w-full p-4 flex items-center justify-between text-left hover:bg-white/5 transition"
-                  >
-                    <div className="flex items-center gap-3">
-                      <Sparkles className="w-4 h-4 text-zinc-300" />
-                      <div>
-                        <p className="font-bold">{tText.language}</p>
-                        <p className="text-[11px] text-zinc-400">{tText.languageSub}</p>
-                      </div>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-zinc-400" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setSettingsSection('about')}
-                    className="w-full p-4 flex items-center justify-between text-left hover:bg-white/5 transition"
-                  >
-                    <div className="flex items-center gap-3">
-                      <Info className="w-4 h-4 text-zinc-300" />
-                      <div>
-                        <p className="font-bold">{tText.about}</p>
-                        <p className="text-[11px] text-zinc-400">{tText.aboutSub}</p>
-                      </div>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-zinc-400" />
-                  </button>
                 </div>
               </>
-            ) : (
-              <div className="space-y-3">
+            )}
+
+            <div className="flex items-center gap-2.5 rounded-xl bg-[#242429] border border-white/10 px-3.5 py-2.5 focus-within:border-[#7c3aed]">
+              <span className="text-sm text-zinc-400">🔒</span>
+              <input
+                type={showPass ? "text" : "password"}
+                value={password}
+                onFocus={() => setIsPasswordFocused(true)}
+                onBlur={() => setIsPasswordFocused(false)}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (errorMsg) setErrorMsg("");
+                }}
+                placeholder="Password"
+                className="w-full bg-transparent text-sm text-white placeholder:text-zinc-500 outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPass((prev) => !prev)}
+                className="text-xs text-zinc-400 hover:text-white"
+                title={showPass ? "Sembunyikan password" : "Lihat password"}
+              >
+                {showPass ? "🙈" : "👁️"}
+              </button>
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="mt-1 w-full rounded-xl bg-[#2c2c33] hover:bg-[#36363f] disabled:opacity-50 border border-white/10 py-2.5 text-sm font-semibold text-white transition"
+            >
+              {submitting
+                ? "Memproses..."
+                : mode === "login"
+                ? "Sign In"
+                : "Sign Up"}
+            </button>
+          </form>
+
+          <div className="mt-4 text-center text-xs text-zinc-400">
+            {mode === "login" ? (
+              <>
+                Belum punya akun?{" "}
                 <button
                   type="button"
-                  onClick={() => setSettingsSection(null)}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-zinc-900/80 border border-white/15 text-xs font-semibold hover:bg-zinc-900"
+                  onClick={() => {
+                    setErrorMsg("");
+                    setMode("signup");
+                  }}
+                  className="font-semibold text-white underline underline-offset-2"
                 >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>{tText.backToSettings}</span>
+                  Create Account
                 </button>
-
-                {settingsSection === 'privacy' && (
-                  <div className="space-y-3">
-                    <div className="p-4 rounded-2xl bg-zinc-900/75 backdrop-blur-md border border-white/10 space-y-2">
-                      <p className="font-bold flex items-center gap-2">
-                        <Clock className="w-4 h-4" /> {tText.privacy}
-                      </p>
-                      <div className="grid grid-cols-2 gap-2">
-                        {TIMER_OPTIONS.map((t) => (
-                          <button
-                            key={t.id}
-                            type="button"
-                            onClick={() => {
-                              setTimerSetting(t.id);
-                              notify(t.label);
-                            }}
-                            className={`py-2 px-3 rounded-xl border text-left ${
-                              timerSetting === t.id
-                                ? 'bg-white text-black border-white font-semibold'
-                                : 'bg-zinc-950/80 text-zinc-300 border-white/10'
-                            }`}
-                          >
-                            {t.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSilenceUnknown((v) => !v);
-                        notify(!silenceUnknown ? 'On' : 'Off');
-                      }}
-                      className="w-full p-4 rounded-2xl bg-zinc-900/75 backdrop-blur-md border border-white/10 flex items-center justify-between"
-                    >
-                      <span className="font-bold flex items-center gap-2">
-                        <Shield className="w-4 h-4" /> {tText.privacySub}
-                      </span>
-                      <span className="text-zinc-300">{silenceUnknown ? 'On' : 'Off'}</span>
-                    </button>
-                  </div>
-                )}
-
-                {settingsSection === 'account' && (
-                  <div className="space-y-3">
-                    <div className="p-4 rounded-2xl bg-zinc-900/75 backdrop-blur-md border border-white/10 space-y-3">
-                      <div className="space-y-1">
-                        <p className="font-bold text-sm">{currentUser.name}</p>
-                        <p className="text-zinc-400">{currentUser.username}</p>
-                        {currentUser.email && <p className="text-zinc-400">{currentUser.email}</p>}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAddAccountMessage('');
-                          setShowAddAccountModal(true);
-                        }}
-                        className="w-full py-2.5 rounded-2xl bg-white/10 border border-white/20 text-white font-semibold hover:bg-white/20 transition"
-                      >
-                        + Tambahkan Akun (Google / Email)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleLogout}
-                        className="w-full py-2.5 rounded-2xl bg-white text-black font-bold hover:bg-zinc-200 transition"
-                      >
-                        {tText.logout}
-                      </button>
-                    </div>
-
-                    {savedAccounts.length > 0 && (
-                      <div className="p-4 rounded-2xl bg-zinc-900/75 backdrop-blur-md border border-white/10 space-y-2">
-                        <p className="text-[11px] uppercase tracking-wider text-zinc-400">
-                          Akun di Perangkat Ini ({savedAccounts.length})
-                        </p>
-                        <div className="space-y-2">
-                          {savedAccounts.map((acc) => {
-                            const isActive =
-                              (acc.username || '').toLowerCase() ===
-                              (currentUser.username || '').toLowerCase();
-                            return (
-                              <button
-                                key={acc.username}
-                                type="button"
-                                onClick={() => handleSwitchAccount(acc)}
-                                className={`w-full p-3 rounded-xl border flex items-center justify-between text-left transition ${
-                                  isActive
-                                    ? 'bg-white/15 border-white/30 text-white'
-                                    : 'bg-zinc-950/80 border-white/10 text-zinc-300 hover:bg-zinc-900'
-                                }`}
-                              >
-                                <div>
-                                  <p className="text-xs font-bold">{acc.name || acc.username}</p>
-                                  <p className="text-[11px] text-zinc-400">
-                                    {acc.username}
-                                    {acc.email ? ` • ${acc.email}` : ''}
-                                  </p>
-                                </div>
-                                <span
-                                  className={`text-[10px] px-2.5 py-1 rounded-full font-semibold ${
-                                    isActive ? 'bg-white text-black' : 'bg-white/10 text-zinc-200'
-                                  }`}
-                                >
-                                  {isActive ? 'Aktif' : 'Ganti'}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {settingsSection === 'appearance' && (
-                  <div className="p-4 rounded-2xl bg-zinc-900/75 backdrop-blur-md border border-white/10 space-y-2">
-                    <p className="font-bold flex items-center gap-2">
-                      <Palette className="w-4 h-4" /> {tText.appearance}
-                    </p>
-                    <div className="grid grid-cols-2 gap-2">
-                      {BUBBLE_COLORS.map((bc) => (
-                        <button
-                          key={bc.id}
-                          type="button"
-                          onClick={() => {
-                            setBubbleColorId(bc.id);
-                            notify(bc.label);
-                          }}
-                          className={`py-2 px-3 rounded-xl border text-left ${
-                            bubbleColorId === bc.id
-                              ? 'bg-white text-black border-white font-semibold'
-                              : 'bg-zinc-950/80 text-zinc-300 border-white/10'
-                          }`}
-                        >
-                          {bc.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {settingsSection === 'speech' && (
-                  <div className="p-4 rounded-2xl bg-zinc-900/75 backdrop-blur-md border border-white/10 space-y-3">
-                    <p className="font-bold flex items-center gap-2">
-                      <Smile className="w-4 h-4" /> {tText.speech}
-                    </p>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setEmojiStyle('ios')}
-                        className={`py-2 px-3 rounded-xl border text-left ${
-                          emojiStyle === 'ios'
-                            ? 'bg-white text-black border-white font-semibold'
-                            : 'bg-zinc-950/80 text-zinc-300 border-white/10'
-                        }`}
-                      >
-                        iOS
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setEmojiStyle('android')}
-                        className={`py-2 px-3 rounded-xl border text-left ${
-                          emojiStyle === 'android'
-                            ? 'bg-white text-black border-white font-semibold'
-                            : 'bg-zinc-950/80 text-zinc-300 border-white/10'
-                        }`}
-                      >
-                        Android
-                      </button>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setEmojiScatter((v) => !v)}
-                      className="w-full py-2.5 px-3 rounded-xl bg-zinc-950/80 border border-white/10 flex items-center justify-between"
-                    >
-                      <span>{tText.speechSub}</span>
-                      <span className="text-zinc-300">{emojiScatter ? 'On' : 'Off'}</span>
-                    </button>
-                  </div>
-                )}
-
-                {settingsSection === 'language' && (
-                  <div className="p-4 rounded-2xl bg-zinc-900/75 backdrop-blur-md border border-white/10 space-y-2">
-                    <p className="font-bold flex items-center gap-2">
-                      <Sparkles className="w-4 h-4" /> {tText.language}
-                    </p>
-                    <p className="text-[11px] text-zinc-400">{tText.languageSub}</p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                      {LANGUAGES.map((lang) => (
-                        <button
-                          key={lang.id}
-                          type="button"
-                          onClick={() => handleSelectLanguage(lang.id)}
-                          className={`py-2.5 px-3.5 rounded-xl border text-left transition ${
-                            language === lang.id
-                              ? 'bg-white text-black border-white font-semibold'
-                              : 'bg-zinc-950/80 text-zinc-300 border-white/10 hover:border-white/25'
-                          }`}
-                        >
-                          {lang.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {settingsSection === 'about' && (
-                  <div className="p-4 rounded-2xl bg-zinc-900/75 backdrop-blur-md border border-white/10 space-y-2">
-                    <p className="font-bold flex items-center gap-2">
-                      <Info className="w-4 h-4" /> {tText.about}
-                    </p>
-                    <p className="text-zinc-300">
-                      RysChat — Monochrome realtime messenger with parallax wireframe & liquid glass
-                      navigation.
-                    </p>
-                    <p className="text-[11px] text-zinc-400">Versi 1.0 • ZkaaTeam Monokrom</p>
-                  </div>
-                )}
-              </div>
+              </>
+            ) : (
+              <>
+                Sudah punya akun?{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErrorMsg("");
+                    setMode("login");
+                  }}
+                  className="font-semibold text-white underline underline-offset-2"
+                >
+                  Login
+                </button>
+              </>
             )}
           </div>
-        )}
-      </main>
+        </div>
 
-      <nav className="fixed bottom-3 inset-x-0 z-20 px-4 pointer-events-none">
-        <div
-          style={{
-            transform: `translate3d(${parallaxOffset.x * 0.16}px, ${parallaxOffset.y * 0.12}px, 0)`
-          }}
-          className="pointer-events-auto relative max-w-md mx-auto h-16 rounded-full bg-zinc-900/55 backdrop-blur-2xl border border-white/20 shadow-[0_14px_40px_rgba(0,0,0,0.65),inset_0_1px_1px_rgba(255,255,255,0.28)] overflow-hidden will-change-transform"
-        >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-b from-white/15 via-transparent to-black/30"
-          />
-
-          <div
-            aria-hidden="true"
-            style={{
-              width: 'calc(25% - 8px)',
-              left: `calc(${activeTabIndex * 25}% + 4px)`,
-              transform: `translate3d(${parallaxOffset.x * 0.24}px, ${
-                parallaxOffset.y * 0.18
-              }px, 0)`
-            }}
-            className="pointer-events-none absolute top-1 bottom-1 rounded-full bg-white/15 backdrop-blur-xl border border-white/30 shadow-[0_6px_20px_rgba(255,255,255,0.14),inset_0_1px_2px_rgba(255,255,255,0.45)] transition-all duration-300 ease-out will-change-transform"
-          />
-
-          <div className="relative z-10 h-full grid grid-cols-4 text-[11px]">
-            <button
-              type="button"
-              onClick={() => {
-                setSettingsSection(null);
-                setActiveTab('chats');
-              }}
-              className={`flex flex-col items-center justify-center gap-0.5 transition ${
-                activeTab === 'chats'
-                  ? 'text-white font-semibold'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              <MessageSquare className="w-4 h-4" />
-              <span>{tText.chats}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setSettingsSection(null);
-                setActiveTab('updates');
-              }}
-              className={`flex flex-col items-center justify-center gap-0.5 transition ${
-                activeTab === 'updates'
-                  ? 'text-white font-semibold'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              <Compass className="w-4 h-4" />
-              <span>{tText.updates}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setSettingsSection(null);
-                setActiveTab('calls');
-              }}
-              className={`flex flex-col items-center justify-center gap-0.5 transition ${
-                activeTab === 'calls'
-                  ? 'text-white font-semibold'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              <Phone className="w-4 h-4" />
-              <span>{tText.calls}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setSettingsSection(null);
-                setActiveTab('settings');
-              }}
-              className={`flex flex-col items-center justify-center gap-0.5 transition ${
-                activeTab === 'settings'
-                  ? 'text-white font-semibold'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              <Settings className="w-4 h-4" />
-              <span>{tText.settings}</span>
-            </button>
+        <div className="mt-5 flex items-center justify-between px-6">
+          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#2c1f44] border border-purple-300/20 text-white shadow">
+            🐾
+          </div>
+          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#2c1f44] border border-purple-300/20 text-white shadow">
+            🐾
           </div>
         </div>
-      </nav>
+
+        <div className="mt-4 text-center text-[10px] font-semibold tracking-[0.22em] text-zinc-500 uppercase">
+          FROM ZKAADEV
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ThreeWayThemeToggle({ theme, onChange, neu }) {
+  const index = theme === "light" ? 0 : theme === "sunset" ? 1 : 2;
+
+  return (
+    <div className="w-full select-none">
+      <div
+        className={`relative flex items-center justify-between rounded-full p-1.5 ${neu.neuInset}`}
+      >
+        <span
+          aria-hidden="true"
+          style={{ transform: `translateX(${index * 100}%)` }}
+          className={`absolute top-1.5 left-1.5 h-10 w-[calc((100%-12px)/3)] rounded-full transition-transform duration-300 ease-out ${
+            theme === "light"
+              ? "bg-gradient-to-tr from-amber-200 to-white shadow-[3px_3px_8px_rgba(0,0,0,0.18)]"
+              : theme === "sunset"
+              ? "bg-gradient-to-tr from-orange-500 via-rose-500 to-purple-600 shadow-[3px_3px_10px_rgba(0,0,0,0.45)]"
+              : "bg-gradient-to-tr from-[#2a2c35] to-[#4c378a] shadow-[3px_3px_10px_rgba(0,0,0,0.65)]"
+          }`}
+        />
+
+        <button
+          type="button"
+          onClick={() => onChange("light")}
+          title="Light Mode"
+          className={`relative z-10 flex h-10 flex-1 items-center justify-center rounded-full transition-colors ${
+            theme === "light" ? "text-amber-600" : "opacity-70 hover:opacity-100"
+          }`}
+        >
+          <svg
+            className="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onChange("sunset")}
+          title="Sunset Mode"
+          className={`relative z-10 flex h-10 flex-1 items-center justify-center rounded-full transition-colors ${
+            theme === "sunset" ? "text-amber-100" : "opacity-70 hover:opacity-100"
+          }`}
+        >
+          <svg
+            className="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <path d="M12 10V4M4.22 10.22l1.42 1.42M18.36 11.64l1.42-1.42" />
+            <path d="M7 15a5 5 0 0 1 10 0" />
+            <path d="M3 15h18M6 19h12" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onChange("dark")}
+          title="Dark Mode"
+          className={`relative z-10 flex h-10 flex-1 items-center justify-center rounded-full transition-colors ${
+            theme === "dark" ? "text-indigo-200" : "opacity-70 hover:opacity-100"
+          }`}
+        >
+          <svg
+            className="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            <path d="M19 4v2M20 5h-2" />
+          </svg>
+        </button>
+      </div>
+
+      <div className="mt-1.5 flex justify-between px-2 text-[11px] opacity-80">
+        <span className={theme === "light" ? "font-semibold" : ""}>Light</span>
+        <span className={theme === "sunset" ? "font-semibold" : ""}>Sunset</span>
+        <span className={theme === "dark" ? "font-semibold" : ""}>Dark</span>
+      </div>
     </div>
   );
 }
 
 export default function App() {
-  return (
-    <ErrorBoundary>
-      <RysChatApp />
-    </ErrorBoundary>
-  );
+  const [usersDb, setUsersDb] = useState(INITIAL_USERS_DB);
+  const [account, setAccount] = useState(INITIAL_USERS_DB[0]);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [theme, setTheme] = useState("dark");
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+
+  const [openGroups, setOpenGroups] = useState({
+    ryschatMenu: true,
+    settings: false,
+    tools: false,
+  });
+
+  const [activeSection, setActiveSection] = useState("chat");
+
+  const [remoteRooms, setRemoteRooms] = useState([]);
+  const [activeChatId, setActiveChatId] = useState(null);
+
+  const [userSearchQuery, setUserSearchQuery] = useState("");
+
+  const [messageText, setMessageText] = useState("");
+  const [pendingMedia, setPendingMedia] = useState(null);
+  const mediaInputRef = useRef(null);
+
+  const [stories, setStories] = useState(INITIAL_STORIES);
+  const [storyText, setStoryText] = useState("");
+  const [storyMedia, setStoryMedia] = useState(null);
+  const storyInputRef = useRef(null);
+
+  const [privacy, setPrivacy] = useState({
+    lastSeen: true,
+    readReceipts: true,
+    profilePublic: true,
+  });
+  const [language, setLanguage] = useState("Bahasa Indonesia");
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [tiktokUrl, setTiktokUrl] = useState("");
+  const [tiktokStatus, setTiktokStatus] = useState(null);
+
+  const rootRef = useRef(null);
+  const mainRef = useRef(null);
+
+  const neu = NEU_THEMES[theme];
+
+  // Realtime listener: koleksi `users` di Firestore
+  useEffect(() => {
+    const qUsers = query(collection(db, "users"));
+    const unsubUsers = onSnapshot(qUsers, (snap) => {
+      const loaded = [];
+      snap.forEach((d) => {
+        loaded.push({ uid: d.id, ...d.data() });
+      });
+      if (loaded.length > 0) {
+        setUsersDb((prev) => {
+          const map = new Map(prev.map((u) => [u.username.toLowerCase(), u]));
+          for (const item of loaded) {
+            if (item.username) {
+              map.set(item.username.toLowerCase(), item);
+            }
+          }
+          return Array.from(map.values());
+        });
+      }
+    });
+    return () => unsubUsers();
+  }, []);
+
+  // Realtime listener: koleksi `chats` di Firestore
+  useEffect(() => {
+    const qChats = query(collection(db, "chats"));
+    const unsubChats = onSnapshot(qChats, (snap) => {
+      const rooms = [];
+      snap.forEach((d) => {
+        rooms.push({ roomDocId: d.id, ...d.data() });
+      });
+      setRemoteRooms(rooms);
+    });
+    return () => unsubChats();
+  }, []);
+
+  // Realtime listener: koleksi `stories` di Firestore
+  useEffect(() => {
+    const qStories = query(collection(db, "stories"));
+    const unsubStories = onSnapshot(qStories, (snap) => {
+      if (snap.empty) return;
+      const items = [];
+      snap.forEach((d) => {
+        items.push({ id: d.id, ...d.data() });
+      });
+      setStories(items);
+    });
+    return () => unsubStories();
+  }, []);
+
+  // Lenis smooth scroll + GSAP ScrollTrigger parallax scrolling
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    const lenis = new Lenis({
+      duration: 1.15,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+    });
+
+    lenis.on("scroll", ScrollTrigger.update);
+
+    const tick = (time) => {
+      lenis.raf(time * 1000);
+    };
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
+
+    const ctx = gsap.context(() => {
+      gsap.to(".parallax-bg-layer", {
+        yPercent: 18,
+        scale: 1.16,
+        ease: "none",
+        scrollTrigger: {
+          trigger: rootRef.current,
+          start: "top top",
+          end: "bottom top",
+          scrub: true,
+        },
+      });
+
+      gsap.to(".parallax-orb-left", {
+        y: -70,
+        x: 24,
+        ease: "none",
+        scrollTrigger: {
+          trigger: rootRef.current,
+          start: "top top",
+          end: "bottom top",
+          scrub: true,
+        },
+      });
+
+      gsap.to(".parallax-orb-right", {
+        y: 80,
+        x: -28,
+        ease: "none",
+        scrollTrigger: {
+          trigger: rootRef.current,
+          start: "top top",
+          end: "bottom top",
+          scrub: true,
+        },
+      });
+    }, rootRef);
+
+    return () => {
+      gsap.ticker.remove(tick);
+      ctx.revert();
+      lenis.destroy();
+    };
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !mainRef.current) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        ".section-animate",
+        { y: 18, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.45,
+          ease: "power2.out",
+          clearProps: "transform",
+        }
+      );
+    }, mainRef);
+    return () => ctx.revert();
+  }, [activeSection, activeChatId, isAuthenticated]);
+
+  const handleMouseMoveParallax = (e) => {
+    if (!rootRef.current) return;
+    const rect = rootRef.current.getBoundingClientRect();
+    const normX = (e.clientX - rect.left) / rect.width - 0.5;
+    const normY = (e.clientY - rect.top) / rect.height - 0.5;
+
+    gsap.to(".parallax-pointer-deep", {
+      x: normX * -28,
+      y: normY * -28,
+      duration: 0.5,
+      ease: "power2.out",
+    });
+
+    gsap.to(".parallax-pointer-mid", {
+      x: normX * 18,
+      y: normY * 18,
+      duration: 0.45,
+      ease: "power2.out",
+    });
+  };
+
+  // Gabungkan direktori user + user terdaftar di Firestore dan cocokkan pesan realtime
+  const allUsers = useMemo(() => {
+    const map = new Map();
+    for (const u of DIRECTORY_USERS) {
+      map.set(u.id, {
+        id: u.id,
+        name: u.name,
+        username: u.username,
+        bio: u.bio,
+        avatar: u.avatar,
+        online: u.online,
+      });
     }
+    for (const u of usersDb) {
+      if (u.username && u.username.toLowerCase() !== account.username.toLowerCase()) {
+        const cleanHandle = u.username.startsWith("@") ? u.username : `@${u.username}`;
+        const idKey = u.uid || cleanHandle;
+        map.set(idKey, {
+          id: idKey,
+          name: u.username,
+          username: cleanHandle,
+          bio: u.bio || "Anggota RysChat",
+          avatar:
+            u.avatar ||
+            "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80",
+          online: true,
+        });
+      }
+    }
+    return Array.from(map.values());
+  }, [usersDb, account.username]);
+
+  const chatThreads = useMemo(() => {
+    return allUsers.map((user) => {
+      const roomId = makePairRoomId(account.username, user.username);
+      const roomDoc = remoteRooms.find(
+        (r) =>
+          r.roomDocId === roomId ||
+          (Array.isArray(r.participants) &&
+            r.participants.includes(account.username.toLowerCase()) &&
+            r.participants.includes(user.username.toLowerCase()))
+      );
+
+      const rawMsgs = Array.isArray(roomDoc?.messages) ? roomDoc.messages : [];
+      const normalizedMsgs = rawMsgs.map((m, idx) => ({
+        id: m.id || `msg-${idx}`,
+        sender:
+          (m.senderUsername || "").toLowerCase() ===
+          account.username.toLowerCase()
+            ? "me"
+            : "them",
+        type: m.type || "text",
+        text: m.text || "",
+        caption: m.caption || "",
+        mediaUrl: m.mediaUrl || "",
+        time: m.time || "",
+      }));
+
+      return {
+        ...user,
+        roomId,
+        messages: normalizedMsgs,
+      };
+    });
+  }, [allUsers, remoteRooms, account.username]);
+
+  // Kosong jika belum ada pesan; muncul otomatis saat ada chat masuk atau dikirim walau belum dibalas
+  const visibleChats = useMemo(
+    () => chatThreads.filter((c) => c.messages.length > 0),
+    [chatThreads]
+  );
+
+  const activeChat = useMemo(
+    () => chatThreads.find((c) => c.id === activeChatId) || null,
+    [chatThreads, activeChatId]
+  );
+
+  const filteredUsers = useMemo(() => {
+    const q = userSearchQuery.trim().toLowerCase();
+    if (!q) return allUsers;
+    return allUsers.filter(
+      (u) =>
+        u.name.toLowerCase().includes(q) ||
+        u.username.toLowerCase().includes(q) ||
+        (u.bio || "").toLowerCase().includes(q)
+    );
+  }, [allUsers, userSearchQuery]);
+
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    const results = [];
+    for (const chat of visibleChats) {
+      for (const msg of chat.messages) {
+        const hay = `${msg.text || ""} ${msg.caption || ""}`.toLowerCase();
+        if (hay.includes(q)) {
+          results.push({
+            chatId: chat.id,
+            chatName: chat.name,
+            message: msg,
+          });
+        }
+      }
+    }
+    return results;
+  }, [visibleChats, searchQuery]);
+
+  const handleRegisterNewAccount = async (newUser) => {
+    setAccount(newUser);
+    setActiveChatId(null);
+    setActiveSection("chat");
+    setIsAuthenticated(true);
+  };
+
+  const handleLoginSuccess = async (matchedUser) => {
+    setAccount(matchedUser);
+    setActiveChatId(null);
+    setActiveSection("chat");
+    setIsAuthenticated(true);
+  };
+
+  if (!isAuthenticated) {
+    return (
+      <LoginScreen
+        usersDb={usersDb}
+        onRegisterNewAccount={handleRegisterNewAccount}
+        onLoginSuccess={handleLoginSuccess}
+      />
+    );
+  }
+
+  const toggleGroup = (key) => {
+    setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const selectSection = (sec) => {
+    setActiveSection(sec);
+    if (sec !== "chat") {
+      setActiveChatId(null);
+    }
+    if (window.innerWidth < 768) {
+      setSidebarOpen(false);
+    }
+  };
+
+  const openChatWithUser = async (user) => {
+    const roomId = makePairRoomId(account.username, user.username);
+    try {
+      await setDoc(
+        doc(db, "chats", roomId),
+        {
+          participants: [
+            account.username.toLowerCase(),
+            user.username.toLowerCase(),
+          ],
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+    } catch (_) {}
+    setActiveChatId(user.id);
+    setActiveSection("chat");
+  };
+
+  const receiveIncomingMessage = async (targetUser, text) => {
+    if (!targetUser) return;
+    const roomId = makePairRoomId(account.username, targetUser.username);
+    const now = new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    const incomingMsg = {
+      id: `m-${Date.now()}`,
+      senderUsername: targetUser.username,
+      type: "text",
+      text,
+      time: now,
+    };
+
+    try {
+      const roomRef = doc(db, "chats", roomId);
+      const snap = await getDoc(roomRef);
+      if (snap.exists()) {
+        await updateDoc(roomRef, {
+          messages: arrayUnion(incomingMsg),
+          lastMessage: text,
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        await setDoc(roomRef, {
+          participants: [
+            account.username.toLowerCase(),
+            targetUser.username.toLowerCase(),
+          ],
+          messages: [incomingMsg],
+          lastMessage: text,
+          updatedAt: serverTimestamp(),
+        });
+      }
+    } catch (_) {}
+  };
+
+  const handlePickMedia = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const isVideo = file.type.startsWith("video/");
+    const isImage = file.type.startsWith("image/");
+    if (!isVideo && !isImage) return;
+
+    setPendingMedia({
+      type: isVideo ? "video" : "image",
+      url: URL.createObjectURL(file),
+      name: file.name,
+    });
+    e.target.value = "";
+  };
+
+  const handleSendMessage = async (e) => {
+    e.preventDefault();
+    if (!activeChat) return;
+    const trimmed = messageText.trim();
+    if (!trimmed && !pendingMedia) return;
+
+    const now = new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    const newMessages = [];
+    if (pendingMedia) {
+      newMessages.push({
+        id: `m-${Date.now()}-media`,
+        senderUsername: account.username,
+        type: pendingMedia.type,
+        mediaUrl: pendingMedia.url,
+        caption: trimmed || pendingMedia.name,
+        time: now,
+      });
+    } else if (trimmed) {
+      newMessages.push({
+        id: `m-${Date.now()}-text`,
+        senderUsername: account.username,
+        type: "text",
+        text: trimmed,
+        time: now,
+      });
+    }
+
+    const roomId = makePairRoomId(account.username, activeChat.username);
+    const previewLabel =
+      pendingMedia?.caption || trimmed || pendingMedia?.name || "[Media]";
+
+    try {
+      const roomRef = doc(db, "chats", roomId);
+      const snap = await getDoc(roomRef);
+      if (snap.exists()) {
+        await updateDoc(roomRef, {
+          messages: arrayUnion(...newMessages),
+          lastMessage: previewLabel,
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        await setDoc(roomRef, {
+          participants: [
+            account.username.toLowerCase(),
+            activeChat.username.toLowerCase(),
+          ],
+          messages: newMessages,
+          lastMessage: previewLabel,
+          updatedAt: serverTimestamp(),
+        });
+      }
+    } catch (_) {}
+
+    setMessageText("");
+    setPendingMedia(null);
+  };
+
+  const handlePickStoryMedia = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const isVideo = file.type.startsWith("video/");
+    const isImage = file.type.startsWith("image/");
+    if (!isVideo && !isImage) return;
+
+    setStoryMedia({
+      type: isVideo ? "video" : "image",
+      url: URL.createObjectURL(file),
+    });
+    e.target.value = "";
+  };
+
+  const handlePostStory = async (e) => {
+    e.preventDefault();
+    if (!storyText.trim() && !storyMedia) return;
+
+    const storyId = `s-${Date.now()}`;
+    const created = {
+      id: storyId,
+      author: `Kamu (${account.username})`,
+      isMine: true,
+      type: storyMedia ? storyMedia.type : "text",
+      mediaUrl: storyMedia?.url || "",
+      content: storyText.trim() || "Cerita baru",
+      bg: "from-[#2c1f44] via-[#4c2a6a] to-[#7c3aed]",
+      time: "Baru saja",
+    };
+
+    try {
+      await setDoc(doc(db, "stories", storyId), {
+        ...created,
+        createdAt: serverTimestamp(),
+      });
+    } catch (_) {
+      setStories((prev) => [created, ...prev]);
+    }
+
+    setStoryText("");
+    setStoryMedia(null);
+  };
+
+  const handleTiktokSubmit = (e) => {
+    e.preventDefault();
+    if (!tiktokUrl.trim()) return;
+    setTiktokStatus({
+      url: tiktokUrl.trim(),
+      note: "Tautan siap diproses. Hubungkan ke endpoint API TikTok downloader kamu untuk mengunduh file MP4/MP3 secara langsung.",
+    });
+  };
+
+  return (
+    <div
+      ref={rootRef}
+      onMouseMove={handleMouseMoveParallax}
+      className={`relative min-h-screen w-full overflow-x-hidden transition-colors duration-300 ${neu.pageBg}`}
+    >
+      <div
+        aria-hidden="true"
+        className="parallax-bg-layer parallax-pointer-deep pointer-events-none fixed -inset-12 bg-cover bg-center opacity-20 scale-110 will-change-transform"
+        style={{ backgroundImage: "url('/ryschat-parallax.jpg')" }}
+      />
+      <div
+        aria-hidden="true"
+        className="parallax-orb-left parallax-pointer-mid pointer-events-none fixed -top-24 -left-24 h-72 w-72 rounded-full bg-[#7c3aed]/20 blur-3xl will-change-transform"
+      />
+      <div
+        aria-hidden="true"
+        className="parallax-orb-right parallax-pointer-mid pointer-events-none fixed bottom-10 -right-24 h-80 w-80 rounded-full bg-orange-500/15 blur-3xl will-change-transform"
+      />
+
+      {sidebarOpen && (
+        <div
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-30 bg-black/40 backdrop-blur-[2px]"
+        />
+      )}
+
+      {/* SIDEBAR NEUMORPHISM (KIRI) */}
+      <aside
+        className={`fixed top-3 bottom-3 left-3 z-40 flex w-[310px] max-w-[88vw] flex-col justify-between rounded-3xl p-3.5 transition-all duration-300 ease-out ${
+          neu.neuRaised
+        } ${
+          sidebarOpen
+            ? "translate-x-0 opacity-100"
+            : "-translate-x-[115%] opacity-0 pointer-events-none"
+        }`}
+      >
+        <div className="space-y-3 overflow-y-auto pr-0.5">
+          <div className="flex items-center justify-between px-1">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(false)}
+              className="flex items-center gap-2.5 text-left"
+              title="Tutup Sidebar"
+            >
+              <span
+                className={`flex h-9 w-9 items-center justify-center rounded-2xl bg-[#2c1f44] text-sm font-black text-white ${neu.neuBtn}`}
+              >
+                R
+              </span>
+              <div>
+                <div className="text-sm font-bold tracking-tight">RysChat</div>
+                <div className={`text-[10px] ${neu.muted}`}>
+                  Neumorphism + GSAP
+                </div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(false)}
+              className={`h-8 w-8 rounded-xl text-xs font-bold ${neu.neuBtn}`}
+              aria-label="Tutup sidebar"
+            >
+              ✕
+            </button>
+          </div>
+
+          <div className={`rounded-2xl p-2.5 ${neu.neuInset}`}>
+            <button
+              type="button"
+              onClick={() => setAccountOpen((prev) => !prev)}
+              className="flex w-full items-center justify-between gap-2 text-left"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <img
+                  src={account.avatar}
+                  alt={account.username}
+                  className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-[#7c3aed]/40"
+                />
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-semibold">
+                    {account.username}
+                  </div>
+                  <div className={`truncate text-[11px] ${neu.muted}`}>
+                    Klik untuk detail akun
+                  </div>
+                </div>
+              </div>
+              <span className="text-xs opacity-75">
+                {accountOpen ? "▲" : "▼"}
+              </span>
+            </button>
+
+            {accountOpen && (
+              <div className="mt-2.5 space-y-2 border-t border-current/10 pt-2.5 text-xs">
+                <div>
+                  <span
+                    className={`block text-[10px] uppercase tracking-wider ${neu.muted}`}
+                  >
+                    Username
+                  </span>
+                  <span className="font-medium">{account.username}</span>
+                </div>
+                <div>
+                  <span
+                    className={`block text-[10px] uppercase tracking-wider ${neu.muted}`}
+                  >
+                    Email
+                  </span>
+                  <span className="font-medium break-all">{account.email}</span>
+                </div>
+                <div>
+                  <span
+                    className={`block text-[10px] uppercase tracking-wider ${neu.muted}`}
+                  >
+                    Password
+                  </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono font-medium">
+                      {showPassword ? account.password : "••••••••••••"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((s) => !s)}
+                      className={`rounded-lg px-2 py-0.5 text-[11px] ${neu.neuBtn}`}
+                    >
+                      {showPassword ? "Sembunyi" : "Lihat"}
+                    </button>
+                  </div>
+                </div>
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSidebarOpen(false);
+                      setIsAuthenticated(false);
+                    }}
+                    className={`w-full rounded-xl py-1.5 text-xs font-semibold ${neu.neuBtn}`}
+                  >
+                    Keluar Akun
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <nav className="space-y-1.5 text-sm">
+            <div>
+              <button
+                type="button"
+                onClick={() => toggleGroup("ryschatMenu")}
+                className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition ${neu.neuBtn}`}
+              >
+                <span className="font-medium">Ryschat Menu</span>
+                <span className="text-xs opacity-70">
+                  {openGroups.ryschatMenu ? "▾" : "▸"}
+                </span>
+              </button>
+
+              {openGroups.ryschatMenu && (
+                <div className="mt-1.5 ml-2 space-y-1.5 pl-2 text-[13px]">
+                  {[
+                    { id: "chat", label: "Chat" },
+                    { id: "search-user", label: "Search user" },
+                    { id: "pembaruan", label: "Pembaruan" },
+                    { id: "panggilan", label: "Panggilan" },
+                    { id: "you", label: "You" },
+                  ].map((sub) => (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => selectSection(sub.id)}
+                      className={`flex w-full items-center rounded-xl px-3 py-1.5 text-left transition ${
+                        activeSection === sub.id ? neu.neuInset : neu.neuBtn
+                      }`}
+                    >
+                      {sub.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <button
+                type="button"
+                onClick={() => toggleGroup("settings")}
+                className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition ${neu.neuBtn}`}
+              >
+                <span className="font-medium">Settings</span>
+                <span className="text-xs opacity-70">
+                  {openGroups.settings ? "▾" : "▸"}
+                </span>
+              </button>
+
+              {openGroups.settings && (
+                <div className="mt-1.5 ml-2 space-y-1.5 pl-2 text-[13px]">
+                  {[
+                    { id: "settings-privasi", label: "Privasi" },
+                    { id: "settings-bahasa", label: "Bahasa" },
+                    { id: "settings-tampilan", label: "Tampilan" },
+                  ].map((sub) => (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => selectSection(sub.id)}
+                      className={`flex w-full items-center rounded-xl px-3 py-1.5 text-left transition ${
+                        activeSection === sub.id ? neu.neuInset : neu.neuBtn
+                      }`}
+                    >
+                      {sub.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <button
+                type="button"
+                onClick={() => toggleGroup("tools")}
+                className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition ${neu.neuBtn}`}
+              >
+                <span className="font-medium">Tools</span>
+                <span className="text-xs opacity-70">
+                  {openGroups.tools ? "▾" : "▸"}
+                </span>
+              </button>
+
+              {openGroups.tools && (
+                <div className="mt-1.5 ml-2 space-y-1.5 pl-2 text-[13px]">
+                  <button
+                    type="button"
+                    onClick={() => selectSection("tools-tiktok")}
+                    className={`flex w-full items-center rounded-xl px-3 py-1.5 text-left transition ${
+                      activeSection === "tools-tiktok"
+                        ? neu.neuInset
+                        : neu.neuBtn
+                    }`}
+                  >
+                    Tiktok Downloader
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => selectSection("about")}
+              className={`flex w-full items-center rounded-xl px-3 py-2 text-left font-medium transition ${
+                activeSection === "about" ? neu.neuInset : neu.neuBtn
+              }`}
+            >
+              About Ryschat
+            </button>
+
+            <button
+              type="button"
+              onClick={() => selectSection("search")}
+              className={`flex w-full items-center rounded-xl px-3 py-2 text-left font-medium transition ${
+                activeSection === "search" ? neu.neuInset : neu.neuBtn
+              }`}
+            >
+              Search messeage
+            </button>
+          </nav>
+        </div>
+
+        <div className="pt-3">
+          <ThreeWayThemeToggle theme={theme} onChange={setTheme} neu={neu} />
+        </div>
+      </aside>
+
+      {/* KONTEN UTAMA */}
+      <div className="relative z-10 mx-auto flex min-h-screen max-w-6xl flex-col p-3 md:p-5">
+        <header
+          className={`mb-4 flex items-center justify-between rounded-2xl px-4 py-2.5 ${neu.neuRaised}`}
+        >
+          <button
+            type="button"
+            onClick={() => setSidebarOpen((prev) => !prev)}
+            className="flex items-center gap-2.5 rounded-xl px-2 py-1 text-left transition"
+            title="Klik Logo RysChat untuk buka/tutup Sidebar"
+          >
+            <span
+              className={`flex h-9 w-9 items-center justify-center rounded-xl bg-[#2c1f44] text-base font-black text-white ${neu.neuBtn}`}
+            >
+              R
+            </span>
+            <div>
+              <div className="text-sm font-bold leading-tight">RysChat</div>
+              <div className={`text-[11px] leading-tight ${neu.muted}`}>
+                Klik logo untuk buka sidebar
+              </div>
+            </div>
+          </button>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => selectSection("search-user")}
+              className={`rounded-full px-3 py-1 text-xs font-medium ${neu.neuBtn}`}
+            >
+              🔍 Search user
+            </button>
+            <span
+              className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${neu.neuInset}`}
+            >
+              Mode: {theme}
+            </span>
+          </div>
+        </header>
+
+        <main ref={mainRef} className="flex-1">
+          {/* CHAT */}
+          {activeSection === "chat" && (
+            <div className="section-animate min-h-[520px]">
+              {!activeChat ? (
+                <section className={`rounded-3xl p-4 ${neu.neuRaised}`}>
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-2 pt-1">
+                    <div>
+                      <h2 className="text-base font-bold">Chat</h2>
+                      <p className={`text-xs ${neu.muted}`}>
+                        Kosong saat akun baru; muncul otomatis saat ada chat masuk atau dikirim
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => selectSection("search-user")}
+                        className={`rounded-xl px-3 py-1.5 text-xs font-medium ${neu.neuBtn}`}
+                      >
+                        + Cari User
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          receiveIncomingMessage(
+                            allUsers[0],
+                            "Halo! Ini pesan masuk realtime walau belum kamu balas."
+                          )
+                        }
+                        className={`rounded-xl px-3 py-1.5 text-xs font-medium ${neu.neuBtn}`}
+                      >
+                        + Simulasi Chat Masuk
+                      </button>
+                    </div>
+                  </div>
+
+                  {visibleChats.length === 0 ? (
+                    <div
+                      className={`flex min-h-[340px] flex-col items-center justify-center rounded-2xl p-6 text-center ${neu.neuInset}`}
+                    >
+                      <div className="mb-2 text-3xl">💬</div>
+                      <div className="text-sm font-semibold">
+                        Belum ada percakapan
+                      </div>
+                      <p className={`mt-1 max-w-sm text-xs ${neu.muted}`}>
+                        Halaman chat masih kosong. Gunakan fitur Search user untuk mulai mengirim pesan atau tunggu pesan masuk dari user lain.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5 p-1">
+                      {visibleChats.map((chat) => {
+                        const lastMsg = chat.messages[chat.messages.length - 1];
+                        const hasReplied = chat.messages.some(
+                          (m) => m.sender === "me"
+                        );
+                        return (
+                          <button
+                            key={chat.id}
+                            type="button"
+                            onClick={() => setActiveChatId(chat.id)}
+                            className={`flex w-full items-center gap-3 rounded-2xl p-3 text-left transition ${neu.neuBtn}`}
+                          >
+                            <img
+                              src={chat.avatar}
+                              alt={chat.name}
+                              className="h-12 w-12 shrink-0 rounded-full object-cover"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span className="truncate text-sm font-semibold">
+                                    {chat.name}
+                                  </span>
+                                  {!hasReplied && (
+                                    <span className="rounded-full bg-[#7c3aed] px-2 py-0.5 text-[10px] font-semibold text-white">
+                                      Belum dibalas
+                                    </span>
+                                  )}
+                                </div>
+                                <span className={`text-[11px] ${neu.muted}`}>
+                                  {lastMsg?.time}
+                                </span>
+                              </div>
+                              <p className={`truncate text-xs ${neu.muted}`}>
+                                {lastMsg?.type === "image"
+                                  ? `📷 ${lastMsg.caption || "Foto"}`
+                                  : lastMsg?.type === "video"
+                                  ? `🎬 ${lastMsg.caption || "Video"}`
+                                  : lastMsg?.text}
+                              </p>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              ) : (
+                <section
+                  className={`flex h-[calc(100vh-118px)] min-h-[520px] flex-col rounded-3xl ${neu.neuRaised}`}
+                >
+                  <div className="flex items-center justify-between border-b border-current/10 px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setActiveChatId(null)}
+                        className={`rounded-xl px-3 py-1.5 text-xs font-semibold ${neu.neuBtn}`}
+                      >
+                        ← Kembali
+                      </button>
+                      <img
+                        src={activeChat.avatar}
+                        alt={activeChat.name}
+                        className="h-10 w-10 rounded-full object-cover"
+                      />
+                      <div>
+                        <div className="text-sm font-bold">{activeChat.name}</div>
+                        <div className={`text-xs ${neu.muted}`}>
+                          {activeChat.username} •{" "}
+                          {activeChat.online ? "Online" : "Offline"}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex-1 space-y-3 overflow-y-auto p-4">
+                    {activeChat.messages.map((msg) => {
+                      const isMe = msg.sender === "me";
+                      return (
+                        <div
+                          key={msg.id}
+                          className={`flex flex-col ${
+                            isMe ? "items-end" : "items-start"
+                          }`}
+                        >
+                          <div
+                            className={`max-w-[80%] rounded-2xl px-3.5 py-2.5 text-sm ${
+                              isMe ? neu.bubbleMe : neu.bubbleThem
+                            }`}
+                          >
+                            {msg.type === "image" && msg.mediaUrl && (
+                              <img
+                                src={msg.mediaUrl}
+                                alt={msg.caption || "Foto"}
+                                className="mb-1.5 max-h-64 w-full rounded-xl object-cover"
+                              />
+                            )}
+                            {msg.type === "video" && msg.mediaUrl && (
+                              <video
+                                src={msg.mediaUrl}
+                                controls
+                                className="mb-1.5 max-h-64 w-full rounded-xl bg-black"
+                              />
+                            )}
+                            {msg.text && (
+                              <p className="whitespace-pre-wrap">{msg.text}</p>
+                            )}
+                            {msg.caption && msg.type !== "text" && (
+                              <p className="mt-1 text-xs opacity-90">
+                                {msg.caption}
+                              </p>
+                            )}
+                          </div>
+                          <span className={`mt-1 px-1 text-[10px] ${neu.muted}`}>
+                            {msg.time}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {pendingMedia && (
+                    <div
+                      className={`mx-4 mb-2 flex items-center justify-between gap-3 rounded-2xl p-2.5 ${neu.neuInset}`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        {pendingMedia.type === "image" ? (
+                          <img
+                            src={pendingMedia.url}
+                            alt="Preview"
+                            className="h-14 w-14 rounded-xl object-cover"
+                          />
+                        ) : (
+                          <video
+                            src={pendingMedia.url}
+                            className="h-14 w-14 rounded-xl object-cover bg-black"
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold uppercase">
+                            {pendingMedia.type === "image"
+                              ? "Foto siap kirim"
+                              : "Video siap kirim"}
+                          </div>
+                          <div className={`truncate text-xs ${neu.muted}`}>
+                            {pendingMedia.name}
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setPendingMedia(null)}
+                        className={`rounded-lg px-2.5 py-1 text-xs ${neu.neuBtn}`}
+                      >
+                        Batal
+                      </button>
+                    </div>
+                  )}
+
+                  <form
+                    onSubmit={handleSendMessage}
+                    className="flex items-center gap-2 border-t border-current/10 p-3"
+                  >
+                    <input
+                      ref={mediaInputRef}
+                      type="file"
+                      accept="image/*,video/*"
+                      onChange={handlePickMedia}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => mediaInputRef.current?.click()}
+                      title="Kirim Foto atau Video"
+                      className={`flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-medium ${neu.neuBtn}`}
+                    >
+                      <span>📷/🎬</span>
+                      <span className="hidden sm:inline">Media</span>
+                    </button>
+
+                    <input
+                      type="text"
+                      value={messageText}
+                      onChange={(e) => setMessageText(e.target.value)}
+                      placeholder={
+                        pendingMedia
+                          ? "Tambah caption (opsional)..."
+                          : "Tulis pesan..."
+                      }
+                      className={`h-10 flex-1 rounded-xl px-3.5 text-sm outline-none ${neu.neuInset}`}
+                    />
+
+                    <button
+                      type="submit"
+                      className={`h-10 shrink-0 rounded-xl bg-gradient-to-r from-[#5b3df5] to-[#7c3aed] px-4 text-sm font-semibold text-white ${neu.neuBtn}`}
+                    >
+                      Kirim
+                    </button>
+                  </form>
+                </section>
+              )}
+            </div>
+          )}
+
+          {/* SEARCH USER */}
+          {activeSection === "search-user" && (
+            <section className={`section-animate space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}>
+              <div>
+                <h2 className="text-lg font-bold">Search user</h2>
+                <p className={`text-xs ${neu.muted}`}>
+                  Cari pengguna berdasarkan nama atau @username lalu mulai ngobrol
+                </p>
+              </div>
+
+              <input
+                type="text"
+                value={userSearchQuery}
+                onChange={(e) => setUserSearchQuery(e.target.value)}
+                placeholder="Cari nama atau @username (contoh: zkaadev, nadia)..."
+                className={`h-11 w-full rounded-xl px-3.5 text-sm outline-none ${neu.neuInset}`}
+              />
+
+              <div className="space-y-2.5">
+                {filteredUsers.length === 0 ? (
+                  <p className={`text-xs ${neu.muted}`}>
+                    User tidak ditemukan.
+                  </p>
+                ) : (
+                  filteredUsers.map((u) => (
+                    <div
+                      key={u.id}
+                      className={`flex items-center justify-between gap-3 rounded-2xl p-3 ${neu.neuInset}`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <img
+                          src={u.avatar}
+                          alt={u.name}
+                          className="h-11 w-11 shrink-0 rounded-full object-cover"
+                        />
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-semibold">
+                            {u.name}
+                          </div>
+                          <div className={`truncate text-xs ${neu.muted}`}>
+                            {u.username} • {u.bio}
+                          </div>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => openChatWithUser(u)}
+                        className={`shrink-0 rounded-xl bg-gradient-to-r from-[#5b3df5] to-[#7c3aed] px-3.5 py-2 text-xs font-semibold text-white ${neu.neuBtn}`}
+                      >
+                        Chat
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </section>
+          )}
+
+          {/* PEMBARUAN */}
+          {activeSection === "pembaruan" && (
+            <section className={`section-animate rounded-3xl p-5 ${neu.neuRaised}`}>
+              <h2 className="mb-1 text-lg font-bold">Pembaruan</h2>
+              <p className={`mb-4 text-xs ${neu.muted}`}>
+                Cerita foto, video, atau teks dari kamu dan pengguna lain
+              </p>
+
+              <form
+                onSubmit={handlePostStory}
+                className={`mb-6 space-y-3 rounded-2xl p-4 ${neu.neuInset}`}
+              >
+                <div className="text-sm font-semibold">Buat Cerita Baru</div>
+                <textarea
+                  rows={2}
+                  value={storyText}
+                  onChange={(e) => setStoryText(e.target.value)}
+                  placeholder="Tulis cerita teks atau caption..."
+                  className={`w-full rounded-xl p-3 text-sm outline-none ${neu.neuRaised}`}
+                />
+                {storyMedia && (
+                  <div className="flex items-center justify-between rounded-xl px-3 py-2 text-xs">
+                    <span>
+                      {storyMedia.type === "video"
+                        ? "Video terpilih"
+                        : "Foto terpilih"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setStoryMedia(null)}
+                      className="underline"
+                    >
+                      Hapus media
+                    </button>
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <input
+                    ref={storyInputRef}
+                    type="file"
+                    accept="image/*,video/*"
+                    onChange={handlePickStoryMedia}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => storyInputRef.current?.click()}
+                    className={`rounded-xl px-3 py-2 text-xs font-medium ${neu.neuBtn}`}
+                  >
+                    + Pilih Foto / Video
+                  </button>
+                  <button
+                    type="submit"
+                    className={`rounded-xl bg-gradient-to-r from-[#5b3df5] to-[#7c3aed] px-4 py-2 text-xs font-semibold text-white ${neu.neuBtn}`}
+                  >
+                    Posting Cerita
+                  </button>
+                </div>
+              </form>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {stories.map((st) => (
+                  <div
+                    key={st.id}
+                    className={`overflow-hidden rounded-2xl ${neu.neuRaised}`}
+                  >
+                    <div className="flex items-center justify-between px-3.5 py-2.5 text-xs">
+                      <span className="font-semibold">{st.author}</span>
+                      <span className={neu.muted}>{st.time}</span>
+                    </div>
+
+                    {st.type === "image" && st.mediaUrl && (
+                      <img
+                        src={st.mediaUrl}
+                        alt={st.content}
+                        className="h-52 w-full object-cover"
+                      />
+                    )}
+                    {st.type === "video" && st.mediaUrl && (
+                      <video
+                        src={st.mediaUrl}
+                        controls
+                        className="h-52 w-full bg-black object-cover"
+                      />
+                    )}
+                    {st.type === "text" && (
+                      <div
+                        className={`flex h-52 items-center justify-center bg-gradient-to-br p-5 text-center text-base font-bold text-white ${
+                          st.bg || "from-[#2c1f44] to-[#7c3aed]"
+                        }`}
+                      >
+                        {st.content}
+                      </div>
+                    )}
+
+                    {st.type !== "text" && (
+                      <div className="p-3.5 text-sm">{st.content}</div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* PANGGILAN */}
+          {activeSection === "panggilan" && (
+            <section
+              className={`section-animate flex min-h-[360px] flex-col items-center justify-center rounded-3xl p-6 text-center ${neu.neuRaised}`}
+            >
+              <div
+                className={`mb-3 flex h-14 w-14 items-center justify-center rounded-2xl text-2xl ${neu.neuInset}`}
+              >
+                ⏳
+              </div>
+              <h2 className="mb-2 text-lg font-bold">Panggilan</h2>
+              <p className="max-w-lg text-sm leading-relaxed">
+                Fitur Ini akan segera tersedia jadi mohon bersabar dan gunakan
+                seadanya dulu,Salam hangat dari ZkaaDev
+              </p>
+            </section>
+          )}
+
+          {/* YOU */}
+          {activeSection === "you" && (
+            <section className={`section-animate rounded-3xl p-6 ${neu.neuRaised}`}>
+              <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
+                <img
+                  src={account.avatar}
+                  alt={account.username}
+                  className={`h-24 w-24 rounded-full object-cover p-1 ${neu.neuRaised}`}
+                />
+                <div className="flex-1 text-center sm:text-left">
+                  <h2 className="text-xl font-bold">{account.username}</h2>
+                  <p className={`mt-1 text-sm ${neu.muted}`}>{account.bio}</p>
+
+                  <div className="mt-4 flex justify-center gap-4 sm:justify-start">
+                    <div className={`rounded-2xl px-4 py-2 ${neu.neuInset}`}>
+                      <div className="text-lg font-bold">{account.following}</div>
+                      <div className={`text-xs ${neu.muted}`}>Following</div>
+                    </div>
+                    <div className={`rounded-2xl px-4 py-2 ${neu.neuInset}`}>
+                      <div className="text-lg font-bold">{account.followers}</div>
+                      <div className={`text-xs ${neu.muted}`}>Follower</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* SETTINGS */}
+          {activeSection === "settings-privasi" && (
+            <section className={`section-animate space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}>
+              <h2 className="text-lg font-bold">Settings • Privasi</h2>
+              {[
+                { key: "lastSeen", label: "Tampilkan status terakhir dilihat" },
+                { key: "readReceipts", label: "Tampilkan centang baca pesan" },
+                {
+                  key: "profilePublic",
+                  label: "Izinkan orang lain melihat foto profil & bio",
+                },
+              ].map((item) => (
+                <label
+                  key={item.key}
+                  className={`flex items-center justify-between rounded-2xl p-3.5 text-sm cursor-pointer ${neu.neuInset}`}
+                >
+                  <span>{item.label}</span>
+                  <input
+                    type="checkbox"
+                    checked={privacy[item.key]}
+                    onChange={(e) =>
+                      setPrivacy((prev) => ({
+                        ...prev,
+                        [item.key]: e.target.checked,
+                      }))
+                    }
+                    className="h-4 w-4 accent-[#7c3aed]"
+                  />
+                </label>
+              ))}
+            </section>
+          )}
+
+          {activeSection === "settings-bahasa" && (
+            <section className={`section-animate space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}>
+              <h2 className="text-lg font-bold">Settings • Bahasa</h2>
+              <div className="grid max-w-sm grid-cols-1 gap-3">
+                {["Bahasa Indonesia", "English", "Jawa"].map((lang) => (
+                  <button
+                    key={lang}
+                    type="button"
+                    onClick={() => setLanguage(lang)}
+                    className={`rounded-2xl px-4 py-3 text-left text-sm transition ${
+                      language === lang ? neu.neuInset : neu.neuBtn
+                    }`}
+                  >
+                    {lang}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {activeSection === "settings-tampilan" && (
+            <section
+              className={`section-animate max-w-md space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}
+            >
+              <h2 className="text-lg font-bold">Settings • Tampilan</h2>
+              <p className={`text-xs ${neu.muted}`}>
+                Pilih tema Neumorphism (Light, Sunset, atau Dark):
+              </p>
+              <ThreeWayThemeToggle theme={theme} onChange={setTheme} neu={neu} />
+            </section>
+          )}
+
+          {/* TOOLS: TIKTOK DOWNLOADER */}
+          {activeSection === "tools-tiktok" && (
+            <section
+              className={`section-animate max-w-xl space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}
+            >
+              <h2 className="text-lg font-bold">Tools • Tiktok Downloader</h2>
+              <p className={`text-xs ${neu.muted}`}>
+                Tempel tautan video TikTok untuk memproses unduhan.
+              </p>
+              <form
+                onSubmit={handleTiktokSubmit}
+                className="flex flex-col gap-3 sm:flex-row"
+              >
+                <input
+                  type="url"
+                  required
+                  value={tiktokUrl}
+                  onChange={(e) => setTiktokUrl(e.target.value)}
+                  placeholder="https://www.tiktok.com/@user/video/..."
+                  className={`h-11 flex-1 rounded-xl px-3.5 text-sm outline-none ${neu.neuInset}`}
+                />
+                <button
+                  type="submit"
+                  className={`h-11 rounded-xl bg-gradient-to-r from-[#5b3df5] to-[#7c3aed] px-5 text-sm font-semibold text-white ${neu.neuBtn}`}
+                >
+                  Proses Link
+                </button>
+              </form>
+              {tiktokStatus && (
+                <div
+                  className={`rounded-2xl p-3.5 text-xs space-y-1 ${neu.neuInset}`}
+                >
+                  <div className="font-semibold break-all">
+                    Link: {tiktokStatus.url}
+                  </div>
+                  <div className={neu.muted}>{tiktokStatus.note}</div>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* ABOUT RYSCHAT */}
+          {activeSection === "about" && (
+            <section
+              className={`section-animate max-w-2xl space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}
+            >
+              <h2 className="text-xl font-bold">RysChat Dev</h2>
+
+              <div className="space-y-2.5 text-sm leading-relaxed">
+                <p>Halo semuanya!</p>
+                <p>
+                  Perkenalkan, saya Zkaaa, seorang Solo Developer yang sedang
+                  mengembangkan sebuah aplikasi chat bernama RysChat.
+                </p>
+                <p>
+                  Saya membangun RysChat dengan tujuan menciptakan aplikasi
+                  komunikasi yang nyaman, praktis, dan memiliki berbagai fitur
+                  menarik, sehingga ke depannya mampu bersaing dengan aplikasi
+                  chat lainnya.
+                </p>
+              </div>
+
+              <div className={`space-y-2.5 rounded-2xl p-4 text-sm ${neu.neuInset}`}>
+                <h3 className="font-bold">Bantu Kembangkan RysChat!</h3>
+                <p className="leading-relaxed">
+                  Jika kalian menemukan bug, error, atau masalah saat menggunakan
+                  RysChat, silakan hubungi saya melalui nomor yang tersedia di
+                  bawah.
+                </p>
+                <div className="pt-1 space-y-1">
+                  <div className="font-semibold">Kontak Developer:</div>
+                  {WHATSAPP_CONTACTS.map((wa) => (
+                    <div
+                      key={wa.raw}
+                      className="flex flex-wrap items-center justify-between gap-2"
+                    >
+                      <span>
+                        {wa.number}[{wa.label}]
+                      </span>
+                      <a
+                        href={`https://wa.me/${wa.raw}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={`rounded-lg px-2.5 py-1 text-xs font-medium ${neu.neuBtn}`}
+                      >
+                        Chat WA
+                      </a>
+                    </div>
+                  ))}
+                  <div className={`pt-0.5 text-xs ${neu.muted}`}>
+                    Customer Sevice Online 14.00-23.00
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2.5 text-sm leading-relaxed">
+                <h3 className="font-bold">Punya Ide atau Saran?</h3>
+                <p>
+                  Jangan ragu untuk memberikan saran fitur apa saja yang menurut
+                  kalian perlu ditambahkan ke RysChat. Setiap masukan dari kalian
+                  sangat berarti untuk perkembangan aplikasi ini.
+                </p>
+
+                <h3 className="font-bold pt-1">Dukungan Kalian Berarti!</h3>
+                <p>
+                  Jangan lupa untuk selalu mendukung saya agar semakin semangat
+                  dalam mengembangkan RysChat dan menghadirkan update serta
+                  fitur-fitur baru ke depannya.
+                </p>
+
+                <p className="pt-1">
+                  Terima kasih sudah menjadi bagian dari perjalanan RysChat!
+                </p>
+                <p className="font-semibold">Zkaaa | RysChat Developer</p>
+              </div>
+            </section>
+          )}
+
+          {/* SEARCH MESSEAGE */}
+          {activeSection === "search" && (
+            <section className={`section-animate space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}>
+              <h2 className="text-lg font-bold">Search messeage</h2>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Cari kata kunci di dalam pesan..."
+                className={`h-11 w-full rounded-xl px-3.5 text-sm outline-none ${neu.neuInset}`}
+              />
+
+              {searchQuery.trim() && (
+                <div className="space-y-2.5">
+                  {searchResults.length === 0 ? (
+                    <p className={`text-xs ${neu.muted}`}>
+                      Tidak ada pesan yang cocok.
+                    </p>
+                  ) : (
+                    searchResults.map((item, idx) => (
+                      <button
+                        key={`${item.chatId}-${item.message.id}-${idx}`}
+                        type="button"
+                        onClick={() => {
+                          setActiveChatId(item.chatId);
+                          setActiveSection("chat");
+                        }}
+                        className={`block w-full rounded-2xl p-3 text-left transition ${neu.neuBtn}`}
+                      >
+                        <div className="flex justify-between text-xs font-semibold">
+                          <span>{item.chatName}</span>
+                          <span className={neu.muted}>{item.message.time}</span>
+                        </div>
+                        <p className="mt-1 text-sm">
+                          {item.message.text || item.message.caption || "[Media]"}
+                        </p>
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
+            </section>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
