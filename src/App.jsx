@@ -133,10 +133,10 @@ const UI_TEXT = {
     about: "About Ryschat",
     searchMessage: "Search messeage",
     chatSubtitle:
-      "Kosong saat akun baru; muncul saat ada chat masuk atau dikirim",
+      "Kosong saat akun baru; muncul saat ada chat masuk atau dikirim atau grup dibuat",
     noChatTitle: "Belum ada percakapan",
     noChatDesc:
-      "Halaman chat masih kosong. Gunakan Search user untuk mulai mengirim pesan atau tunggu pesan masuk dari pengguna lain.",
+      "Halaman chat masih kosong. Gunakan Search user untuk mulai mengirim pesan atau buat grup baru.",
     unrepliedBadge: "Belum dibalas",
     backBtn: "Kembali",
     mediaBtn: "Media",
@@ -190,10 +190,10 @@ const UI_TEXT = {
     about: "About Ryschat",
     searchMessage: "Search message",
     chatSubtitle:
-      "Empty on a new account; appears when a chat arrives or is sent",
+      "Empty on a new account; appears when a chat arrives/is sent or a group is created",
     noChatTitle: "No conversations yet",
     noChatDesc:
-      "Your chat list is still empty. Use Search user to start sending a message or wait for incoming messages.",
+      "Your chat list is still empty. Use Search user to message someone or create a new group.",
     unrepliedBadge: "Unreplied",
     backBtn: "Back",
     mediaBtn: "Media",
@@ -246,10 +246,10 @@ const UI_TEXT = {
     about: "Babagan Ryschat",
     searchMessage: "Golek pesen",
     chatSubtitle:
-      "Kosong nalika akun anyar; katon yen ana pesen mlebu utawa dikirim",
+      "Kosong nalika akun anyar; katon yen ana pesen mlebu/dikirim utawa grup anyar",
     noChatTitle: "Durung ana obrolan",
     noChatDesc:
-      "Kaca obrolan isih kosong. Gunakna Search user kanggo ngirim pesen utawa enteni pesen mlebu.",
+      "Kaca obrolan isih kosong. Gunakna Search user kanggo ngirim pesen utawa gawe grup anyar.",
     unrepliedBadge: "Durung diwales",
     backBtn: "Bali",
     mediaBtn: "Media",
@@ -303,10 +303,10 @@ const UI_TEXT = {
     about: "Ngeunaan Ryschat",
     searchMessage: "Téangan pesen",
     chatSubtitle:
-      "Kosong mun akun anyar; bakal muncul mun aya pesen asup atawa dikirim",
+      "Kosong mun akun anyar; bakal muncul mun aya pesen asup/dikirim atawa grup anyar",
     noChatTitle: "Tacan aya obrolan",
     noChatDesc:
-      "Halaman obrolan masih kosong. Anggo Search user pikeun ngirim pesen atawa antosan pesen asup.",
+      "Halaman obrolan masih kosong. Anggo Search user pikeun ngirim pesen atawa jieun grup anyar.",
     unrepliedBadge: "Tacan dibales",
     backBtn: "Balik",
     mediaBtn: "Média",
@@ -868,6 +868,24 @@ export default function App() {
   const [chatFeedback, setChatFeedback] = useState("");
   const [sendingMsg, setSendingMsg] = useState(false);
 
+  // State Grup Chat Realtime
+  const [remoteGroups, setRemoteGroups] = useState([]);
+  const [activeGroupId, setActiveGroupId] = useState(null);
+  const [groupInfoOpen, setGroupInfoOpen] = useState(false);
+  const [createGroupModalOpen, setCreateGroupModalOpen] = useState(false);
+  const [newGroupName, setNewGroupName] = useState("");
+  const [newGroupBio, setNewGroupBio] = useState("");
+  const [newGroupAvatar, setNewGroupAvatar] = useState("");
+  const [newGroupSelectedMembers, setNewGroupSelectedMembers] = useState([]);
+  const [creatingGroup, setCreatingGroup] = useState(false);
+  const [groupMessageText, setGroupMessageText] = useState("");
+  const [pendingGroupMedia, setPendingGroupMedia] = useState(null);
+  const [sendingGroupMsg, setSendingGroupMsg] = useState(false);
+  const [addMemberUsername, setAddMemberUsername] = useState("");
+  const groupMediaInputRef = useRef(null);
+  const groupAvatarInputRef = useRef(null);
+  const groupMessagesEndRef = useRef(null);
+
   const [userSearchQuery, setUserSearchQuery] = useState("");
 
   const [messageText, setMessageText] = useState("");
@@ -911,7 +929,9 @@ export default function App() {
   const neu = NEU_THEMES[theme];
   const t = UI_TEXT[language] || UI_TEXT["Bahasa Indonesia"];
 
-  const lockOuterScroll = isAuthenticated && activeSection === "chat";
+  const myCleanUsername = String(account?.username || "")
+    .trim()
+    .toLowerCase();
 
   useEffect(() => {
     if (isAuthenticated && activeSection === "pembaruan") {
@@ -961,6 +981,18 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const qGroups = query(collection(db, "groups"));
+    const unsubGroups = onSnapshot(qGroups, (snap) => {
+      const list = [];
+      snap.forEach((d) => {
+        list.push({ id: d.id, ...d.data() });
+      });
+      setRemoteGroups(list);
+    });
+    return () => unsubGroups();
+  }, []);
+
+  useEffect(() => {
     const qStories = query(collection(db, "stories"));
     const unsubStories = onSnapshot(qStories, (snap) => {
       const items = [];
@@ -973,7 +1005,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!isAuthenticated || lockOuterScroll) return;
+    if (!isAuthenticated || activeSection === "chat") return;
 
     const lenis = new Lenis({
       duration: 1.15,
@@ -1008,25 +1040,25 @@ export default function App() {
       ctx.revert();
       lenis.destroy();
     };
-  }, [isAuthenticated, lockOuterScroll]);
+  }, [isAuthenticated, activeSection]);
 
   useEffect(() => {
     if (!isAuthenticated || !mainRef.current) return;
     const ctx = gsap.context(() => {
       gsap.fromTo(
         ".section-animate",
-        { y: 18, opacity: 0 },
+        { y: 14, opacity: 0 },
         {
           y: 0,
           opacity: 1,
-          duration: 0.45,
+          duration: 0.4,
           ease: "power2.out",
           clearProps: "transform",
         }
       );
     }, mainRef);
     return () => ctx.revert();
-  }, [activeSection, activeChatId, isAuthenticated]);
+  }, [activeSection, activeChatId, activeGroupId, isAuthenticated]);
 
   const handleMouseMoveParallax = (e) => {
     if (!rootRef.current) return;
@@ -1035,12 +1067,29 @@ export default function App() {
     const normY = (e.clientY - rect.top) / rect.height - 0.5;
 
     gsap.to(".parallax-pointer-deep", {
-      x: normX * -28,
-      y: normY * -28,
+      x: normX * -24,
+      y: normY * -24,
       duration: 0.5,
       ease: "power2.out",
     });
   };
+
+  const userAvatarMap = useMemo(() => {
+    const map = new Map();
+    for (const u of usersDb) {
+      if (u?.username) {
+        map.set(
+          String(u.username).trim().toLowerCase(),
+          u.avatar ||
+            "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80"
+        );
+      }
+    }
+    if (account?.username) {
+      map.set(myCleanUsername, account.avatar || "");
+    }
+    return map;
+  }, [usersDb, account, myCleanUsername]);
 
   const realUsers = useMemo(() => {
     return usersDb
@@ -1065,6 +1114,35 @@ export default function App() {
         };
       });
   }, [usersDb, account.username]);
+
+  const myGroups = useMemo(() => {
+    return remoteGroups
+      .filter((g) => {
+        const members = Array.isArray(g.members)
+          ? g.members.map((m) => String(m).toLowerCase())
+          : [];
+        return members.includes(myCleanUsername);
+      })
+      .map((g) => {
+        const members = Array.isArray(g.members) ? g.members : [];
+        const admins = Array.isArray(g.admins)
+          ? g.admins.map((a) => String(a).toLowerCase())
+          : [];
+        const rawMsgs = Array.isArray(g.messages) ? g.messages : [];
+        return {
+          ...g,
+          members,
+          admins,
+          messages: rawMsgs,
+          isAdmin: admins.includes(myCleanUsername),
+        };
+      });
+  }, [remoteGroups, myCleanUsername]);
+
+  const activeGroup = useMemo(
+    () => myGroups.find((g) => g.id === activeGroupId) || null,
+    [myGroups, activeGroupId]
+  );
 
   const chatThreads = useMemo(() => {
     return realUsers.map((user) => {
@@ -1143,6 +1221,10 @@ export default function App() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [activeChat?.messages?.length, activeChatId]);
 
+  useEffect(() => {
+    groupMessagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [activeGroup?.messages?.length, activeGroupId]);
+
   const filteredUsers = useMemo(() => {
     const q = userSearchQuery.trim().toLowerCase();
     if (!q) return [];
@@ -1175,6 +1257,8 @@ export default function App() {
   const handleRegisterNewAccount = async (newUser) => {
     setAccount(newUser);
     setActiveChatId(null);
+    setActiveGroupId(null);
+    setGroupInfoOpen(false);
     setActiveSection("chat");
     setIsAuthenticated(true);
   };
@@ -1182,6 +1266,8 @@ export default function App() {
   const handleLoginSuccess = async (matchedUser) => {
     setAccount(matchedUser);
     setActiveChatId(null);
+    setActiveGroupId(null);
+    setGroupInfoOpen(false);
     setActiveSection("chat");
     setIsAuthenticated(true);
   };
@@ -1244,12 +1330,268 @@ export default function App() {
     setChatFeedback("");
     setAvatarFeedback("");
     setStoryFeedback("");
+    setGroupInfoOpen(false);
     if (sec !== "chat") {
       setActiveChatId(null);
+      setActiveGroupId(null);
     }
     if (window.innerWidth < 768) {
       setSidebarOpen(false);
     }
+  };
+
+  const handlePickGroupAvatar = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !file.type.startsWith("image/")) return;
+    const compressed = await compressImageToDataUrl(file, 360, 0.78);
+    setNewGroupAvatar(compressed);
+  };
+
+  const toggleNewGroupMember = (uname) => {
+    const clean = String(uname || "").trim().toLowerCase();
+    if (!clean || clean === myCleanUsername) return;
+    setNewGroupSelectedMembers((prev) =>
+      prev.includes(clean) ? prev.filter((x) => x !== clean) : [...prev, clean]
+    );
+  };
+
+  const handleCreateGroup = async (e) => {
+    e.preventDefault();
+    const cleanName = newGroupName.trim();
+    if (!cleanName || creatingGroup) return;
+
+    setCreatingGroup(true);
+    setChatFeedback("");
+
+    const groupId = `grp_${Date.now()}_${sanitizeDocId(cleanName).slice(
+      0,
+      14
+    )}`;
+    const uniqueMembers = Array.from(
+      new Set([myCleanUsername, ...newGroupSelectedMembers])
+    );
+
+    const groupDocData = {
+      id: groupId,
+      name: cleanName,
+      bio: newGroupBio.trim() || "Grup RysChat",
+      avatar:
+        newGroupAvatar ||
+        "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=240&auto=format&fit=crop&q=80",
+      creator: myCleanUsername,
+      admins: [myCleanUsername],
+      members: uniqueMembers,
+      messages: [],
+      lastMessage: "Grup dibuat",
+      updatedAtMs: Date.now(),
+    };
+
+    setRemoteGroups((prev) => [groupDocData, ...prev]);
+    setNewGroupName("");
+    setNewGroupBio("");
+    setNewGroupAvatar("");
+    setNewGroupSelectedMembers([]);
+    setCreateGroupModalOpen(false);
+    setActiveChatId(null);
+    setActiveGroupId(groupId);
+    setGroupInfoOpen(false);
+
+    try {
+      await setDoc(doc(db, "groups", groupId), {
+        ...groupDocData,
+        createdAt: serverTimestamp(),
+      });
+    } catch (err) {
+      setChatFeedback(
+        "Grup tampil lokal, gagal simpan ke Firestore: " +
+          (err?.message || "cek rules")
+      );
+    } finally {
+      setCreatingGroup(false);
+    }
+  };
+
+  const handlePickGroupMedia = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    const isVideo = file.type.startsWith("video/");
+    const isImage = file.type.startsWith("image/");
+    if (!isVideo && !isImage) return;
+
+    if (isImage) {
+      const dataUrl = await compressImageToDataUrl(file, 720, 0.78);
+      setPendingGroupMedia({ type: "image", url: dataUrl, name: file.name });
+    } else {
+      if (file.size > 750 * 1024) {
+        setChatFeedback(
+          "Ukuran video terlalu besar untuk disimpan di Firestore (maks ~750 KB)."
+        );
+        return;
+      }
+      const dataUrl = await readFileAsDataUrl(file);
+      setPendingGroupMedia({ type: "video", url: dataUrl, name: file.name });
+    }
+  };
+
+  const handleSendGroupMessage = async (e) => {
+    e.preventDefault();
+    if (!activeGroup || sendingGroupMsg) return;
+    const trimmed = groupMessageText.trim();
+    if (!trimmed && !pendingGroupMedia) return;
+
+    setSendingGroupMsg(true);
+    setChatFeedback("");
+
+    const now = new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    const newMsg = {
+      id: `gm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      senderUsername: account.username,
+      senderAvatar: account.avatar || "",
+      type: pendingGroupMedia ? pendingGroupMedia.type : "text",
+      mediaUrl: pendingGroupMedia?.url || "",
+      text: pendingGroupMedia ? "" : trimmed,
+      caption: pendingGroupMedia
+        ? trimmed || pendingGroupMedia.name || ""
+        : "",
+      time: now,
+    };
+
+    const previewLabel = `${account.username}: ${
+      pendingGroupMedia ? `[${pendingGroupMedia.type}] ${trimmed || ""}` : trimmed
+    }`;
+
+    setRemoteGroups((prev) =>
+      prev.map((g) =>
+        g.id === activeGroup.id
+          ? {
+              ...g,
+              messages: [...(Array.isArray(g.messages) ? g.messages : []), newMsg],
+              lastMessage: previewLabel,
+              updatedAtMs: Date.now(),
+            }
+          : g
+      )
+    );
+
+    setGroupMessageText("");
+    setPendingGroupMedia(null);
+
+    try {
+      await updateDoc(doc(db, "groups", activeGroup.id), {
+        messages: arrayUnion(newMsg),
+        lastMessage: previewLabel,
+        updatedAtMs: Date.now(),
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      setChatFeedback(
+        "Pesan grup tampil lokal, gagal simpan ke Firestore: " +
+          (err?.message || "cek rules")
+      );
+    } finally {
+      setSendingGroupMsg(false);
+    }
+  };
+
+  const handleKickMember = async (targetUsername) => {
+    const cleanTarget = String(targetUsername || "")
+      .trim()
+      .toLowerCase();
+    if (!activeGroup || !activeGroup.isAdmin) return;
+    if (!cleanTarget || cleanTarget === myCleanUsername) return;
+
+    const updatedMembers = activeGroup.members.filter((m) => m !== cleanTarget);
+    const updatedAdmins = activeGroup.admins.filter((a) => a !== cleanTarget);
+
+    setRemoteGroups((prev) =>
+      prev.map((g) =>
+        g.id === activeGroup.id
+          ? { ...g, members: updatedMembers, admins: updatedAdmins }
+          : g
+      )
+    );
+
+    try {
+      await updateDoc(doc(db, "groups", activeGroup.id), {
+        members: updatedMembers,
+        admins: updatedAdmins,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      setChatFeedback(
+        "Gagal mengeluarkan anggota di Firestore: " + (err?.message || "error")
+      );
+    }
+  };
+
+  const handleToggleAdminRole = async (targetUsername) => {
+    const cleanTarget = String(targetUsername || "")
+      .trim()
+      .toLowerCase();
+    if (!activeGroup || !activeGroup.isAdmin) return;
+    if (!cleanTarget || cleanTarget === myCleanUsername) return;
+
+    const isTargetAdmin = activeGroup.admins.includes(cleanTarget);
+    const updatedAdmins = isTargetAdmin
+      ? activeGroup.admins.filter((a) => a !== cleanTarget)
+      : [...activeGroup.admins, cleanTarget];
+
+    setRemoteGroups((prev) =>
+      prev.map((g) =>
+        g.id === activeGroup.id ? { ...g, admins: updatedAdmins } : g
+      )
+    );
+
+    try {
+      await updateDoc(doc(db, "groups", activeGroup.id), {
+        admins: updatedAdmins,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (_) {}
+  };
+
+  const handleAddMemberToGroup = async (e) => {
+    e.preventDefault();
+    if (!activeGroup || !activeGroup.isAdmin) return;
+    const cleanTarget = addMemberUsername
+      .trim()
+      .replace(/^@/, "")
+      .toLowerCase();
+    if (!cleanTarget) return;
+
+    const existsInDb = usersDb.some(
+      (u) => String(u.username || "").toLowerCase() === cleanTarget
+    );
+    if (!existsInDb) {
+      setChatFeedback(`Username "${cleanTarget}" tidak ditemukan.`);
+      return;
+    }
+
+    if (activeGroup.members.includes(cleanTarget)) {
+      setAddMemberUsername("");
+      return;
+    }
+
+    const updatedMembers = [...activeGroup.members, cleanTarget];
+    setAddMemberUsername("");
+    setRemoteGroups((prev) =>
+      prev.map((g) =>
+        g.id === activeGroup.id ? { ...g, members: updatedMembers } : g
+      )
+    );
+
+    try {
+      await updateDoc(doc(db, "groups", activeGroup.id), {
+        members: updatedMembers,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (_) {}
   };
 
   const openChatWithUser = async (user) => {
@@ -1272,6 +1614,8 @@ export default function App() {
         "Peringatan database saat buka room: " + (err?.message || "akses ditolak")
       );
     }
+    setActiveGroupId(null);
+    setGroupInfoOpen(false);
     setActiveChatId(user.id);
     setActiveSection("chat");
   };
@@ -1649,21 +1993,15 @@ export default function App() {
     <div
       ref={rootRef}
       onMouseMove={handleMouseMoveParallax}
-      className={`relative w-full overscroll-none transition-colors duration-300 ${
-        neu.pageBg
-      } ${
-        lockOuterScroll
-          ? "h-[100dvh] overflow-hidden"
-          : "min-h-[100dvh] overflow-x-clip"
-      }`}
+      className={`relative min-h-[100dvh] w-full overflow-x-clip overscroll-none transition-colors duration-300 ${neu.pageBg}`}
     >
       <div
         aria-hidden="true"
-        className={`pointer-events-none fixed inset-0 -z-0 ${neu.backdropFill}`}
+        className={`pointer-events-none fixed inset-0 z-0 ${neu.backdropFill}`}
       />
       <div
         aria-hidden="true"
-        className={`parallax-bg-layer parallax-pointer-deep pointer-events-none fixed -inset-12 bg-cover bg-center grayscale contrast-125 scale-110 will-change-transform ${
+        className={`parallax-bg-layer parallax-pointer-deep pointer-events-none fixed -inset-12 z-0 bg-cover bg-center grayscale contrast-125 scale-110 will-change-transform ${
           theme === "light" ? "opacity-0" : "opacity-[0.06]"
         }`}
         style={{ backgroundImage: "url('/ryschat-parallax.jpg')" }}
@@ -1706,6 +2044,121 @@ export default function App() {
                 Mengerti
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {createGroupModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 backdrop-blur-[2px]">
+          <div
+            role="dialog"
+            aria-modal="true"
+            className={`max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl p-5 ${neu.neuRaised}`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-base font-bold">Buat Grup Baru</h3>
+              <button
+                type="button"
+                onClick={() => setCreateGroupModalOpen(false)}
+                className={`h-8 w-8 rounded-xl text-xs font-bold ${neu.btnSubtle}`}
+              >
+                X
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateGroup} className="mt-4 space-y-3">
+              <div className="flex items-center gap-3">
+                <img
+                  src={
+                    newGroupAvatar ||
+                    "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=240&auto=format&fit=crop&q=80"
+                  }
+                  alt="Foto grup"
+                  className="h-14 w-14 shrink-0 rounded-full object-cover grayscale border border-current/15"
+                />
+                <div className="flex-1">
+                  <input
+                    ref={groupAvatarInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePickGroupAvatar}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => groupAvatarInputRef.current?.click()}
+                    className={`rounded-xl px-3 py-1.5 text-xs font-semibold ${neu.btnSubtle}`}
+                  >
+                    Foto Profil Grup
+                  </button>
+                </div>
+              </div>
+
+              <input
+                type="text"
+                value={newGroupName}
+                onChange={(e) => setNewGroupName(e.target.value)}
+                placeholder="Nama grup..."
+                className={`h-10 w-full rounded-xl px-3.5 text-sm outline-none ${neu.neuInset}`}
+              />
+
+              <textarea
+                rows={2}
+                value={newGroupBio}
+                onChange={(e) => setNewGroupBio(e.target.value)}
+                placeholder="Bio / deskripsi grup..."
+                className={`w-full rounded-xl p-3 text-sm outline-none ${neu.neuInset}`}
+              />
+
+              <div className={`space-y-2 rounded-2xl p-3 ${neu.neuInset}`}>
+                <div className="text-xs font-semibold">
+                  Pilih Anggota ({newGroupSelectedMembers.length} dipilih)
+                </div>
+                <div className="max-h-40 space-y-1.5 overflow-y-auto pr-1">
+                  {realUsers.length === 0 ? (
+                    <p className={`text-xs ${neu.muted}`}>
+                      Belum ada pengguna lain terdaftar.
+                    </p>
+                  ) : (
+                    realUsers.map((u) => {
+                      const cleanU = u.name.toLowerCase();
+                      const checked = newGroupSelectedMembers.includes(cleanU);
+                      return (
+                        <label
+                          key={u.id}
+                          className="flex cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-xs"
+                        >
+                          <span className="flex items-center gap-2 min-w-0">
+                            <img
+                              src={u.avatar}
+                              alt={u.name}
+                              className="h-7 w-7 rounded-full object-cover grayscale"
+                            />
+                            <span className="truncate font-medium">
+                              {u.name}
+                            </span>
+                          </span>
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleNewGroupMember(cleanU)}
+                            className="h-4 w-4 accent-neutral-900"
+                          />
+                        </label>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={creatingGroup || !newGroupName.trim()}
+                className={`h-10 w-full rounded-xl text-xs font-semibold disabled:opacity-50 ${neu.btnPrimary}`}
+              >
+                {creatingGroup ? "Membuat grup..." : "Buat Grup"}
+              </button>
+            </form>
           </div>
         </div>
       )}
@@ -1963,13 +2416,7 @@ export default function App() {
         </div>
       </aside>
 
-      <div
-        className={`relative z-10 mx-auto flex max-w-6xl flex-col p-3 md:p-5 ${
-          lockOuterScroll
-            ? "h-full min-h-0 overflow-hidden gap-3"
-            : "min-h-[100dvh] gap-4"
-        }`}
-      >
+      <div className="relative z-10 mx-auto flex min-h-[100dvh] max-w-6xl flex-col gap-3 p-3 md:gap-4 md:p-5">
         <header
           className={`flex shrink-0 items-center justify-between rounded-2xl px-4 py-2.5 ${neu.neuRaised}`}
         >
@@ -2008,23 +2455,25 @@ export default function App() {
           </div>
         </header>
 
-        <main
-          ref={mainRef}
-          className={`flex flex-1 flex-col ${
-            lockOuterScroll ? "min-h-0 overflow-hidden" : ""
-          }`}
-        >
+        <main ref={mainRef} className="flex flex-1 flex-col">
           {activeSection === "chat" && (
-            <div className="section-animate flex h-full min-h-0 flex-1 flex-col overflow-hidden">
-              {!activeChat ? (
+            <div className="section-animate flex flex-1 flex-col">
+              {!activeChat && !activeGroup ? (
                 <section
-                  className={`flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-3xl p-4 ${neu.neuRaised}`}
+                  className={`flex h-[calc(100dvh-104px)] md:h-[calc(100dvh-128px)] flex-col overflow-hidden rounded-3xl p-4 ${neu.neuRaised}`}
                 >
                   <div className="mb-3 flex shrink-0 items-center justify-between gap-2 px-2 pt-1">
                     <div>
                       <h2 className="text-base font-bold">{t.chat}</h2>
                       <p className={`text-xs ${neu.muted}`}>{t.chatSubtitle}</p>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => setCreateGroupModalOpen(true)}
+                      className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold ${neu.btnPrimary}`}
+                    >
+                      + Buat Grup
+                    </button>
                   </div>
 
                   {chatFeedback && (
@@ -2035,7 +2484,7 @@ export default function App() {
                     </div>
                   )}
 
-                  {visibleChats.length === 0 ? (
+                  {myGroups.length === 0 && visibleChats.length === 0 ? (
                     <div
                       className={`flex min-h-0 flex-1 flex-col items-center justify-center rounded-2xl p-6 text-center ${neu.neuSolidEmpty}`}
                     >
@@ -2046,6 +2495,59 @@ export default function App() {
                     </div>
                   ) : (
                     <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain p-1">
+                      {myGroups.map((grp) => {
+                        const lastGrpMsg =
+                          grp.messages[grp.messages.length - 1] || null;
+                        return (
+                          <button
+                            key={grp.id}
+                            type="button"
+                            onClick={() => {
+                              setActiveGroupId(grp.id);
+                              setGroupInfoOpen(false);
+                            }}
+                            className={`flex w-full items-center gap-3 rounded-2xl p-3 text-left ${neu.neuCard}`}
+                          >
+                            <img
+                              src={
+                                grp.avatar ||
+                                "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=240&auto=format&fit=crop&q=80"
+                              }
+                              alt={grp.name}
+                              className="h-12 w-12 shrink-0 rounded-full object-cover grayscale"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span className="truncate text-sm font-semibold">
+                                    {grp.name}
+                                  </span>
+                                  <span
+                                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${neu.neuInset}`}
+                                  >
+                                    Grup • {grp.members.length}
+                                  </span>
+                                </div>
+                                <span className={`text-[11px] ${neu.muted}`}>
+                                  {lastGrpMsg?.time || ""}
+                                </span>
+                              </div>
+                              <p className={`truncate text-xs ${neu.muted}`}>
+                                {lastGrpMsg
+                                  ? `${lastGrpMsg.senderUsername}: ${
+                                      lastGrpMsg.type === "video"
+                                        ? `Video ${lastGrpMsg.caption || ""}`
+                                        : lastGrpMsg.type === "image"
+                                        ? `Foto ${lastGrpMsg.caption || ""}`
+                                        : lastGrpMsg.text
+                                    }`
+                                  : grp.bio || "Grup siap digunakan"}
+                              </p>
+                            </div>
+                          </button>
+                        );
+                      })}
+
                       {visibleChats.map((chat) => {
                         const lastMsg = chat.messages[chat.messages.length - 1];
                         const hasReplied = chat.messages.some(
@@ -2095,9 +2597,364 @@ export default function App() {
                     </div>
                   )}
                 </section>
+              ) : activeGroup ? (
+                <section
+                  className={`flex h-[calc(100dvh-104px)] md:h-[calc(100dvh-128px)] flex-col overflow-hidden rounded-3xl ${neu.neuRaised}`}
+                >
+                  <div className="flex shrink-0 items-center justify-between gap-2 border-b border-current/10 px-4 py-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (groupInfoOpen) {
+                            setGroupInfoOpen(false);
+                          } else {
+                            setActiveGroupId(null);
+                          }
+                        }}
+                        className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold ${neu.btnSubtle}`}
+                      >
+                        {t.backBtn}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setGroupInfoOpen((prev) => !prev)}
+                        className="flex items-center gap-2.5 min-w-0 text-left"
+                        title="Klik untuk lihat Info Grup"
+                      >
+                        <img
+                          src={
+                            activeGroup.avatar ||
+                            "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=240&auto=format&fit=crop&q=80"
+                          }
+                          alt={activeGroup.name}
+                          className="h-10 w-10 shrink-0 rounded-full object-cover grayscale"
+                        />
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-bold">
+                            {activeGroup.name}
+                          </div>
+                          <div className={`truncate text-[11px] ${neu.muted}`}>
+                            {activeGroup.members.join(", ")}
+                          </div>
+                        </div>
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setGroupInfoOpen((prev) => !prev)}
+                      className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold ${
+                        groupInfoOpen ? neu.neuInset : neu.btnSubtle
+                      }`}
+                    >
+                      {groupInfoOpen ? "Chat" : "Info Grup"}
+                    </button>
+                  </div>
+
+                  {chatFeedback && (
+                    <div
+                      className={`mx-4 mt-3 shrink-0 rounded-xl px-3.5 py-2 text-xs font-medium ${neu.neuInset}`}
+                    >
+                      {chatFeedback}
+                    </div>
+                  )}
+
+                  {groupInfoOpen ? (
+                    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-5">
+                      <div className="flex flex-col items-center text-center">
+                        <img
+                          src={
+                            activeGroup.avatar ||
+                            "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=240&auto=format&fit=crop&q=80"
+                          }
+                          alt={activeGroup.name}
+                          className={`h-24 w-24 rounded-full object-cover grayscale p-1 ${neu.neuCard}`}
+                        />
+                        <h3 className="mt-3 text-lg font-bold">
+                          {activeGroup.name}
+                        </h3>
+                        <p className={`text-xs ${neu.muted}`}>
+                          Grup • {activeGroup.members.length} anggota
+                        </p>
+                        <p className="mt-2 max-w-md text-xs leading-relaxed">
+                          {activeGroup.bio || "Tidak ada bio grup."}
+                        </p>
+                      </div>
+
+                      {activeGroup.isAdmin && (
+                        <form
+                          onSubmit={handleAddMemberToGroup}
+                          className={`flex items-center gap-2 rounded-2xl p-3 ${neu.neuInset}`}
+                        >
+                          <input
+                            type="text"
+                            value={addMemberUsername}
+                            onChange={(e) => setAddMemberUsername(e.target.value)}
+                            placeholder="Username anggota baru..."
+                            className="h-9 flex-1 bg-transparent px-2 text-xs outline-none"
+                          />
+                          <button
+                            type="submit"
+                            className={`h-9 shrink-0 rounded-xl px-3 text-xs font-semibold ${neu.btnPrimary}`}
+                          >
+                            Tambah Anggota
+                          </button>
+                        </form>
+                      )}
+
+                      <div className={`space-y-2 rounded-2xl p-3.5 ${neu.neuInset}`}>
+                        <div className="text-xs font-bold">
+                          Anggota Grup ({activeGroup.members.length})
+                        </div>
+
+                        <div className="space-y-2">
+                          {activeGroup.members.map((memberName) => {
+                            const cleanM = String(memberName).toLowerCase();
+                            const isMemberAdmin =
+                              activeGroup.admins.includes(cleanM);
+                            const isSelf = cleanM === myCleanUsername;
+                            const memberAvatar =
+                              userAvatarMap.get(cleanM) ||
+                              "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80";
+
+                            return (
+                              <div
+                                key={cleanM}
+                                className={`flex items-center justify-between gap-2 rounded-2xl p-2.5 ${neu.neuCard}`}
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <img
+                                    src={memberAvatar}
+                                    alt={memberName}
+                                    className="h-9 w-9 shrink-0 rounded-full object-cover grayscale"
+                                  />
+                                  <div className="min-w-0">
+                                    <div className="truncate text-xs font-semibold">
+                                      {isSelf
+                                        ? `${memberName} (Anda)`
+                                        : memberName}
+                                    </div>
+                                    <div className={`text-[10px] ${neu.muted}`}>
+                                      @{cleanM}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  {isMemberAdmin && (
+                                    <span
+                                      className={`rounded-lg px-2 py-0.5 text-[10px] font-semibold ${neu.neuInset}`}
+                                    >
+                                      Admin grup
+                                    </span>
+                                  )}
+
+                                  {activeGroup.isAdmin && !isSelf && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          handleToggleAdminRole(cleanM)
+                                        }
+                                        className={`rounded-lg px-2 py-1 text-[10px] font-semibold ${neu.btnSubtle}`}
+                                      >
+                                        {isMemberAdmin
+                                          ? "Cabut Admin"
+                                          : "Jadi Admin"}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleKickMember(cleanM)}
+                                        className={`rounded-lg px-2.5 py-1 text-[10px] font-semibold ${neu.btnPrimary}`}
+                                      >
+                                        Keluarkan
+                                      </button>
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4">
+                        {activeGroup.messages.length === 0 ? (
+                          <div
+                            className={`flex h-full min-h-[160px] items-center justify-center rounded-2xl p-4 text-center text-xs ${neu.neuSolidEmpty} ${neu.muted}`}
+                          >
+                            Belum ada pesan di grup ini. Mulai kirim pesan atau
+                            video.
+                          </div>
+                        ) : (
+                          activeGroup.messages.map((msg) => {
+                            const senderClean = String(
+                              msg.senderUsername || ""
+                            ).toLowerCase();
+                            const isMe = senderClean === myCleanUsername;
+                            const senderAvatar =
+                              msg.senderAvatar ||
+                              userAvatarMap.get(senderClean) ||
+                              "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80";
+
+                            return (
+                              <div
+                                key={msg.id}
+                                className={`flex items-end gap-2 ${
+                                  isMe ? "justify-end" : "justify-start"
+                                }`}
+                              >
+                                {!isMe && (
+                                  <img
+                                    src={senderAvatar}
+                                    alt={msg.senderUsername || "Pengguna"}
+                                    className="h-8 w-8 shrink-0 rounded-full object-cover grayscale border border-current/15"
+                                  />
+                                )}
+
+                                <div
+                                  className={`flex max-w-[78%] flex-col ${
+                                    isMe ? "items-end" : "items-start"
+                                  }`}
+                                >
+                                  {!isMe && (
+                                    <span
+                                      className={`mb-1 px-1 text-[11px] font-semibold ${neu.muted}`}
+                                    >
+                                      {msg.senderUsername}
+                                    </span>
+                                  )}
+
+                                  <div
+                                    className={`rounded-2xl px-3.5 py-2.5 text-sm ${
+                                      isMe ? neu.bubbleMe : neu.bubbleThem
+                                    }`}
+                                  >
+                                    {msg.type === "image" && msg.mediaUrl && (
+                                      <img
+                                        src={msg.mediaUrl}
+                                        alt={msg.caption || "Foto"}
+                                        className="mb-1.5 max-h-64 w-full rounded-xl object-cover"
+                                      />
+                                    )}
+                                    {msg.type === "video" && msg.mediaUrl && (
+                                      <video
+                                        src={msg.mediaUrl}
+                                        controls
+                                        playsInline
+                                        className="mb-1.5 max-h-64 w-full rounded-xl bg-black"
+                                      />
+                                    )}
+                                    {msg.text && (
+                                      <p className="whitespace-pre-wrap">
+                                        {msg.text}
+                                      </p>
+                                    )}
+                                    {msg.caption && msg.type !== "text" && (
+                                      <p className="mt-1 text-xs opacity-90">
+                                        {msg.caption}
+                                      </p>
+                                    )}
+                                  </div>
+
+                                  <span
+                                    className={`mt-1 px-1 text-[10px] ${neu.muted}`}
+                                  >
+                                    {msg.time}
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })
+                        )}
+                        <div ref={groupMessagesEndRef} />
+                      </div>
+
+                      {pendingGroupMedia && (
+                        <div
+                          className={`mx-4 mb-2 flex shrink-0 items-center justify-between gap-3 rounded-2xl p-2.5 ${neu.neuInset}`}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            {pendingGroupMedia.type === "image" ? (
+                              <img
+                                src={pendingGroupMedia.url}
+                                alt="Preview"
+                                className="h-14 w-14 rounded-xl object-cover"
+                              />
+                            ) : (
+                              <video
+                                src={pendingGroupMedia.url}
+                                className="h-14 w-14 rounded-xl bg-black object-cover"
+                              />
+                            )}
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold uppercase">
+                                {pendingGroupMedia.type}
+                              </div>
+                              <div className={`truncate text-xs ${neu.muted}`}>
+                                {pendingGroupMedia.name}
+                              </div>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setPendingGroupMedia(null)}
+                            className={`rounded-lg px-2.5 py-1 text-xs ${neu.btnSubtle}`}
+                          >
+                            X
+                          </button>
+                        </div>
+                      )}
+
+                      <form
+                        onSubmit={handleSendGroupMessage}
+                        className="flex shrink-0 items-center gap-2 border-t border-current/10 p-3"
+                      >
+                        <input
+                          ref={groupMediaInputRef}
+                          type="file"
+                          accept="image/*,video/*"
+                          onChange={handlePickGroupMedia}
+                          className="hidden"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => groupMediaInputRef.current?.click()}
+                          className={`flex h-10 shrink-0 items-center rounded-xl px-3 text-xs font-medium ${neu.btnSubtle}`}
+                        >
+                          {t.mediaBtn}
+                        </button>
+
+                        <input
+                          type="text"
+                          value={groupMessageText}
+                          onChange={(e) => setGroupMessageText(e.target.value)}
+                          placeholder={
+                            pendingGroupMedia
+                              ? t.captionPlaceholder
+                              : t.messagePlaceholder
+                          }
+                          className={`h-10 flex-1 rounded-xl px-3.5 text-sm outline-none ${neu.neuInset}`}
+                        />
+
+                        <button
+                          type="submit"
+                          disabled={sendingGroupMsg}
+                          className={`h-10 shrink-0 rounded-xl px-4 text-sm font-semibold disabled:opacity-50 ${neu.btnPrimary}`}
+                        >
+                          {sendingGroupMsg ? "..." : t.sendBtn}
+                        </button>
+                      </form>
+                    </>
+                  )}
+                </section>
               ) : (
                 <section
-                  className={`flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-3xl ${neu.neuRaised}`}
+                  className={`flex h-[calc(100dvh-104px)] md:h-[calc(100dvh-128px)] flex-col overflow-hidden rounded-3xl ${neu.neuRaised}`}
                 >
                   <div className="flex shrink-0 items-center justify-between border-b border-current/10 px-4 py-3">
                     <div className="flex items-center gap-3">
@@ -2191,7 +3048,7 @@ export default function App() {
                         ) : (
                           <video
                             src={pendingMedia.url}
-                            className="h-14 w-14 rounded-xl object-cover bg-black"
+                            className="h-14 w-14 rounded-xl bg-black object-cover"
                           />
                         )}
                         <div className="min-w-0">
