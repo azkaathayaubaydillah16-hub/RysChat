@@ -1117,6 +1117,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (!myCleanUsername) return;
     const qChats = query(collection(db, "chats"));
     const unsubChats = onSnapshot(
       qChats,
@@ -1136,7 +1137,7 @@ export default function App() {
       }
     );
     return () => unsubChats();
-  }, []);
+  }, [myCleanUsername]);
 
   useEffect(() => {
     const qGroups = query(collection(db, "groups"));
@@ -1318,14 +1319,18 @@ export default function App() {
         user.rawUsername || user.name || user.username
       );
       const roomId = makePairRoomId(myCleanUsername, otherClean);
+
       const roomDoc = remoteRooms.find((r) => {
-        const docIdMatch = r.roomDocId === roomId;
+        const docClean = cleanHandleValue(r.roomDocId);
         const parts = Array.isArray(r.participants)
           ? r.participants.map((p) => cleanHandleValue(p))
           : [];
+        const hasBoth =
+          parts.includes(myCleanUsername) && parts.includes(otherClean);
         return (
-          docIdMatch ||
-          (parts.includes(myCleanUsername) && parts.includes(otherClean))
+          r.roomDocId === roomId ||
+          docClean === roomId ||
+          (parts.length > 0 && hasBoth)
         );
       });
 
@@ -1775,15 +1780,35 @@ export default function App() {
     );
     const roomId = makePairRoomId(myCleanUsername, otherClean);
     setChatFeedback("");
+    setActiveGroupId(null);
+    setGroupInfoOpen(false);
+    setActiveChatId(user.id);
+    setActiveSection("chat");
+
     try {
-      await setDoc(
-        doc(db, "chats", roomId),
-        {
-          participants: [myCleanUsername, otherClean],
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
-      );
+      const roomRef = doc(db, "chats", roomId);
+      const snap = await getDoc(roomRef);
+      if (snap.exists()) {
+        const latestData = { roomDocId: snap.id, ...snap.data() };
+        setRemoteRooms((prev) => {
+          const idx = prev.findIndex(
+            (r) => r.roomDocId === snap.id || r.roomDocId === roomId
+          );
+          if (idx === -1) return [...prev, latestData];
+          const next = [...prev];
+          next[idx] = { ...next[idx], ...latestData };
+          return next;
+        });
+      } else {
+        await setDoc(
+          roomRef,
+          {
+            participants: [myCleanUsername, otherClean],
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        );
+      }
     } catch (err) {
       setChatFeedback(
         `Peringatan database saat buka room [${err?.code || "error"}]: ${
@@ -1791,10 +1816,6 @@ export default function App() {
         }`
       );
     }
-    setActiveGroupId(null);
-    setGroupInfoOpen(false);
-    setActiveChatId(user.id);
-    setActiveSection("chat");
   };
 
   const handlePickMedia = async (e) => {
@@ -2749,7 +2770,7 @@ export default function App() {
                           <button
                             key={chat.id}
                             type="button"
-                            onClick={() => setActiveChatId(chat.id)}
+                            onClick={() => openChatWithUser(chat)}
                             className={`flex w-full items-center gap-3 rounded-2xl p-3 text-left ${neu.neuCard}`}
                           >
                             <img
