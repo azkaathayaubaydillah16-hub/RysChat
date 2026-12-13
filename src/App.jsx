@@ -1070,6 +1070,7 @@ export default function App() {
   const t = UI_TEXT[language] || UI_TEXT["Bahasa Indonesia"];
 
   const myCleanUsername = cleanHandleValue(account?.username);
+  const isChatLockedView = isAuthenticated && activeSection === "chat";
 
   useEffect(() => {
     if (isAuthenticated && activeSection === "pembaruan") {
@@ -2191,7 +2192,11 @@ export default function App() {
     <div
       ref={rootRef}
       onMouseMove={handleMouseMoveParallax}
-      className={`relative min-h-[100dvh] w-full overflow-x-clip overscroll-none transition-colors duration-300 ${neu.pageBg}`}
+      className={`relative w-full overscroll-none transition-colors duration-300 ${
+        isChatLockedView
+          ? "h-[100dvh] overflow-hidden"
+          : "min-h-[100dvh] overflow-x-clip"
+      } ${neu.pageBg}`}
     >
       <div
         aria-hidden="true"
@@ -2629,7 +2634,11 @@ export default function App() {
         </div>
       </aside>
 
-      <div className="relative z-10 mx-auto flex min-h-[100dvh] max-w-6xl flex-col gap-3 p-3 md:gap-4 md:p-5">
+      <div
+        className={`relative z-10 mx-auto flex max-w-6xl flex-col gap-3 p-3 md:gap-4 md:p-5 ${
+          isChatLockedView ? "h-[100dvh] overflow-hidden" : "min-h-[100dvh]"
+        }`}
+      >
         <header
           className={`flex shrink-0 items-center justify-between rounded-2xl px-4 py-2.5 ${neu.neuRaised}`}
         >
@@ -2668,12 +2677,17 @@ export default function App() {
           </div>
         </header>
 
-        <main ref={mainRef} className="flex flex-1 flex-col">
+        <main
+          ref={mainRef}
+          className={`flex flex-1 flex-col ${
+            isChatLockedView ? "min-h-0 overflow-hidden" : ""
+          }`}
+        >
           {activeSection === "chat" && (
-            <div className="section-animate flex flex-1 flex-col">
+            <div className="section-animate flex h-full min-h-0 flex-1 flex-col overflow-hidden">
               {!activeChat && !activeGroup ? (
                 <section
-                  className={`flex h-[calc(100dvh-104px)] md:h-[calc(100dvh-128px)] flex-col overflow-hidden rounded-3xl p-4 ${neu.neuRaised}`}
+                  className={`flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-3xl p-4 ${neu.neuRaised}`}
                 >
                   <div className="mb-3 flex shrink-0 items-center justify-between gap-2 px-2 pt-1">
                     <div>
@@ -2812,7 +2826,7 @@ export default function App() {
                 </section>
               ) : activeGroup ? (
                 <section
-                  className={`flex h-[calc(100dvh-104px)] md:h-[calc(100dvh-128px)] flex-col overflow-hidden rounded-3xl ${neu.neuRaised}`}
+                  className={`flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-3xl ${neu.neuRaised}`}
                 >
                   <div className="flex shrink-0 items-center justify-between gap-2 border-b border-current/10 px-4 py-3">
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -3167,7 +3181,7 @@ export default function App() {
                 </section>
               ) : (
                 <section
-                  className={`flex h-[calc(100dvh-104px)] md:h-[calc(100dvh-128px)] flex-col overflow-hidden rounded-3xl ${neu.neuRaised}`}
+                  className={`flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-3xl ${neu.neuRaised}`}
                 >
                   <div className="flex shrink-0 items-center justify-between border-b border-current/10 px-4 py-3">
                     <div className="flex items-center gap-3">
