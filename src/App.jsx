@@ -295,6 +295,78 @@ function buildUiTheme(themeMode, styleMode) {
 
   const muted = isLight ? "text-neutral-500" : "text-neutral-400";
 
+  if (styleMode === "claymorphism") {
+    if (isLight) {
+      return {
+        pageBg,
+        backdropFill,
+        neuRaised:
+          "bg-[#eef1f6] rounded-3xl shadow-[0_14px_28px_rgba(15,23,42,0.12),inset_0_3px_6px_rgba(255,255,255,0.95),inset_0_-4px_8px_rgba(148,163,184,0.35)] border border-white/80",
+        neuCard:
+          "bg-[#f2f4f8] hover:bg-[#f7f9fc] rounded-3xl shadow-[0_10px_20px_rgba(15,23,42,0.1),inset_0_3px_5px_rgba(255,255,255,0.95),inset_0_-3px_6px_rgba(148,163,184,0.32)] border border-white/80 active:scale-[0.99] transition-all",
+        neuInset:
+          "bg-[#e2e7f0] rounded-2xl shadow-[inset_0_4px_9px_rgba(15,23,42,0.12),inset_0_-2px_4px_rgba(255,255,255,0.85)] border border-white/70",
+        neuSolidEmpty:
+          "bg-[#e7ecf4] rounded-3xl shadow-[inset_0_5px_12px_rgba(15,23,42,0.1),inset_0_-3px_6px_rgba(255,255,255,0.9)] border border-white/75",
+        btnSubtle:
+          "bg-[#f1f3f7] hover:bg-white text-neutral-900 rounded-2xl shadow-[0_6px_14px_rgba(15,23,42,0.1),inset_0_2px_4px_rgba(255,255,255,0.95),inset_0_-3px_5px_rgba(148,163,184,0.3)] active:scale-[0.98] border border-white/80 transition-all",
+        btnPrimary:
+          "bg-neutral-900 hover:bg-neutral-800 text-white rounded-2xl shadow-[0_8px_18px_rgba(15,23,42,0.24),inset_0_2px_4px_rgba(255,255,255,0.22),inset_0_-3px_6px_rgba(0,0,0,0.45)] active:scale-[0.98] border border-neutral-800 transition-all",
+        muted,
+        bubbleThem:
+          "bg-[#f3f5f9] text-neutral-900 rounded-3xl shadow-[0_8px_18px_rgba(15,23,42,0.1),inset_0_3px_5px_rgba(255,255,255,0.95),inset_0_-3px_6px_rgba(148,163,184,0.3)] border border-white/80",
+        bubbleMe:
+          "bg-neutral-900 text-white rounded-3xl shadow-[0_8px_18px_rgba(15,23,42,0.24),inset_0_2px_4px_rgba(255,255,255,0.22),inset_0_-3px_6px_rgba(0,0,0,0.45)] border border-neutral-800",
+      };
+    }
+
+    if (isSunset) {
+      return {
+        pageBg,
+        backdropFill,
+        neuRaised:
+          "bg-[#25272d] rounded-3xl shadow-[0_14px_30px_rgba(0,0,0,0.42),inset_0_3px_6px_rgba(255,255,255,0.14),inset_0_-4px_8px_rgba(0,0,0,0.45)] border border-white/[0.08]",
+        neuCard:
+          "bg-[#282a31] hover:bg-[#2d2f37] rounded-3xl shadow-[0_10px_22px_rgba(0,0,0,0.36),inset_0_3px_5px_rgba(255,255,255,0.13),inset_0_-3px_7px_rgba(0,0,0,0.42)] border border-white/[0.08] active:scale-[0.99] transition-all",
+        neuInset:
+          "bg-[#17181c] rounded-2xl shadow-[inset_0_4px_10px_rgba(0,0,0,0.55),inset_0_-2px_4px_rgba(255,255,255,0.08)] border border-white/[0.06]",
+        neuSolidEmpty:
+          "bg-[#191a1f] rounded-3xl shadow-[inset_0_5px_12px_rgba(0,0,0,0.5),inset_0_-2px_5px_rgba(255,255,255,0.07)] border border-white/[0.06]",
+        btnSubtle:
+          "bg-[#292b32] hover:bg-[#30323a] text-neutral-100 rounded-2xl shadow-[0_7px_16px_rgba(0,0,0,0.34),inset_0_2px_4px_rgba(255,255,255,0.14),inset_0_-3px_6px_rgba(0,0,0,0.42)] active:scale-[0.98] border border-white/[0.09] transition-all",
+        btnPrimary:
+          "bg-white hover:bg-neutral-100 text-neutral-950 rounded-2xl shadow-[0_8px_20px_rgba(0,0,0,0.42),inset_0_2px_5px_rgba(255,255,255,0.9),inset_0_-3px_6px_rgba(15,23,42,0.22)] active:scale-[0.98] border border-white transition-all",
+        muted,
+        bubbleThem:
+          "bg-[#292b32] text-neutral-100 rounded-3xl shadow-[0_8px_18px_rgba(0,0,0,0.34),inset_0_3px_5px_rgba(255,255,255,0.13),inset_0_-3px_6px_rgba(0,0,0,0.42)] border border-white/[0.08]",
+        bubbleMe:
+          "bg-white text-neutral-950 rounded-3xl shadow-[0_8px_20px_rgba(0,0,0,0.4),inset_0_2px_5px_rgba(255,255,255,0.9),inset_0_-3px_6px_rgba(15,23,42,0.22)] border border-white",
+      };
+    }
+
+    return {
+      pageBg,
+      backdropFill,
+      neuRaised:
+        "bg-[#1b1d22] rounded-3xl shadow-[0_14px_30px_rgba(0,0,0,0.48),inset_0_3px_6px_rgba(255,255,255,0.13),inset_0_-4px_8px_rgba(0,0,0,0.5)] border border-white/[0.08]",
+      neuCard:
+        "bg-[#1e2026] hover:bg-[#23252c] rounded-3xl shadow-[0_10px_22px_rgba(0,0,0,0.42),inset_0_3px_5px_rgba(255,255,255,0.12),inset_0_-3px_7px_rgba(0,0,0,0.46)] border border-white/[0.08] active:scale-[0.99] transition-all",
+      neuInset:
+        "bg-[#101114] rounded-2xl shadow-[inset_0_4px_10px_rgba(0,0,0,0.62),inset_0_-2px_4px_rgba(255,255,255,0.07)] border border-white/[0.06]",
+      neuSolidEmpty:
+        "bg-[#121317] rounded-3xl shadow-[inset_0_5px_12px_rgba(0,0,0,0.56),inset_0_-2px_5px_rgba(255,255,255,0.06)] border border-white/[0.06]",
+      btnSubtle:
+        "bg-[#1f2127] hover:bg-[#262830] text-neutral-100 rounded-2xl shadow-[0_7px_16px_rgba(0,0,0,0.38),inset_0_2px_4px_rgba(255,255,255,0.13),inset_0_-3px_6px_rgba(0,0,0,0.45)] active:scale-[0.98] border border-white/[0.08] transition-all",
+      btnPrimary:
+        "bg-white hover:bg-neutral-100 text-neutral-950 rounded-2xl shadow-[0_8px_20px_rgba(0,0,0,0.45),inset_0_2px_5px_rgba(255,255,255,0.9),inset_0_-3px_6px_rgba(15,23,42,0.22)] active:scale-[0.98] border border-white transition-all",
+      muted,
+      bubbleThem:
+        "bg-[#1f2127] text-neutral-100 rounded-3xl shadow-[0_8px_18px_rgba(0,0,0,0.38),inset_0_3px_5px_rgba(255,255,255,0.12),inset_0_-3px_6px_rgba(0,0,0,0.45)] border border-white/[0.08]",
+      bubbleMe:
+        "bg-white text-neutral-950 rounded-3xl shadow-[0_8px_20px_rgba(0,0,0,0.45),inset_0_2px_5px_rgba(255,255,255,0.9),inset_0_-3px_6px_rgba(15,23,42,0.22)] border border-white",
+    };
+  }
+
   if (styleMode === "liquidGlass") {
     const glassPanel = isLight
       ? "bg-white/65 backdrop-blur-xl border border-white/80 shadow-[0_8px_24px_rgba(15,23,42,0.06)]"
@@ -1217,18 +1289,18 @@ export default function App() {
     const ctx = gsap.context(() => {
       gsap.fromTo(
         ".section-animate",
-        { y: 14, opacity: 0 },
+        { xPercent: 24, opacity: 0 },
         {
-          y: 0,
+          xPercent: 0,
           opacity: 1,
-          duration: 0.4,
-          ease: "power2.out",
-          clearProps: "transform",
+          duration: 0.34,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
         }
       );
     }, mainRef);
     return () => ctx.revert();
-  }, [activeSection, activeChatId, activeGroupId, isAuthenticated]);
+  }, [activeSection, activeChatId, activeGroupId, groupInfoOpen, isAuthenticated]);
 
   const handleMouseMoveParallax = (e) => {
     if (!rootRef.current) return;
@@ -1401,6 +1473,14 @@ export default function App() {
   useEffect(() => {
     groupMessagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [activeGroup?.messages?.length, activeGroupId]);
+
+  useEffect(() => {
+    if (!isChatLockedView) return;
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    if (mainRef.current) {
+      mainRef.current.scrollTop = 0;
+    }
+  }, [isChatLockedView, activeChatId, activeGroupId, groupInfoOpen]);
 
   const filteredUsers = useMemo(() => {
     const q = userSearchQuery.trim().toLowerCase();
@@ -2188,6 +2268,15 @@ export default function App() {
 
   const isLightMode = theme === "light";
 
+  const activeStyleLabel =
+    uiStyle === "claymorphism"
+      ? "Clay Ui"
+      : uiStyle === "liquidGlass"
+      ? "Liquid Glass Ui"
+      : uiStyle === "neumorphism"
+      ? "Arise Ui"
+      : "Standard UI";
+
   return (
     <div
       ref={rootRef}
@@ -2398,11 +2487,7 @@ export default function App() {
               <div>
                 <div className="text-sm font-bold tracking-tight">RysChat</div>
                 <div className={`text-[10px] ${neu.muted}`}>
-                  {uiStyle === "liquidGlass"
-                    ? "Liquid Glass"
-                    : uiStyle === "neumorphism"
-                    ? "Neumorphism"
-                    : "Standard UI"}
+                  {activeStyleLabel}
                 </div>
               </div>
             </button>
@@ -2640,7 +2725,7 @@ export default function App() {
         }`}
       >
         <header
-          className={`flex shrink-0 items-center justify-between rounded-2xl px-4 py-2.5 ${neu.neuRaised}`}
+          className={`sticky top-0 z-20 flex shrink-0 items-center justify-between rounded-2xl px-4 py-2.5 ${neu.neuRaised}`}
         >
           <button
             type="button"
@@ -2679,12 +2764,21 @@ export default function App() {
 
         <main
           ref={mainRef}
-          className={`flex flex-1 flex-col ${
+          className={`flex flex-1 flex-col overflow-x-clip ${
             isChatLockedView ? "min-h-0 overflow-hidden" : ""
           }`}
         >
           {activeSection === "chat" && (
-            <div className="section-animate flex h-full min-h-0 flex-1 flex-col overflow-hidden">
+            <div
+              key={
+                activeGroup
+                  ? `grp-${activeGroup.id}-${groupInfoOpen ? "info" : "room"}`
+                  : activeChat
+                  ? `dm-${activeChat.id}`
+                  : "chat-list"
+              }
+              className="section-animate flex h-full min-h-0 flex-1 flex-col overflow-hidden"
+            >
               {!activeChat && !activeGroup ? (
                 <section
                   className={`flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-3xl p-4 ${neu.neuRaised}`}
@@ -3343,6 +3437,7 @@ export default function App() {
 
           {activeSection === "search-user" && (
             <section
+              key="sec-search-user"
               className={`section-animate flex-1 space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}
             >
               <div>
@@ -3397,6 +3492,7 @@ export default function App() {
 
           {activeSection === "pembaruan" && (
             <section
+              key="sec-pembaruan"
               className={`section-animate flex-1 rounded-3xl p-5 ${neu.neuRaised}`}
             >
               <div className="mb-4 flex items-center justify-between gap-2">
@@ -3543,6 +3639,7 @@ export default function App() {
 
           {activeSection === "panggilan" && (
             <section
+              key="sec-panggilan"
               className={`section-animate flex min-h-[360px] flex-1 flex-col items-center justify-center rounded-3xl p-6 text-center ${neu.neuRaised}`}
             >
               <h2 className="mb-2 text-lg font-bold">{t.calls}</h2>
@@ -3554,6 +3651,7 @@ export default function App() {
 
           {activeSection === "you" && (
             <section
+              key="sec-you"
               className={`section-animate flex-1 rounded-3xl p-6 ${neu.neuRaised}`}
             >
               <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
@@ -3613,6 +3711,7 @@ export default function App() {
 
           {activeSection === "settings-privasi" && (
             <section
+              key="sec-privasi"
               className={`section-animate flex-1 space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}
             >
               <h2 className="text-lg font-bold">{t.privacyTitle}</h2>
@@ -3644,6 +3743,7 @@ export default function App() {
 
           {activeSection === "settings-bahasa" && (
             <section
+              key="sec-bahasa"
               className={`section-animate flex-1 space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}
             >
               <h2 className="text-lg font-bold">{t.languageTitle}</h2>
@@ -3668,6 +3768,7 @@ export default function App() {
 
           {activeSection === "settings-tampilan" && (
             <section
+              key="sec-tampilan"
               className={`section-animate max-w-md flex-1 space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}
             >
               <div>
@@ -3695,7 +3796,7 @@ export default function App() {
                   className={`flex items-center justify-between gap-3 rounded-2xl p-3.5 ${neu.neuInset}`}
                 >
                   <div>
-                    <div className="text-sm font-semibold">Neumorphism</div>
+                    <div className="text-sm font-semibold">Arise Ui</div>
                     <div className={`text-xs ${neu.muted}`}>
                       Permukaan timbul dan cekung lembut
                     </div>
@@ -3711,7 +3812,7 @@ export default function App() {
                   className={`flex items-center justify-between gap-3 rounded-2xl p-3.5 ${neu.neuInset}`}
                 >
                   <div>
-                    <div className="text-sm font-semibold">Liquid Glass</div>
+                    <div className="text-sm font-semibold">Liquid Glass Ui</div>
                     <div className={`text-xs ${neu.muted}`}>
                       Permukaan kaca transparan dengan blur halus
                     </div>
@@ -3722,12 +3823,29 @@ export default function App() {
                     isLight={isLightMode}
                   />
                 </div>
+
+                <div
+                  className={`flex items-center justify-between gap-3 rounded-2xl p-3.5 ${neu.neuInset}`}
+                >
+                  <div>
+                    <div className="text-sm font-semibold">Clay Ui</div>
+                    <div className={`text-xs ${neu.muted}`}>
+                      Gaya Claymorphism membulat empuk dengan bayangan lembut
+                    </div>
+                  </div>
+                  <StyleOnOffSwitch
+                    checked={uiStyle === "claymorphism"}
+                    onToggle={() => handleToggleUiStyle("claymorphism")}
+                    isLight={isLightMode}
+                  />
+                </div>
               </div>
             </section>
           )}
 
           {activeSection === "tools-tiktok" && (
             <section
+              key="sec-tiktok"
               className={`section-animate mx-auto w-full max-w-xl flex-1 space-y-4 rounded-3xl p-5 ${neu.neuRaised}`}
             >
               <div
@@ -3967,6 +4085,7 @@ export default function App() {
 
           {activeSection === "tools-hd-photo" && (
             <section
+              key="sec-hd-photo"
               className={`section-animate mx-auto w-full max-w-xl flex-1 rounded-3xl p-5 ${neu.neuRaised}`}
             >
               <HdPhotoTool neu={neu} />
@@ -3975,6 +4094,7 @@ export default function App() {
 
           {activeSection === "about" && (
             <section
+              key="sec-about"
               className={`section-animate max-w-2xl flex-1 space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}
             >
               <h2 className="text-xl font-bold">RysChat Dev</h2>
@@ -4051,6 +4171,7 @@ export default function App() {
 
           {activeSection === "search" && (
             <section
+              key="sec-search"
               className={`section-animate flex-1 space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}
             >
               <h2 className="text-lg font-bold">{t.searchMessage}</h2>
