@@ -492,18 +492,22 @@ function readSavedSession() {
   }
 }
 
+function cleanHandleValue(val) {
+  return String(val || "")
+    .trim()
+    .toLowerCase()
+    .replace(/^@+/, "");
+}
+
 function makePairRoomId(a, b) {
-  return [String(a || ""), String(b || "")]
-    .map((s) => s.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "_"))
+  return [cleanHandleValue(a), cleanHandleValue(b)]
+    .map((s) => s.replace(/[^a-z0-9_-]/g, "_"))
     .sort()
     .join("__");
 }
 
 function sanitizeDocId(val) {
-  return String(val || "")
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]/g, "_");
+  return cleanHandleValue(val).replace(/[^a-z0-9_-]/g, "_");
 }
 
 function readFileAsDataUrl(file) {
@@ -1065,9 +1069,7 @@ export default function App() {
   const neu = useMemo(() => buildUiTheme(theme, uiStyle), [theme, uiStyle]);
   const t = UI_TEXT[language] || UI_TEXT["Bahasa Indonesia"];
 
-  const myCleanUsername = String(account?.username || "")
-    .trim()
-    .toLowerCase();
+  const myCleanUsername = cleanHandleValue(account?.username);
 
   useEffect(() => {
     if (isAuthenticated && activeSection === "pembaruan") {
@@ -1092,39 +1094,63 @@ export default function App() {
 
   useEffect(() => {
     const qUsers = query(collection(db, "users"));
-    const unsubUsers = onSnapshot(qUsers, (snap) => {
-      const loaded = [];
-      snap.forEach((d) => {
-        loaded.push({ uid: d.id, ...d.data() });
-      });
-      if (loaded.length > 0) {
-        setUsersDb(loaded);
+    const unsubUsers = onSnapshot(
+      qUsers,
+      (snap) => {
+        const loaded = [];
+        snap.forEach((d) => {
+          loaded.push({ uid: d.id, ...d.data() });
+        });
+        if (loaded.length > 0) {
+          setUsersDb(loaded);
+        }
+      },
+      (err) => {
+        setChatFeedback(
+          "Gagal sinkronisasi users: " + (err?.message || "database error")
+        );
       }
-    });
+    );
     return () => unsubUsers();
   }, []);
 
   useEffect(() => {
     const qChats = query(collection(db, "chats"));
-    const unsubChats = onSnapshot(qChats, (snap) => {
-      const rooms = [];
-      snap.forEach((d) => {
-        rooms.push({ roomDocId: d.id, ...d.data() });
-      });
-      setRemoteRooms(rooms);
-    });
+    const unsubChats = onSnapshot(
+      qChats,
+      (snap) => {
+        const rooms = [];
+        snap.forEach((d) => {
+          rooms.push({ roomDocId: d.id, ...d.data() });
+        });
+        setRemoteRooms(rooms);
+      },
+      (err) => {
+        setChatFeedback(
+          "Gagal sinkronisasi chats: " + (err?.message || "database error")
+        );
+      }
+    );
     return () => unsubChats();
   }, []);
 
   useEffect(() => {
     const qGroups = query(collection(db, "groups"));
-    const unsubGroups = onSnapshot(qGroups, (snap) => {
-      const list = [];
-      snap.forEach((d) => {
-        list.push({ id: d.id, ...d.data() });
-      });
-      setRemoteGroups(list);
-    });
+    const unsubGroups = onSnapshot(
+      qGroups,
+      (snap) => {
+        const list = [];
+        snap.forEach((d) => {
+          list.push({ id: d.id, ...d.data() });
+        });
+        setRemoteGroups(list);
+      },
+      (err) => {
+        setChatFeedback(
+          "Gagal sinkronisasi groups: " + (err?.message || "database error")
+        );
+      }
+    );
     return () => unsubGroups();
   }, []);
 
@@ -1215,7 +1241,7 @@ export default function App() {
     for (const u of usersDb) {
       if (u?.username) {
         map.set(
-          String(u.username).trim().toLowerCase(),
+          cleanHandleValue(u.username),
           u.avatar ||
             "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80"
         );
@@ -1232,15 +1258,15 @@ export default function App() {
       .filter(
         (u) =>
           u.username &&
-          u.username.toLowerCase() !== account.username.toLowerCase()
+          cleanHandleValue(u.username) !== myCleanUsername
       )
       .map((u) => {
-        const cleanHandle = u.username.startsWith("@")
-          ? u.username
-          : `@${u.username}`;
+        const rawHandle = cleanHandleValue(u.username);
+        const cleanHandle = `@${rawHandle}`;
         return {
-          id: u.uid || cleanHandle,
+          id: u.uid || rawHandle,
           name: u.username,
+          rawUsername: rawHandle,
           username: cleanHandle,
           bio: u.bio || "RysChat member",
           avatar:
@@ -1249,20 +1275,20 @@ export default function App() {
           online: true,
         };
       });
-  }, [usersDb, account.username]);
+  }, [usersDb, myCleanUsername]);
 
   const myGroups = useMemo(() => {
     return remoteGroups
       .filter((g) => {
         const members = Array.isArray(g.members)
-          ? g.members.map((m) => String(m).toLowerCase())
+          ? g.members.map((m) => cleanHandleValue(m))
           : [];
         return members.includes(myCleanUsername);
       })
       .map((g) => {
         const members = Array.isArray(g.members) ? g.members : [];
         const admins = Array.isArray(g.admins)
-          ? g.admins.map((a) => String(a).toLowerCase())
+          ? g.admins.map((a) => cleanHandleValue(a))
           : [];
         const rawMsgs = Array.isArray(g.messages) ? g.messages : [];
         return {
@@ -1282,23 +1308,24 @@ export default function App() {
 
   const chatThreads = useMemo(() => {
     return realUsers.map((user) => {
-      const roomId = makePairRoomId(account.username, user.username);
-      const roomDoc = remoteRooms.find(
-        (r) =>
-          r.roomDocId === roomId ||
-          (Array.isArray(r.participants) &&
-            r.participants.includes(account.username.toLowerCase()) &&
-            r.participants.includes(user.username.toLowerCase()))
-      );
+      const otherClean = cleanHandleValue(user.rawUsername || user.name || user.username);
+      const roomId = makePairRoomId(myCleanUsername, otherClean);
+      const roomDoc = remoteRooms.find((r) => {
+        const docIdMatch = r.roomDocId === roomId;
+        const parts = Array.isArray(r.participants)
+          ? r.participants.map((p) => cleanHandleValue(p))
+          : [];
+        return (
+          docIdMatch ||
+          (parts.includes(myCleanUsername) && parts.includes(otherClean))
+        );
+      });
 
       const rawMsgs = Array.isArray(roomDoc?.messages) ? roomDoc.messages : [];
       const normalizedMsgs = rawMsgs.map((m, idx) => ({
         id: m.id || `msg-${idx}`,
         sender:
-          (m.senderUsername || "").toLowerCase() ===
-          account.username.toLowerCase()
-            ? "me"
-            : "them",
+          cleanHandleValue(m.senderUsername) === myCleanUsername ? "me" : "them",
         type: m.type || "text",
         text: m.text || "",
         caption: m.caption || "",
@@ -1312,7 +1339,7 @@ export default function App() {
         messages: normalizedMsgs,
       };
     });
-  }, [realUsers, remoteRooms, account.username]);
+  }, [realUsers, remoteRooms, myCleanUsername]);
 
   const visibleChats = useMemo(
     () => chatThreads.filter((c) => c.messages.length > 0),
@@ -1428,8 +1455,7 @@ export default function App() {
       setUsersDb((prev) =>
         prev.map((u) =>
           u.uid === account.uid ||
-          (u.username || "").toLowerCase() ===
-            (account.username || "").toLowerCase()
+          cleanHandleValue(u.username) === myCleanUsername
             ? { ...u, avatar: compressedDataUrl }
             : u
         )
@@ -1489,7 +1515,7 @@ export default function App() {
   };
 
   const toggleNewGroupMember = (uname) => {
-    const clean = String(uname || "").trim().toLowerCase();
+    const clean = cleanHandleValue(uname);
     if (!clean || clean === myCleanUsername) return;
     setNewGroupSelectedMembers((prev) =>
       prev.includes(clean) ? prev.filter((x) => x !== clean) : [...prev, clean]
@@ -1640,9 +1666,7 @@ export default function App() {
   };
 
   const handleKickMember = async (targetUsername) => {
-    const cleanTarget = String(targetUsername || "")
-      .trim()
-      .toLowerCase();
+    const cleanTarget = cleanHandleValue(targetUsername);
     if (!activeGroup || !activeGroup.isAdmin) return;
     if (!cleanTarget || cleanTarget === myCleanUsername) return;
 
@@ -1671,9 +1695,7 @@ export default function App() {
   };
 
   const handleToggleAdminRole = async (targetUsername) => {
-    const cleanTarget = String(targetUsername || "")
-      .trim()
-      .toLowerCase();
+    const cleanTarget = cleanHandleValue(targetUsername);
     if (!activeGroup || !activeGroup.isAdmin) return;
     if (!cleanTarget || cleanTarget === myCleanUsername) return;
 
@@ -1699,14 +1721,11 @@ export default function App() {
   const handleAddMemberToGroup = async (e) => {
     e.preventDefault();
     if (!activeGroup || !activeGroup.isAdmin) return;
-    const cleanTarget = addMemberUsername
-      .trim()
-      .replace(/^@/, "")
-      .toLowerCase();
+    const cleanTarget = cleanHandleValue(addMemberUsername);
     if (!cleanTarget) return;
 
     const existsInDb = usersDb.some(
-      (u) => String(u.username || "").toLowerCase() === cleanTarget
+      (u) => cleanHandleValue(u.username) === cleanTarget
     );
     if (!existsInDb) {
       setChatFeedback(`Username "${cleanTarget}" tidak ditemukan.`);
@@ -1735,16 +1754,16 @@ export default function App() {
   };
 
   const openChatWithUser = async (user) => {
-    const roomId = makePairRoomId(account.username, user.username);
+    const otherClean = cleanHandleValue(
+      user.rawUsername || user.name || user.username
+    );
+    const roomId = makePairRoomId(myCleanUsername, otherClean);
     setChatFeedback("");
     try {
       await setDoc(
         doc(db, "chats", roomId),
         {
-          participants: [
-            account.username.toLowerCase(),
-            user.username.toLowerCase(),
-          ],
+          participants: [myCleanUsername, otherClean],
           updatedAt: serverTimestamp(),
         },
         { merge: true }
@@ -1825,25 +1844,31 @@ export default function App() {
       });
     }
 
-    const roomId = makePairRoomId(account.username, activeChat.username);
+    const otherClean = cleanHandleValue(
+      activeChat.rawUsername || activeChat.name || activeChat.username
+    );
+    const roomId = makePairRoomId(myCleanUsername, otherClean);
     const previewLabel =
       pendingMedia?.caption || trimmed || pendingMedia?.name || "[Media]";
 
     setRemoteRooms((prev) => {
-      const exists = prev.some(
-        (r) =>
+      const exists = prev.some((r) => {
+        const parts = Array.isArray(r.participants)
+          ? r.participants.map((p) => cleanHandleValue(p))
+          : [];
+        return (
           r.roomDocId === roomId ||
-          (Array.isArray(r.participants) &&
-            r.participants.includes(account.username.toLowerCase()) &&
-            r.participants.includes(activeChat.username.toLowerCase()))
-      );
+          (parts.includes(myCleanUsername) && parts.includes(otherClean))
+        );
+      });
       if (exists) {
         return prev.map((r) => {
+          const parts = Array.isArray(r.participants)
+            ? r.participants.map((p) => cleanHandleValue(p))
+            : [];
           const isMatch =
             r.roomDocId === roomId ||
-            (Array.isArray(r.participants) &&
-              r.participants.includes(account.username.toLowerCase()) &&
-              r.participants.includes(activeChat.username.toLowerCase()));
+            (parts.includes(myCleanUsername) && parts.includes(otherClean));
           if (!isMatch) return r;
           return {
             ...r,
@@ -1859,10 +1884,7 @@ export default function App() {
         ...prev,
         {
           roomDocId: roomId,
-          participants: [
-            account.username.toLowerCase(),
-            activeChat.username.toLowerCase(),
-          ],
+          participants: [myCleanUsername, otherClean],
           messages: newMessages,
           lastMessage: previewLabel,
         },
@@ -1877,16 +1899,14 @@ export default function App() {
       const snap = await getDoc(roomRef);
       if (snap.exists()) {
         await updateDoc(roomRef, {
+          participants: [myCleanUsername, otherClean],
           messages: arrayUnion(...newMessages),
           lastMessage: previewLabel,
           updatedAt: serverTimestamp(),
         });
       } else {
         await setDoc(roomRef, {
-          participants: [
-            account.username.toLowerCase(),
-            activeChat.username.toLowerCase(),
-          ],
+          participants: [myCleanUsername, otherClean],
           messages: newMessages,
           lastMessage: previewLabel,
           updatedAt: serverTimestamp(),
@@ -2263,7 +2283,7 @@ export default function App() {
                     </p>
                   ) : (
                     realUsers.map((u) => {
-                      const cleanU = u.name.toLowerCase();
+                      const cleanU = cleanHandleValue(u.name);
                       const checked = newGroupSelectedMembers.includes(cleanU);
                       return (
                         <label
@@ -2868,7 +2888,7 @@ export default function App() {
 
                         <div className="space-y-2">
                           {activeGroup.members.map((memberName) => {
-                            const cleanM = String(memberName).toLowerCase();
+                            const cleanM = cleanHandleValue(memberName);
                             const isMemberAdmin =
                               activeGroup.admins.includes(cleanM);
                             const isSelf = cleanM === myCleanUsername;
@@ -2949,9 +2969,9 @@ export default function App() {
                           </div>
                         ) : (
                           activeGroup.messages.map((msg) => {
-                            const senderClean = String(
-                              msg.senderUsername || ""
-                            ).toLowerCase();
+                            const senderClean = cleanHandleValue(
+                              msg.senderUsername
+                            );
                             const isMe = senderClean === myCleanUsername;
                             const senderAvatar =
                               msg.senderAvatar ||
