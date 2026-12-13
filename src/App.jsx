@@ -1107,7 +1107,9 @@ export default function App() {
       },
       (err) => {
         setChatFeedback(
-          "Gagal sinkronisasi users: " + (err?.message || "database error")
+          `Gagal sinkronisasi users [${err?.code || "error"}]: ${
+            err?.message || "database error"
+          }`
         );
       }
     );
@@ -1127,7 +1129,9 @@ export default function App() {
       },
       (err) => {
         setChatFeedback(
-          "Gagal sinkronisasi chats: " + (err?.message || "database error")
+          `Gagal sinkronisasi chats [${err?.code || "error"}]: ${
+            err?.message || "database error"
+          }`
         );
       }
     );
@@ -1147,7 +1151,9 @@ export default function App() {
       },
       (err) => {
         setChatFeedback(
-          "Gagal sinkronisasi groups: " + (err?.message || "database error")
+          `Gagal sinkronisasi groups [${err?.code || "error"}]: ${
+            err?.message || "database error"
+          }`
         );
       }
     );
@@ -1308,7 +1314,9 @@ export default function App() {
 
   const chatThreads = useMemo(() => {
     return realUsers.map((user) => {
-      const otherClean = cleanHandleValue(user.rawUsername || user.name || user.username);
+      const otherClean = cleanHandleValue(
+        user.rawUsername || user.name || user.username
+      );
       const roomId = makePairRoomId(myCleanUsername, otherClean);
       const roomDoc = remoteRooms.find((r) => {
         const docIdMatch = r.roomDocId === roomId;
@@ -1570,8 +1578,9 @@ export default function App() {
       });
     } catch (err) {
       setChatFeedback(
-        "Grup tampil lokal, gagal simpan ke Firestore: " +
-          (err?.message || "cek rules")
+        `Grup tampil lokal, gagal simpan ke Firestore [${err?.code || "error"}]: ${
+          err?.message || "cek rules"
+        }`
       );
     } finally {
       setCreatingGroup(false);
@@ -1587,12 +1596,12 @@ export default function App() {
     if (!isVideo && !isImage) return;
 
     if (isImage) {
-      const dataUrl = await compressImageToDataUrl(file, 720, 0.78);
+      const dataUrl = await compressImageToDataUrl(file, 480, 0.65);
       setPendingGroupMedia({ type: "image", url: dataUrl, name: file.name });
     } else {
-      if (file.size > 750 * 1024) {
+      if (file.size > 600 * 1024) {
         setChatFeedback(
-          "Ukuran video terlalu besar untuk disimpan di Firestore (maks ~750 KB)."
+          "Ukuran video terlalu besar untuk disimpan di Firestore (maks ~600 KB)."
         );
         return;
       }
@@ -1649,16 +1658,21 @@ export default function App() {
     setPendingGroupMedia(null);
 
     try {
-      await updateDoc(doc(db, "groups", activeGroup.id), {
-        messages: arrayUnion(newMsg),
-        lastMessage: previewLabel,
-        updatedAtMs: Date.now(),
-        updatedAt: serverTimestamp(),
-      });
+      await setDoc(
+        doc(db, "groups", activeGroup.id),
+        {
+          messages: arrayUnion(newMsg),
+          lastMessage: previewLabel,
+          updatedAtMs: Date.now(),
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
     } catch (err) {
       setChatFeedback(
-        "Pesan grup tampil lokal, gagal simpan ke Firestore: " +
-          (err?.message || "cek rules")
+        `Pesan grup tampil lokal, gagal simpan ke Firestore [${
+          err?.code || "error"
+        }]: ${err?.message || "cek rules / ukuran data"}`
       );
     } finally {
       setSendingGroupMsg(false);
@@ -1689,7 +1703,9 @@ export default function App() {
       });
     } catch (err) {
       setChatFeedback(
-        "Gagal mengeluarkan anggota di Firestore: " + (err?.message || "error")
+        `Gagal mengeluarkan anggota [${err?.code || "error"}]: ${
+          err?.message || "error"
+        }`
       );
     }
   };
@@ -1770,7 +1786,9 @@ export default function App() {
       );
     } catch (err) {
       setChatFeedback(
-        "Peringatan database saat buka room: " + (err?.message || "akses ditolak")
+        `Peringatan database saat buka room [${err?.code || "error"}]: ${
+          err?.message || "akses ditolak"
+        }`
       );
     }
     setActiveGroupId(null);
@@ -1787,17 +1805,19 @@ export default function App() {
     const isImage = file.type.startsWith("image/");
     if (!isVideo && !isImage) return;
 
+    setChatFeedback("");
+
     if (isImage) {
-      const dataUrl = await compressImageToDataUrl(file, 720, 0.78);
+      const dataUrl = await compressImageToDataUrl(file, 480, 0.65);
       setPendingMedia({
         type: "image",
         url: dataUrl,
         name: file.name,
       });
     } else {
-      if (file.size > 750 * 1024) {
+      if (file.size > 600 * 1024) {
         setChatFeedback(
-          "Ukuran video terlalu besar untuk disimpan permanen di Firestore (maks ~750 KB)."
+          "Ukuran video terlalu besar untuk disimpan permanen di Firestore (maks ~600 KB)."
         );
         return;
       }
@@ -1895,27 +1915,21 @@ export default function App() {
     setPendingMedia(null);
 
     try {
-      const roomRef = doc(db, "chats", roomId);
-      const snap = await getDoc(roomRef);
-      if (snap.exists()) {
-        await updateDoc(roomRef, {
+      await setDoc(
+        doc(db, "chats", roomId),
+        {
           participants: [myCleanUsername, otherClean],
           messages: arrayUnion(...newMessages),
           lastMessage: previewLabel,
           updatedAt: serverTimestamp(),
-        });
-      } else {
-        await setDoc(roomRef, {
-          participants: [myCleanUsername, otherClean],
-          messages: newMessages,
-          lastMessage: previewLabel,
-          updatedAt: serverTimestamp(),
-        });
-      }
+        },
+        { merge: true }
+      );
     } catch (err) {
       setChatFeedback(
-        "Pesan tampil lokal, tapi gagal tersimpan ke Firestore: " +
-          (err?.message || "cek Firestore Rules / koneksi")
+        `Gagal simpan ke Firestore [${err?.code || "unknown"}]: ${
+          err?.message || "cek Firestore Rules / koneksi / ukuran data"
+        }`
       );
     } finally {
       setSendingMsg(false);
@@ -1933,15 +1947,15 @@ export default function App() {
     setStoryFeedback("");
 
     if (isImage) {
-      const compressed = await compressImageToDataUrl(file, 640, 0.78);
+      const compressed = await compressImageToDataUrl(file, 480, 0.65);
       setStoryMedia({
         type: "image",
         url: compressed,
       });
     } else {
-      if (file.size > 750 * 1024) {
+      if (file.size > 600 * 1024) {
         setStoryFeedback(
-          "Video terlalu besar untuk tersimpan setelah refresh (maks ~750 KB). Pakai foto atau video pendek/kecil."
+          "Video terlalu besar untuk tersimpan setelah refresh (maks ~600 KB). Pakai foto atau video pendek/kecil."
         );
         return;
       }
@@ -1999,8 +2013,9 @@ export default function App() {
       setStoryMedia(null);
     } catch (err) {
       setStoryFeedback(
-        "Cerita tampil lokal, gagal simpan ke Firestore: " +
-          (err?.message || "cek rules/ukuran")
+        `Cerita tampil lokal, gagal simpan ke Firestore [${
+          err?.code || "error"
+        }]: ${err?.message || "cek rules/ukuran"}`
       );
     } finally {
       setPostingStory(false);
