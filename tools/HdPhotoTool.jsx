@@ -1,10 +1,9 @@
 import React, { useRef, useState } from "react";
 
-function applyUnsharpAndDetail(imageData, sharpPct = 35, contrastPct = 8) {
+function applyUnsharpAndDetail(imageData, sharpPct = 40, contrastPct = 10) {
   const { width, height, data } = imageData;
   const copy = new Uint8ClampedArray(data);
 
-  // Blur 3x3 lembut untuk menghitung detail tepi (unsharp mask)
   const blurred = new Uint8ClampedArray(data.length);
   for (let y = 1; y < height - 1; y++) {
     for (let x = 1; x < width - 1; x++) {
@@ -58,20 +57,26 @@ export default function HdPhotoTool({ neu }) {
   const [resultUrl, setResultUrl] = useState("");
   const [resultInfo, setResultInfo] = useState("");
   const [processing, setProcessing] = useState(false);
+  const [fileError, setFileError] = useState("");
 
-  // Posisi garis pembanding: 0 = full HD (geser kanan), 100 = full foto asli (geser kiri)
+  // splitPct: 0 = full HD (geser kanan), 100 = full foto normal (geser kiri)
   const [splitPct, setSplitPct] = useState(50);
   const compareBoxRef = useRef(null);
   const draggingRef = useRef(false);
-
   const fileInputRef = useRef(null);
   const imgRef = useRef(null);
 
   const handlePick = (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
-    if (!file || !file.type.startsWith("image/")) return;
+    if (!file) return;
 
+    if (!file.type || !file.type.startsWith("image/")) {
+      setFileError("Hanya bisa upload file foto (JPG, PNG, WEBP). Video tidak didukung.");
+      return;
+    }
+
+    setFileError("");
     const reader = new FileReader();
     reader.onload = () => {
       const url = String(reader.result || "");
@@ -153,20 +158,40 @@ export default function HdPhotoTool({ neu }) {
     draggingRef.current = false;
   };
 
+  const handleSaveToGallery = () => {
+    if (!resultUrl) return;
+    const link = document.createElement("a");
+    link.href = resultUrl;
+    link.download = `ryschat-hd-${Date.now()}.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-lg font-bold">HD Foto</h2>
+        <h2 className="text-lg font-bold">HD Photo</h2>
         <p className={`text-xs ${neu.muted}`}>
-          Perbesar resolusi, pertajam detail, lalu geser garis untuk
-          membandingkan Asli vs HD.
+          Pertajam dan perbesar resolusi foto langsung di perangkat.
         </p>
+      </div>
+
+      {/* Petunjuk cara pemakaian tepat di atas tempat upload foto */}
+      <div className={`space-y-1.5 rounded-2xl p-3.5 text-xs ${neu.neuInset}`}>
+        <div className="font-bold">Cara Pemakaian:</div>
+        <ol className={`list-decimal space-y-1 pl-4 ${neu.muted}`}>
+          <li>Pilih file foto saja (tidak bisa video) lewat tombol upload di bawah.</li>
+          <li>Atur skala HD dan tingkat pertajaman, lalu klik <strong>Proses HD Photo</strong>.</li>
+          <li>Pada preview, geser garis ke <strong>kanan</strong> untuk melihat hasil HD atau ke <strong>kiri</strong> untuk foto normal seperti sebelumnya.</li>
+          <li>Klik tombol <strong>Simpan</strong> untuk mengunduh foto ke perangkat/galeri.</li>
+        </ol>
       </div>
 
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp,image/*"
         onChange={handlePick}
         className="hidden"
       />
@@ -176,15 +201,21 @@ export default function HdPhotoTool({ neu }) {
         onClick={() => fileInputRef.current?.click()}
         className={`h-10 w-full rounded-xl text-xs font-semibold ${neu.btnSubtle}`}
       >
-        {srcUrl ? "Ganti Foto" : "+ Pilih Foto"}
+        {srcUrl ? "Ganti Foto" : "+ Upload Foto"}
       </button>
+
+      {fileError && (
+        <div className={`rounded-xl px-3.5 py-2 text-xs font-medium ${neu.neuInset}`}>
+          {fileError}
+        </div>
+      )}
 
       {srcUrl && (
         <div className={`space-y-3.5 rounded-2xl p-3.5 ${neu.neuInset}`}>
           <div className="flex items-center justify-between text-[11px]">
             <span className="font-medium">Skala Resolusi</span>
             <span className={neu.muted}>
-              Asli: {origSize.w}×{origSize.h}px
+              Normal: {origSize.w}×{origSize.h}px
             </span>
           </div>
 
@@ -236,7 +267,7 @@ export default function HdPhotoTool({ neu }) {
           {!resultUrl && (
             <img
               src={srcUrl}
-              alt="Foto awal"
+              alt="Foto normal"
               className="max-h-56 w-full rounded-xl object-contain"
             />
           )}
@@ -247,7 +278,7 @@ export default function HdPhotoTool({ neu }) {
             onClick={handleEnhance}
             className={`h-10 w-full rounded-xl text-xs font-semibold disabled:opacity-50 ${neu.btnPrimary}`}
           >
-            {processing ? "Memproses HD..." : "Proses HD Foto"}
+            {processing ? "Memproses HD..." : "Proses HD Photo"}
           </button>
         </div>
       )}
@@ -255,7 +286,7 @@ export default function HdPhotoTool({ neu }) {
       {resultUrl && srcUrl && (
         <div className={`space-y-3 rounded-2xl p-3.5 ${neu.neuInset}`}>
           <div className="flex items-center justify-between text-xs">
-            <span className="font-bold">Bandingkan Before / After</span>
+            <span className="font-bold">Mode Preview</span>
             <span className={neu.muted}>{resultInfo}</span>
           </div>
 
@@ -275,28 +306,27 @@ export default function HdPhotoTool({ neu }) {
               className="h-full w-full object-contain pointer-events-none"
             />
 
-            {/* Lapisan kiri: Foto Asli (dipotong sesuai splitPct) */}
+            {/* Lapisan kiri: Foto Normal sebelumnya */}
             <div
               style={{ clipPath: `inset(0 ${100 - splitPct}% 0 0)` }}
               className="absolute inset-0 pointer-events-none"
             >
               <img
                 src={srcUrl}
-                alt="Foto Asli"
+                alt="Foto Normal"
                 draggable={false}
                 className="h-full w-full object-contain"
               />
             </div>
 
-            {/* Label pojok */}
             <span className="pointer-events-none absolute top-2.5 left-2.5 rounded-lg bg-black/65 px-2 py-0.5 text-[10px] font-semibold text-white">
-              Asli
+              Normal
             </span>
             <span className="pointer-events-none absolute top-2.5 right-2.5 rounded-lg bg-black/65 px-2 py-0.5 text-[10px] font-semibold text-white">
               HD
             </span>
 
-            {/* Garis geser & handle */}
+            {/* Garis geser */}
             <div
               style={{ left: `${splitPct}%` }}
               className="pointer-events-none absolute top-0 bottom-0 z-10 -translate-x-1/2 flex items-center justify-center"
@@ -308,10 +338,9 @@ export default function HdPhotoTool({ neu }) {
             </div>
           </div>
 
-          {/* Range cadangan biar gampang digeser pelan-pelan */}
           <div className="space-y-1">
             <div className="flex justify-between text-[11px]">
-              <span>Geser Garis (Kiri = Asli, Kanan = HD)</span>
+              <span>Geser Kiri (Normal) ↔ Geser Kanan (HD)</span>
               <span>{100 - splitPct}% HD</span>
             </div>
             <input
@@ -324,13 +353,13 @@ export default function HdPhotoTool({ neu }) {
             />
           </div>
 
-          <a
-            href={resultUrl}
-            download="ryschat-hd-photo.png"
-            className={`block w-full rounded-xl py-2.5 text-center text-xs font-semibold ${neu.btnPrimary}`}
+          <button
+            type="button"
+            onClick={handleSaveToGallery}
+            className={`h-10 w-full rounded-xl text-xs font-semibold ${neu.btnPrimary}`}
           >
-            Unduh Hasil HD
-          </a>
+            Simpan
+          </button>
         </div>
       )}
     </div>
