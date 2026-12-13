@@ -47,7 +47,13 @@ const INITIAL_USERS_DB = [
   },
 ];
 
-const UI_TEXT = {
+function stripDiacritics(str) {
+  return String(str || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
+const RAW_UI_TEXT = {
   "Bahasa Indonesia": {
     openSidebarHint: "Klik logo untuk buka sidebar",
     modeLabel: "Mode",
@@ -65,6 +71,7 @@ const UI_TEXT = {
     appearance: "Tampilan",
     toolsGroup: "Tools",
     tiktok: "Tiktok Downloader",
+    hdPhoto: "HD Photo",
     about: "About Ryschat",
     searchMessage: "Search messeage",
     chatSubtitle:
@@ -97,6 +104,44 @@ const UI_TEXT = {
     languageTitle: "Settings • Bahasa",
     appearanceTitle: "Settings • Tampilan",
     appearanceDesc: "Atur suasana warna dan gaya permukaan UI:",
+    colorModeLabel: "Mode Warna",
+    surfaceStyleLabel: "Gaya Permukaan UI",
+    ariseUiTitle: "Arise Ui",
+    ariseUiDesc: "Permukaan timbul dan cekung lembut",
+    liquidGlassUiTitle: "Liquid Glass Ui",
+    liquidGlassUiDesc: "Permukaan kaca transparan dengan blur halus",
+    clayUiTitle: "Clay Ui",
+    clayUiDesc: "Gaya Claymorphism membulat empuk dengan bayangan lembut",
+    createGroupBtn: "+ Buat Grup",
+    createGroupTitle: "Buat Grup Baru",
+    groupAvatarBtn: "Foto Profil Grup",
+    groupNamePlaceholder: "Nama grup...",
+    groupBioPlaceholder: "Bio / deskripsi grup...",
+    selectMembersLabel: "Pilih Anggota",
+    selectedCountSuffix: "dipilih",
+    noOtherUsersMsg: "Belum ada pengguna lain terdaftar.",
+    creatingGroupBtn: "Membuat grup...",
+    submitCreateGroupBtn: "Buat Grup",
+    groupBadge: "Grup",
+    groupReadyMsg: "Grup siap digunakan",
+    groupInfoBtn: "Info Grup",
+    groupMembersSuffix: "anggota",
+    noGroupBioMsg: "Tidak ada bio grup.",
+    addMemberPlaceholder: "Username anggota baru...",
+    addMemberBtn: "Tambah Anggota",
+    groupMembersTitle: "Anggota Grup",
+    youSuffix: "(Anda)",
+    groupAdminBadge: "Admin grup",
+    revokeAdminBtn: "Cabut Admin",
+    makeAdminBtn: "Jadi Admin",
+    kickMemberBtn: "Keluarkan",
+    emptyGroupChatMsg:
+      "Belum ada pesan di grup ini. Mulai kirim pesan atau video.",
+    storyInfoBtn: "Info Perbaikan",
+    storyNoticeTitle: "Informasi kepada pengguna Ryschat",
+    storyNoticeBody:
+      "Fitur Story/Cerita sedang Diperbaiki karena ada kesalahan/Bug pada saat mengupload ,Untuk sementara hanya bisa akses chat saja,Mohon maaf sebesar besarnya",
+    storyNoticeAck: "Mengerti",
     searchMsgPlaceholder: "Cari kata kunci di dalam pesan...",
     noMsgMatch: "Tidak ada pesan yang cocok.",
     changeAvatarBtn: "Pilih Foto dari Galeri",
@@ -122,6 +167,7 @@ const UI_TEXT = {
     appearance: "Appearance",
     toolsGroup: "Tools",
     tiktok: "Tiktok Downloader",
+    hdPhoto: "HD Photo",
     about: "About Ryschat",
     searchMessage: "Search message",
     chatSubtitle:
@@ -153,6 +199,44 @@ const UI_TEXT = {
     languageTitle: "Settings • Language",
     appearanceTitle: "Settings • Appearance",
     appearanceDesc: "Adjust color mode and UI surface style:",
+    colorModeLabel: "Color Mode",
+    surfaceStyleLabel: "UI Surface Style",
+    ariseUiTitle: "Arise Ui",
+    ariseUiDesc: "Soft raised and recessed surfaces",
+    liquidGlassUiTitle: "Liquid Glass Ui",
+    liquidGlassUiDesc: "Translucent glass surfaces with smooth blur",
+    clayUiTitle: "Clay Ui",
+    clayUiDesc: "Soft rounded Claymorphism style with gentle shadows",
+    createGroupBtn: "+ Create Group",
+    createGroupTitle: "Create New Group",
+    groupAvatarBtn: "Group Avatar",
+    groupNamePlaceholder: "Group name...",
+    groupBioPlaceholder: "Group bio / description...",
+    selectMembersLabel: "Select Members",
+    selectedCountSuffix: "selected",
+    noOtherUsersMsg: "No other registered users yet.",
+    creatingGroupBtn: "Creating group...",
+    submitCreateGroupBtn: "Create Group",
+    groupBadge: "Group",
+    groupReadyMsg: "Group is ready",
+    groupInfoBtn: "Group Info",
+    groupMembersSuffix: "members",
+    noGroupBioMsg: "No group bio.",
+    addMemberPlaceholder: "New member username...",
+    addMemberBtn: "Add Member",
+    groupMembersTitle: "Group Members",
+    youSuffix: "(You)",
+    groupAdminBadge: "Group admin",
+    revokeAdminBtn: "Remove Admin",
+    makeAdminBtn: "Make Admin",
+    kickMemberBtn: "Remove",
+    emptyGroupChatMsg:
+      "No messages in this group yet. Start sending a message or video.",
+    storyInfoBtn: "Fix Info",
+    storyNoticeTitle: "Notice to Ryschat Users",
+    storyNoticeBody:
+      "The Story feature is currently under repair due to an upload bug. For now only chat access is available. We sincerely apologize.",
+    storyNoticeAck: "Got it",
     searchMsgPlaceholder: "Search keywords inside messages...",
     noMsgMatch: "No matching messages found.",
     changeAvatarBtn: "Choose Photo from Gallery",
@@ -178,6 +262,7 @@ const UI_TEXT = {
     appearance: "Tampilan",
     toolsGroup: "Piranti",
     tiktok: "Tiktok Downloader",
+    hdPhoto: "HD Photo",
     about: "Babagan Ryschat",
     searchMessage: "Golek pesen",
     chatSubtitle:
@@ -210,6 +295,44 @@ const UI_TEXT = {
     languageTitle: "Setelan • Basa",
     appearanceTitle: "Setelan • Tampilan",
     appearanceDesc: "Atur mode warna lan gaya permukaan UI:",
+    colorModeLabel: "Mode Warna",
+    surfaceStyleLabel: "Gaya Permukaan UI",
+    ariseUiTitle: "Arise Ui",
+    ariseUiDesc: "Permukaan timbul lan cekung alus",
+    liquidGlassUiTitle: "Liquid Glass Ui",
+    liquidGlassUiDesc: "Permukaan kaca bening kanthi blur alus",
+    clayUiTitle: "Clay Ui",
+    clayUiDesc: "Gaya Claymorphism bunder empuk kanthi bayangan alus",
+    createGroupBtn: "+ Gawe Grup",
+    createGroupTitle: "Gawe Grup Anyar",
+    groupAvatarBtn: "Foto Profil Grup",
+    groupNamePlaceholder: "Jeneng grup...",
+    groupBioPlaceholder: "Bio / katrangan grup...",
+    selectMembersLabel: "Pilih Anggota",
+    selectedCountSuffix: "kapilih",
+    noOtherUsersMsg: "Durung ana panganggo liya sing kadhaptar.",
+    creatingGroupBtn: "Nggawe grup...",
+    submitCreateGroupBtn: "Gawe Grup",
+    groupBadge: "Grup",
+    groupReadyMsg: "Grup wis siap digunakake",
+    groupInfoBtn: "Info Grup",
+    groupMembersSuffix: "anggota",
+    noGroupBioMsg: "Ora ana bio grup.",
+    addMemberPlaceholder: "Username anggota anyar...",
+    addMemberBtn: "Tambah Anggota",
+    groupMembersTitle: "Anggota Grup",
+    youSuffix: "(Sampeyan)",
+    groupAdminBadge: "Admin grup",
+    revokeAdminBtn: "Cabut Admin",
+    makeAdminBtn: "Dadekna Admin",
+    kickMemberBtn: "Tokna",
+    emptyGroupChatMsg:
+      "Durung ana pesen ing grup iki. Wiwiti ngirim pesen utawa video.",
+    storyInfoBtn: "Info Ndandani",
+    storyNoticeTitle: "Kabar kanggo panganggo Ryschat",
+    storyNoticeBody:
+      "Fitur Story/Crita lagi didandani amarga ana kesalahan/Bug nalika ngunggah. Kanggo sauntara mung bisa mbukak chat wae, nyuwun pangapunten sing gedhe.",
+    storyNoticeAck: "Ngerti",
     searchMsgPlaceholder: "Golek tembung ing njero pesen...",
     noMsgMatch: "Ora ana pesen sing cocog.",
     changeAvatarBtn: "Pilih Foto saka Galeri",
@@ -226,17 +349,18 @@ const UI_TEXT = {
     menuGroup: "Menu Ryschat",
     chat: "Obrolan",
     searchUser: "Search user",
-    updates: "Pangéling / Carita",
+    updates: "Pangeling / Carita",
     calls: "Telepon",
     you: "Anjeun",
-    settingsGroup: "Setélan",
+    settingsGroup: "Setelan",
     privacy: "Privasi",
     language: "Basa",
     appearance: "Tampilan",
     toolsGroup: "Parabot",
     tiktok: "Tiktok Downloader",
+    hdPhoto: "HD Photo",
     about: "Ngeunaan Ryschat",
-    searchMessage: "Téangan pesen",
+    searchMessage: "Teangan pesen",
     chatSubtitle:
       "Kosong mun akun anyar; bakal muncul mun aya pesen asup/dikirim atawa grup anyar",
     noChatTitle: "Tacan aya obrolan",
@@ -244,38 +368,110 @@ const UI_TEXT = {
       "Halaman obrolan masih kosong. Anggo Search user pikeun ngirim pesen atawa jieun grup anyar.",
     unrepliedBadge: "Tacan dibales",
     backBtn: "Balik",
-    mediaBtn: "Média",
+    mediaBtn: "Media",
     sendBtn: "Kirim",
     messagePlaceholder: "Tulis pesen...",
     captionPlaceholder: "Tambahkeun caption (opsional)...",
     searchUserDesc:
-      "Ketik username nu kadaptar pikeun néangan pamaké",
+      "Ketik username nu kadaptar pikeun neangan pamake",
     searchUserPlaceholder: "Ketik username...",
-    updatesDesc: "Carita poto, pidéo, atawa téks (1 tempat per user)",
-    createStoryTitle: "Jieun / Apdét Carita",
-    storyPlaceholder: "Tulis carita téks atawa caption...",
-    pickMediaBtn: "+ Pilih Poto / Pidééo",
+    updatesDesc: "Carita poto, video, atawa teks (1 tempat per user)",
+    createStoryTitle: "Jieun / Apdet Carita",
+    storyPlaceholder: "Tulis carita teks atawa caption...",
+    pickMediaBtn: "+ Pilih Poto / Video",
     postStoryBtn: "Kirim Carita",
     noStoryTitle: "Tacan aya carita",
-    noStoryDesc: "Tacan aya pangéling nu diposting.",
+    noStoryDesc: "Tacan aya pangeling nu diposting.",
     callsComingSoon:
-      "Fitur ieu bakal énggal sayogi, mangga sabar sareng anggo heula nu aya. Salam haneut ti ZkaaDev",
-    privacyTitle: "Setélan • Privasi",
+      "Fitur ieu bakal enggal sayogi, mangga sabar sareng anggo heula nu aya. Salam haneut ti ZkaaDev",
+    privacyTitle: "Setelan • Privasi",
     privLastSeen: "Tampilkeun status panungtung katingali",
     privReadReceipts: "Tampilkeun tanda pesen dibaca",
     privPublicProfile: "Idinan batur ningali poto profil & bio",
-    languageTitle: "Setélan • Basa",
-    appearanceTitle: "Setélan • Tampilan",
+    languageTitle: "Setelan • Basa",
+    appearanceTitle: "Setelan • Tampilan",
     appearanceDesc: "Atur mode warna jeung gaya permukaan UI:",
-    searchMsgPlaceholder: "Téangan kecap dina jero pesen...",
+    colorModeLabel: "Mode Warna",
+    surfaceStyleLabel: "Gaya Permukaan UI",
+    ariseUiTitle: "Arise Ui",
+    ariseUiDesc: "Permukaan nonjol jeung legok lemes",
+    liquidGlassUiTitle: "Liquid Glass Ui",
+    liquidGlassUiDesc: "Permukaan kaca herang kalayan blur lemes",
+    clayUiTitle: "Clay Ui",
+    clayUiDesc: "Gaya Claymorphism buleud hipu kalayan kalangkang lemes",
+    createGroupBtn: "+ Jieun Grup",
+    createGroupTitle: "Jieun Grup Anyar",
+    groupAvatarBtn: "Poto Profil Grup",
+    groupNamePlaceholder: "Ngaran grup...",
+    groupBioPlaceholder: "Bio / pedaran grup...",
+    selectMembersLabel: "Pilih Anggota",
+    selectedCountSuffix: "kapilih",
+    noOtherUsersMsg: "Tacan aya pamake sejen nu kadaptar.",
+    creatingGroupBtn: "Ngadamel grup...",
+    submitCreateGroupBtn: "Jieun Grup",
+    groupBadge: "Grup",
+    groupReadyMsg: "Grup siap dipake",
+    groupInfoBtn: "Info Grup",
+    groupMembersSuffix: "anggota",
+    noGroupBioMsg: "Euweuh bio grup.",
+    addMemberPlaceholder: "Username anggota anyar...",
+    addMemberBtn: "Tambah Anggota",
+    groupMembersTitle: "Anggota Grup",
+    youSuffix: "(Anjeun)",
+    groupAdminBadge: "Admin grup",
+    revokeAdminBtn: "Cabut Admin",
+    makeAdminBtn: "Jadikeun Admin",
+    kickMemberBtn: "Kaluarkeun",
+    emptyGroupChatMsg:
+      "Tacan aya pesen di grup ieu. Mimitian ngirim pesen atawa video.",
+    storyInfoBtn: "Info Ngalereskeun",
+    storyNoticeTitle: "Inpormasi ka pamake Ryschat",
+    storyNoticeBody:
+      "Fitur Story/Carita keur dilereskeun kusabab aya kasalahan/Bug waktos ngunggah. Pikeun samentara ngan bisa ngakses chat wae, hapunten anu kasuhun.",
+    storyNoticeAck: "Kaharti",
+    searchMsgPlaceholder: "Teangan kecap dina jero pesen...",
     noMsgMatch: "Euweuh pesen nu cocog.",
-    changeAvatarBtn: "Pilih Poto ti Galéri",
+    changeAvatarBtn: "Pilih Poto ti Galeri",
     savingAvatarBtn: "Nyimpen poto...",
-    avatarUpdatedMsg: "Poto profil hasil diropéa.",
+    avatarUpdatedMsg: "Poto profil hasil diropea.",
     avatarFailedMsg:
       "Poto profil katingali dina alat ieu, tapi gagal kasimpen ka database.",
   },
 };
+
+const UI_TEXT = Object.fromEntries(
+  Object.entries(RAW_UI_TEXT).map(([lang, dict]) => {
+    if (lang !== "Jawa" && lang !== "Sunda") return [lang, dict];
+    const cleanEntries = Object.entries(dict).map(([k, v]) => [
+      k,
+      stripDiacritics(v),
+    ]);
+    return [lang, Object.fromEntries(cleanEntries)];
+  })
+);
+
+function RysChatLogoMark({ className = "h-7 w-7" }) {
+  return (
+    <svg
+      viewBox="0 0 64 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <path
+        d="M16 9H48C52.4183 9 56 12.5817 56 17V39C56 43.4183 52.4183 47 48 47H29L18 56V47H16C11.5817 47 8 43.4183 8 39V17C8 12.5817 11.5817 9 16 9Z"
+        stroke="currentColor"
+        strokeWidth="5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M23 40V16H36.5C41.7467 16 45 19.1 45 23.8C45 27.9 42.3 30.8 38.1 31.5L46 40H38.5L31.4 32H29V40H23ZM29 27H35.8C38.1 27 39.4 25.8 39.4 23.9C39.4 22 38.1 20.9 35.8 20.9H29V27Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
 
 function buildUiTheme(themeMode, styleMode) {
   const isLight = themeMode === "light";
@@ -847,7 +1043,13 @@ function LoginScreen({ usersDb, onRegisterNewAccount, onLoginSuccess }) {
           />
         </div>
 
-        <div className="text-center">
+        <div className="flex flex-col items-center text-center">
+          <div className="mb-2 inline-flex items-center gap-2 rounded-2xl bg-[#18191e] px-3.5 py-1.5 text-white shadow-[inset_3px_3px_7px_#0b0c0e,inset_-2px_-2px_5px_#25272e] border border-white/[0.06]">
+            <RysChatLogoMark className="h-5 w-5" />
+            <span className="text-xs font-extrabold tracking-[0.14em] uppercase">
+              RysChat
+            </span>
+          </div>
           <h1 className="text-2xl font-extrabold tracking-wide text-white leading-snug">
             WELCOME
             <br />
@@ -996,8 +1198,9 @@ function LoginScreen({ usersDb, onRegisterNewAccount, onLoginSuccess }) {
           </div>
         </div>
 
-        <div className="mt-4 text-center text-[10px] font-semibold tracking-[0.22em] text-neutral-500 uppercase">
-          RYSCHAT
+        <div className="mt-4 flex items-center justify-center gap-1.5 text-[10px] font-semibold tracking-[0.22em] text-neutral-500 uppercase">
+          <RysChatLogoMark className="h-3.5 w-3.5" />
+          <span>RYSCHAT</span>
         </div>
       </div>
     </div>
@@ -1635,7 +1838,7 @@ export default function App() {
     const groupDocData = {
       id: groupId,
       name: cleanName,
-      bio: newGroupBio.trim() || "Grup RysChat",
+      bio: newGroupBio.trim() || t.groupBadge,
       avatar:
         newGroupAvatar ||
         "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=240&auto=format&fit=crop&q=80",
@@ -1643,7 +1846,7 @@ export default function App() {
       admins: [myCleanUsername],
       members: uniqueMembers,
       messages: [],
-      lastMessage: "Grup dibuat",
+      lastMessage: t.groupReadyMsg,
       updatedAtMs: Date.now(),
     };
 
@@ -2270,11 +2473,11 @@ export default function App() {
 
   const activeStyleLabel =
     uiStyle === "claymorphism"
-      ? "Clay Ui"
+      ? t.clayUiTitle
       : uiStyle === "liquidGlass"
-      ? "Liquid Glass Ui"
+      ? t.liquidGlassUiTitle
       : uiStyle === "neumorphism"
-      ? "Arise Ui"
+      ? t.ariseUiTitle
       : "Standard UI";
 
   return (
@@ -2308,7 +2511,7 @@ export default function App() {
           >
             <div className="flex items-start justify-between gap-3">
               <h3 className="text-base font-bold leading-snug">
-                Informasi kepada pengguna Ryschat
+                {t.storyNoticeTitle}
               </h3>
               <button
                 type="button"
@@ -2320,11 +2523,7 @@ export default function App() {
               </button>
             </div>
 
-            <p className="mt-3 text-sm leading-relaxed">
-              Fitur Story/Cerita sedang Diperbaiki karena ada kesalahan/Bug pada
-              saat mengupload ,Untuk sementara hanya bisa akses chat saja,Mohon
-              maaf sebesar besarnya
-            </p>
+            <p className="mt-3 text-sm leading-relaxed">{t.storyNoticeBody}</p>
 
             <div className="mt-4 flex items-center justify-between gap-3">
               <span className="text-sm font-bold italic">ZkaaDev</span>
@@ -2333,7 +2532,7 @@ export default function App() {
                 onClick={() => setShowStoryNotice(false)}
                 className={`rounded-xl px-4 py-1.5 text-xs font-semibold ${neu.btnPrimary}`}
               >
-                Mengerti
+                {t.storyNoticeAck}
               </button>
             </div>
           </div>
@@ -2348,7 +2547,7 @@ export default function App() {
             className={`max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl p-5 ${neu.neuRaised}`}
           >
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base font-bold">Buat Grup Baru</h3>
+              <h3 className="text-base font-bold">{t.createGroupTitle}</h3>
               <button
                 type="button"
                 onClick={() => setCreateGroupModalOpen(false)}
@@ -2365,7 +2564,7 @@ export default function App() {
                     newGroupAvatar ||
                     "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=240&auto=format&fit=crop&q=80"
                   }
-                  alt="Foto grup"
+                  alt={t.groupAvatarBtn}
                   className="h-14 w-14 shrink-0 rounded-full object-cover grayscale border border-current/15"
                 />
                 <div className="flex-1">
@@ -2381,7 +2580,7 @@ export default function App() {
                     onClick={() => groupAvatarInputRef.current?.click()}
                     className={`rounded-xl px-3 py-1.5 text-xs font-semibold ${neu.btnSubtle}`}
                   >
-                    Foto Profil Grup
+                    {t.groupAvatarBtn}
                   </button>
                 </div>
               </div>
@@ -2390,7 +2589,7 @@ export default function App() {
                 type="text"
                 value={newGroupName}
                 onChange={(e) => setNewGroupName(e.target.value)}
-                placeholder="Nama grup..."
+                placeholder={t.groupNamePlaceholder}
                 className={`h-10 w-full rounded-xl px-3.5 text-sm outline-none ${neu.neuInset}`}
               />
 
@@ -2398,18 +2597,19 @@ export default function App() {
                 rows={2}
                 value={newGroupBio}
                 onChange={(e) => setNewGroupBio(e.target.value)}
-                placeholder="Bio / deskripsi grup..."
+                placeholder={t.groupBioPlaceholder}
                 className={`w-full rounded-xl p-3 text-sm outline-none ${neu.neuInset}`}
               />
 
               <div className={`space-y-2 rounded-2xl p-3 ${neu.neuInset}`}>
                 <div className="text-xs font-semibold">
-                  Pilih Anggota ({newGroupSelectedMembers.length} dipilih)
+                  {t.selectMembersLabel} ({newGroupSelectedMembers.length}{" "}
+                  {t.selectedCountSuffix})
                 </div>
                 <div className="max-h-40 space-y-1.5 overflow-y-auto pr-1">
                   {realUsers.length === 0 ? (
                     <p className={`text-xs ${neu.muted}`}>
-                      Belum ada pengguna lain terdaftar.
+                      {t.noOtherUsersMsg}
                     </p>
                   ) : (
                     realUsers.map((u) => {
@@ -2448,7 +2648,7 @@ export default function App() {
                 disabled={creatingGroup || !newGroupName.trim()}
                 className={`h-10 w-full rounded-xl text-xs font-semibold disabled:opacity-50 ${neu.btnPrimary}`}
               >
-                {creatingGroup ? "Membuat grup..." : "Buat Grup"}
+                {creatingGroup ? t.creatingGroupBtn : t.submitCreateGroupBtn}
               </button>
             </form>
           </div>
@@ -2477,12 +2677,12 @@ export default function App() {
               type="button"
               onClick={() => setSidebarOpen(false)}
               className="flex items-center gap-2.5 text-left"
-              title="Tutup Sidebar"
+              title={t.backBtn}
             >
               <span
-                className={`flex h-9 w-9 items-center justify-center rounded-2xl text-sm font-black ${neu.btnPrimary}`}
+                className={`flex h-9 w-9 items-center justify-center rounded-2xl ${neu.btnPrimary}`}
               >
-                R
+                <RysChatLogoMark className="h-5 w-5" />
               </span>
               <div>
                 <div className="text-sm font-bold tracking-tight">RysChat</div>
@@ -2496,7 +2696,7 @@ export default function App() {
               type="button"
               onClick={() => setSidebarOpen(false)}
               className={`h-8 w-8 rounded-xl text-xs font-bold ${neu.btnSubtle}`}
-              aria-label="Tutup sidebar"
+              aria-label={t.backBtn}
             >
               X
             </button>
@@ -2686,7 +2886,7 @@ export default function App() {
                         : neu.btnSubtle
                     }`}
                   >
-                    HD Photo
+                    {t.hdPhoto}
                   </button>
                 </div>
               )}
@@ -2734,9 +2934,9 @@ export default function App() {
             title={t.openSidebarHint}
           >
             <span
-              className={`flex h-9 w-9 items-center justify-center rounded-xl text-base font-black ${neu.btnPrimary}`}
+              className={`flex h-9 w-9 items-center justify-center rounded-xl ${neu.btnPrimary}`}
             >
-              R
+              <RysChatLogoMark className="h-5 w-5" />
             </span>
             <div>
               <div className="text-sm font-bold leading-tight">RysChat</div>
@@ -2793,7 +2993,7 @@ export default function App() {
                       onClick={() => setCreateGroupModalOpen(true)}
                       className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold ${neu.btnPrimary}`}
                     >
-                      + Buat Grup
+                      {t.createGroupBtn}
                     </button>
                   </div>
 
@@ -2846,7 +3046,7 @@ export default function App() {
                                   <span
                                     className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${neu.neuInset}`}
                                   >
-                                    Grup • {grp.members.length}
+                                    {t.groupBadge} • {grp.members.length}
                                   </span>
                                 </div>
                                 <span className={`text-[11px] ${neu.muted}`}>
@@ -2857,12 +3057,12 @@ export default function App() {
                                 {lastGrpMsg
                                   ? `${lastGrpMsg.senderUsername}: ${
                                       lastGrpMsg.type === "video"
-                                        ? `Video ${lastGrpMsg.caption || ""}`
+                                        ? `${t.mediaBtn} ${lastGrpMsg.caption || ""}`
                                         : lastGrpMsg.type === "image"
-                                        ? `Foto ${lastGrpMsg.caption || ""}`
+                                        ? `${t.mediaBtn} ${lastGrpMsg.caption || ""}`
                                         : lastGrpMsg.text
                                     }`
-                                  : grp.bio || "Grup siap digunakan"}
+                                  : grp.bio || t.groupReadyMsg}
                               </p>
                             </div>
                           </button>
@@ -2905,10 +3105,9 @@ export default function App() {
                                 </span>
                               </div>
                               <p className={`truncate text-xs ${neu.muted}`}>
-                                {lastMsg?.type === "image"
-                                  ? `Foto: ${lastMsg.caption || ""}`
-                                  : lastMsg?.type === "video"
-                                  ? `Video: ${lastMsg.caption || ""}`
+                                {lastMsg?.type === "image" ||
+                                lastMsg?.type === "video"
+                                  ? `${t.mediaBtn}: ${lastMsg.caption || ""}`
                                   : lastMsg?.text}
                               </p>
                             </div>
@@ -2942,7 +3141,7 @@ export default function App() {
                         type="button"
                         onClick={() => setGroupInfoOpen((prev) => !prev)}
                         className="flex items-center gap-2.5 min-w-0 text-left"
-                        title="Klik untuk lihat Info Grup"
+                        title={t.groupInfoBtn}
                       >
                         <img
                           src={
@@ -2953,8 +3152,16 @@ export default function App() {
                           className="h-10 w-10 shrink-0 rounded-full object-cover grayscale"
                         />
                         <div className="min-w-0">
-                          <div className="truncate text-sm font-bold">
-                            {activeGroup.name}
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="truncate text-sm font-bold">
+                              {activeGroup.name}
+                            </span>
+                            <span
+                              className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-lg ${neu.neuInset}`}
+                              title="RysChat Group"
+                            >
+                              <RysChatLogoMark className="h-3.5 w-3.5" />
+                            </span>
                           </div>
                           <div className={`truncate text-[11px] ${neu.muted}`}>
                             {activeGroup.members.join(", ")}
@@ -2970,7 +3177,7 @@ export default function App() {
                         groupInfoOpen ? neu.neuInset : neu.btnSubtle
                       }`}
                     >
-                      {groupInfoOpen ? "Chat" : "Info Grup"}
+                      {groupInfoOpen ? t.chat : t.groupInfoBtn}
                     </button>
                   </div>
 
@@ -2997,10 +3204,11 @@ export default function App() {
                           {activeGroup.name}
                         </h3>
                         <p className={`text-xs ${neu.muted}`}>
-                          Grup • {activeGroup.members.length} anggota
+                          {t.groupBadge} • {activeGroup.members.length}{" "}
+                          {t.groupMembersSuffix}
                         </p>
                         <p className="mt-2 max-w-md text-xs leading-relaxed">
-                          {activeGroup.bio || "Tidak ada bio grup."}
+                          {activeGroup.bio || t.noGroupBioMsg}
                         </p>
                       </div>
 
@@ -3013,21 +3221,21 @@ export default function App() {
                             type="text"
                             value={addMemberUsername}
                             onChange={(e) => setAddMemberUsername(e.target.value)}
-                            placeholder="Username anggota baru..."
+                            placeholder={t.addMemberPlaceholder}
                             className="h-9 flex-1 bg-transparent px-2 text-xs outline-none"
                           />
                           <button
                             type="submit"
                             className={`h-9 shrink-0 rounded-xl px-3 text-xs font-semibold ${neu.btnPrimary}`}
                           >
-                            Tambah Anggota
+                            {t.addMemberBtn}
                           </button>
                         </form>
                       )}
 
                       <div className={`space-y-2 rounded-2xl p-3.5 ${neu.neuInset}`}>
                         <div className="text-xs font-bold">
-                          Anggota Grup ({activeGroup.members.length})
+                          {t.groupMembersTitle} ({activeGroup.members.length})
                         </div>
 
                         <div className="space-y-2">
@@ -3054,7 +3262,7 @@ export default function App() {
                                   <div className="min-w-0">
                                     <div className="truncate text-xs font-semibold">
                                       {isSelf
-                                        ? `${memberName} (Anda)`
+                                        ? `${memberName} ${t.youSuffix}`
                                         : memberName}
                                     </div>
                                     <div className={`text-[10px] ${neu.muted}`}>
@@ -3068,7 +3276,7 @@ export default function App() {
                                     <span
                                       className={`rounded-lg px-2 py-0.5 text-[10px] font-semibold ${neu.neuInset}`}
                                     >
-                                      Admin grup
+                                      {t.groupAdminBadge}
                                     </span>
                                   )}
 
@@ -3082,15 +3290,15 @@ export default function App() {
                                         className={`rounded-lg px-2 py-1 text-[10px] font-semibold ${neu.btnSubtle}`}
                                       >
                                         {isMemberAdmin
-                                          ? "Cabut Admin"
-                                          : "Jadi Admin"}
+                                          ? t.revokeAdminBtn
+                                          : t.makeAdminBtn}
                                       </button>
                                       <button
                                         type="button"
                                         onClick={() => handleKickMember(cleanM)}
                                         className={`rounded-lg px-2.5 py-1 text-[10px] font-semibold ${neu.btnPrimary}`}
                                       >
-                                        Keluarkan
+                                        {t.kickMemberBtn}
                                       </button>
                                     </>
                                   )}
@@ -3108,8 +3316,7 @@ export default function App() {
                           <div
                             className={`flex h-full min-h-[160px] items-center justify-center rounded-2xl p-4 text-center text-xs ${neu.neuSolidEmpty} ${neu.muted}`}
                           >
-                            Belum ada pesan di grup ini. Mulai kirim pesan atau
-                            video.
+                            {t.emptyGroupChatMsg}
                           </div>
                         ) : (
                           activeGroup.messages.map((msg) => {
@@ -3278,22 +3485,32 @@ export default function App() {
                   className={`flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-3xl ${neu.neuRaised}`}
                 >
                   <div className="flex shrink-0 items-center justify-between border-b border-current/10 px-4 py-3">
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
                       <button
                         type="button"
                         onClick={() => setActiveChatId(null)}
-                        className={`rounded-xl px-3 py-1.5 text-xs font-semibold ${neu.btnSubtle}`}
+                        className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold ${neu.btnSubtle}`}
                       >
                         {t.backBtn}
                       </button>
                       <img
                         src={activeChat.avatar}
                         alt={activeChat.name}
-                        className="h-10 w-10 rounded-full object-cover grayscale"
+                        className="h-10 w-10 shrink-0 rounded-full object-cover grayscale"
                       />
-                      <div>
-                        <div className="text-sm font-bold">{activeChat.name}</div>
-                        <div className={`text-xs ${neu.muted}`}>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="truncate text-sm font-bold">
+                            {activeChat.name}
+                          </span>
+                          <span
+                            className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-lg ${neu.neuInset}`}
+                            title="RysChat Direct"
+                          >
+                            <RysChatLogoMark className="h-3.5 w-3.5" />
+                          </span>
+                        </div>
+                        <div className={`truncate text-xs ${neu.muted}`}>
                           {activeChat.username}
                         </div>
                       </div>
@@ -3505,7 +3722,7 @@ export default function App() {
                   onClick={() => setShowStoryNotice(true)}
                   className={`rounded-xl px-3 py-1.5 text-xs font-semibold ${neu.btnSubtle}`}
                 >
-                  Info Perbaikan
+                  {t.storyInfoBtn}
                 </button>
               </div>
 
@@ -3778,7 +3995,7 @@ export default function App() {
 
               <div className="space-y-2">
                 <div className={`text-xs font-semibold ${neu.muted}`}>
-                  Mode Warna
+                  {t.colorModeLabel}
                 </div>
                 <ThreeWayThemeToggle
                   theme={theme}
@@ -3789,17 +4006,15 @@ export default function App() {
 
               <div className="space-y-3 pt-1">
                 <div className={`text-xs font-semibold ${neu.muted}`}>
-                  Gaya Permukaan UI
+                  {t.surfaceStyleLabel}
                 </div>
 
                 <div
                   className={`flex items-center justify-between gap-3 rounded-2xl p-3.5 ${neu.neuInset}`}
                 >
                   <div>
-                    <div className="text-sm font-semibold">Arise Ui</div>
-                    <div className={`text-xs ${neu.muted}`}>
-                      Permukaan timbul dan cekung lembut
-                    </div>
+                    <div className="text-sm font-semibold">{t.ariseUiTitle}</div>
+                    <div className={`text-xs ${neu.muted}`}>{t.ariseUiDesc}</div>
                   </div>
                   <StyleOnOffSwitch
                     checked={uiStyle === "neumorphism"}
@@ -3812,9 +4027,11 @@ export default function App() {
                   className={`flex items-center justify-between gap-3 rounded-2xl p-3.5 ${neu.neuInset}`}
                 >
                   <div>
-                    <div className="text-sm font-semibold">Liquid Glass Ui</div>
+                    <div className="text-sm font-semibold">
+                      {t.liquidGlassUiTitle}
+                    </div>
                     <div className={`text-xs ${neu.muted}`}>
-                      Permukaan kaca transparan dengan blur halus
+                      {t.liquidGlassUiDesc}
                     </div>
                   </div>
                   <StyleOnOffSwitch
@@ -3828,10 +4045,8 @@ export default function App() {
                   className={`flex items-center justify-between gap-3 rounded-2xl p-3.5 ${neu.neuInset}`}
                 >
                   <div>
-                    <div className="text-sm font-semibold">Clay Ui</div>
-                    <div className={`text-xs ${neu.muted}`}>
-                      Gaya Claymorphism membulat empuk dengan bayangan lembut
-                    </div>
+                    <div className="text-sm font-semibold">{t.clayUiTitle}</div>
+                    <div className={`text-xs ${neu.muted}`}>{t.clayUiDesc}</div>
                   </div>
                   <StyleOnOffSwitch
                     checked={uiStyle === "claymorphism"}
@@ -4097,7 +4312,19 @@ export default function App() {
               key="sec-about"
               className={`section-animate max-w-2xl flex-1 space-y-4 rounded-3xl p-6 ${neu.neuRaised}`}
             >
-              <h2 className="text-xl font-bold">RysChat Dev</h2>
+              <div className={`flex items-center gap-3.5 rounded-2xl p-4 ${neu.neuInset}`}>
+                <span
+                  className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${neu.btnPrimary}`}
+                >
+                  <RysChatLogoMark className="h-8 w-8" />
+                </span>
+                <div>
+                  <h2 className="text-xl font-bold">RysChat</h2>
+                  <p className={`text-xs ${neu.muted}`}>
+                    RysChat Dev • {activeStyleLabel}
+                  </p>
+                </div>
+              </div>
 
               <div className="space-y-2.5 text-sm leading-relaxed">
                 <p>Halo semuanya!</p>
