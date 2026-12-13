@@ -14,6 +14,7 @@ import {
   arrayUnion,
 } from "firebase/firestore";
 import { db } from "./firebase";
+import HdPhotoTool from "../tools/HdPhotoTool";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -414,7 +415,6 @@ function buildUiTheme(themeMode, styleMode) {
     };
   }
 
-  // Gaya dasar rata (saat Neumorphism & Liquid Glass sama-sama OFF)
   return {
     pageBg,
     backdropFill,
@@ -987,7 +987,7 @@ export default function App() {
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [theme, setTheme] = useState("dark");
-  const [uiStyle, setUiStyle] = useState("neumorphism"); // "neumorphism" | "liquidGlass" | "flat"
+  const [uiStyle, setUiStyle] = useState("neumorphism");
   const [accountOpen, setAccountOpen] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -2531,6 +2531,17 @@ export default function App() {
                   >
                     {t.tiktok}
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => selectSection("tools-hd-photo")}
+                    className={`flex w-full items-center rounded-xl px-3 py-1.5 text-left transition ${
+                      activeSection === "tools-hd-photo"
+                        ? neu.neuInset
+                        : neu.btnSubtle
+                    }`}
+                  >
+                    HD Photo
+                  </button>
                 </div>
               )}
             </div>
@@ -3881,6 +3892,14 @@ export default function App() {
                   </div>
                 )}
               </div>
+            </section>
+          )}
+
+          {activeSection === "tools-hd-photo" && (
+            <section
+              className={`section-animate mx-auto w-full max-w-xl flex-1 rounded-3xl p-5 ${neu.neuRaised}`}
+            >
+              <HdPhotoTool neu={neu} />
             </section>
           )}
 
